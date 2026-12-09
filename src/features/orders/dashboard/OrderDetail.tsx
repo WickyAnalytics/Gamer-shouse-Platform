@@ -1,0 +1,265 @@
+"use client";
+import { useRef } from "react";
+import { btn } from "@/components/ui/Button";
+import { ModalTitle } from "@/components/ui/Dialog";
+import { Icon } from "@/components/ui/Icon";
+import { toast } from "@/components/ui/Toast";
+import { money } from "@/features/pricing/lib/money";
+import { openDialog } from "@/features/admin/dialog-host";
+import { OrderChat } from "../OrderChat";
+import { fmt, PAY, STATUS } from "../types";
+import { itemsOf, type Order } from "./lib";
+import { VaultStaff } from "./VaultStaff";
+
+type Member = { user_id: string; team_id: string; display_name: string; role: string };
+type Team = { id: string; name: string };
+export type DetailCb = {
+  me: string;
+  teams: Team[];
+  onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
+  onDelete: (o: Order) => Promise<void>;
+};
+type Event = { at: string; actor_name?: string | null; detail?: string | null };
+const totalOf = (o: Order) => money(+(+o.total).toFixed(2));
+
+function Form({
+  o,
+  events,
+  admin,
+  members,
+  cb,
+  done,
+}: {
+  o: Order;
+  events: Event[];
+  admin: boolean;
+  members: Member[];
+  cb: DetailCb;
+  done: () => void;
+}) {
+  const err = useRef<HTMLParagraphElement>(null);
+  const say = (t: string) => {
+    if (err.current) err.current.textContent = t;
+  };
+  const items = itemsOf(o);
+  const jobDone = (extra = "") =>
+    `Hi ${o.customer_name}! Your order ${o.code} is completed.${o.payment_status === "unpaid" ? " Payment is still due. Let us know how you’d like to pay." : " Thank you!"}${extra}`;
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = e.currentTarget,
+      g = (id: string) => f.querySelector<HTMLInputElement>(id)!.value,
+      patch: Record<string, unknown> = {};
+    if (g("#od-status") !== o.status) patch.status = g("#od-status");
+    if (g("#od-pay") !== o.payment_status) patch.payment_status = g("#od-pay");
+    if (admin && (g("#od-assign") || null) !== (o.assigned_to || null)) {
+      const m = members.find((x) => x.user_id === g("#od-assign"));
+      patch.assigned_to = m?.user_id || null;
+      patch.assigned_name = m?.display_name || null;
+    }
+    if (admin && g("#od-team") !== (o.fulfil_team || "")) patch.__team = g("#od-team");
+    if (g("#od-notes") !== (o.staff_notes || "")) patch.staff_notes = g("#od-notes");
+    if (patch.status === "in_progress" && !o.assigned_to && !patch.assigned_to) {
+      const me = members.find((m) => m.user_id === cb.me);
+      if (me) {
+        patch.assigned_to = me.user_id;
+        patch.assigned_name = me.display_name;
+      }
+    }
+    if (!Object.keys(patch).length) return done();
+    try {
+      await cb.onSave(o, patch);
+      done();
+    } catch (er) {
+      say((er as Error).message);
+    }
+  };
+  return (
+    <form className="dlg-form editor" onSubmit={submit}>
+      <div className="ed-head">
+        <ModalTitle asChild>
+          <h3>Order {o.code}</h3>
+        </ModalTitle>
+        <button type="button" className="x" data-cancel aria-label="Close" onClick={done}>
+          ×
+        </button>
+      </div>
+      <div className="ed-body">
+        <p>
+          <span className={`badge s-${o.status}`}>{STATUS[o.status as keyof typeof STATUS]}</span>{" "}
+          <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>{" "}
+          <span className="muted">
+            {o.game_name || "Custom request"} · placed {fmt(o.created_at)}
+          </span>
+        </p>
+        <p>
+          <b>{o.customer_name}</b>
+          {o.discord ? (
+            <>
+              {" "}
+              · Discord: <b>{o.discord}</b>
+            </>
+          ) : null}
+          {o.email ? (
+            <>
+              {" "}
+              · <a href={`mailto:${o.email}`}>{o.email}</a>
+            </>
+          ) : null}
+          <br />
+          <span className="muted">
+            {o.payment_plan === "upfront" ? "Wants to pay before work starts" : "Pays after the work is done"}
+          </span>
+        </p>
+        <VaultStaff orderId={o.id} />
+        <OrderChat staff={{ id: o.id, team_id: o.team_id }} />
+        {items.length ? (
+          <>
+            <ul className="ledger o-list">
+              {items.map((i, n) => (
+                <li key={n}>
+                  <span className="l-t">
+                    {i.title} ×{i.qty}
+                    {i.opts ? <small>{i.opts}</small> : null}
+                  </span>
+                  <span className="l-d" />
+                  <b className="l-p">{i.price != null ? money(+(i.price * i.qty).toFixed(2)) : "Quote"}</b>
+                </li>
+              ))}
+            </ul>
+            <p className="o-total">
+              <span>Total</span>
+              <b>{totalOf(o)}</b>
+            </p>
+          </>
+        ) : null}
+        {o.notes ? <p className="ord-notes">{o.notes}</p> : null}
+        <p className="muted">
+          {o.category ? (
+            <>
+              Category: <b>{o.category}</b> ·{" "}
+            </>
+          ) : null}
+          Client chose: <b>{cb.teams.find((t) => t.id === o.requested_team)?.name || "no team"}</b>
+        </p>
+        <label>
+          Team doing this order
+          <select id="od-team" disabled={!admin} defaultValue={o.fulfil_team || ""}>
+            <option value="">No team yet</option>
+            {cb.teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="two">
+          <label>
+            Status
+            <select id="od-status" defaultValue={o.status}>
+              {Object.entries(STATUS)
+                .filter(([k]) => admin || k !== "cancelled")
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Payment
+            <select id="od-pay" defaultValue={o.payment_status}>
+              {Object.entries(PAY).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <label>
+          Assigned to
+          <select id="od-assign" disabled={!admin} defaultValue={o.assigned_to || ""}>
+            <option value="">Nobody</option>
+            {members
+              .filter((m) => m.team_id === o.team_id || m.team_id === o.fulfil_team)
+              .map((m) => (
+                <option key={m.user_id + m.team_id} value={m.user_id}>
+                  {m.display_name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Internal notes (customers never see these)
+          <textarea id="od-notes" rows={3} maxLength={3000} defaultValue={o.staff_notes || ""} />
+        </label>
+        <div>
+          <b>History</b>
+          <ul className="timeline">
+            {events.length ? (
+              events.map((e, i) => (
+                <li key={i}>
+                  <span className="muted">{fmt(e.at)}</span> <b>{e.actor_name || ""}</b> {e.detail || ""}
+                </li>
+              ))
+            ) : (
+              <li className="muted">No events yet.</li>
+            )}
+          </ul>
+        </div>
+        <div className="row l">
+          <button
+            type="button"
+            className={btn("ghost sm")}
+            data-copymsg
+            onClick={async () => {
+              const base = location.href.split("#")[0]!.replace(/dashboard\/?.*$/, "");
+              const msg = jobDone(` Track it any time: ${base}track/?code=${o.code}`);
+              try {
+                await navigator.clipboard.writeText(msg);
+                toast("Message copied. Paste it to the customer on Discord.");
+              } catch {
+                toast(msg);
+              }
+            }}
+          >
+            <Icon name="copy" size={14} /> Copy “job done” message
+          </button>
+          {admin ? (
+            <button
+              type="button"
+              className={btn("ghost sm") + " danger-b"}
+              data-delorder
+              onClick={async () => {
+                if (!confirm(`Delete order ${o.code} permanently? Archive it instead if you want to keep the record.`))
+                  return;
+                try {
+                  await cb.onDelete(o);
+                  done();
+                } catch (er) {
+                  say((er as Error).message);
+                }
+              }}
+            >
+              Delete order
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <p className="err" id="ed-err" role="alert" ref={err} />
+      <div className="row">
+        <button type="button" className={btn("ghost")} data-cancel onClick={done}>
+          Close
+        </button>
+        <button className={btn("primary")} type="submit">
+          Save changes
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export const openOrderDetail = (o: Order, events: Event[], admin: boolean, members: Member[], cb: DetailCb) =>
+  openDialog<null>(`Order ${o.code}`, (done) => (
+    <Form o={o} events={events} admin={admin} members={members} cb={cb} done={() => done(null)} />
+  ));

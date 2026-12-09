@@ -1,0 +1,314 @@
+"use client";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { btn } from "@/components/ui/Button";
+import { toast } from "@/components/ui/Toast";
+import { supabase } from "@/lib/supabase/client";
+import { loadEvents, loadMembers, loadOrders } from "@/lib/supabase/table-reads";
+import { routeOrder } from "@/lib/supabase/rpc/orders";
+import { useAuth } from "@/features/auth/store";
+import { useCtx } from "@/features/auth/use-ctx";
+import { rowsOf } from "@/features/catalog/lib/catalog";
+import { useStore } from "@/features/catalog/use-store";
+import { StaffGate } from "@/features/admin/StaffGate";
+import { runAdminAction } from "@/features/admin/actions";
+import { deleteOrder, updateOrder } from "@/features/admin/admin-writes";
+import { PAY, STATUS } from "../types";
+import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
+import { Board, OrderList, type OrderAct } from "./OrderList";
+import { openOrderDetail } from "./OrderDetail";
+import { money } from "@/features/pricing/lib/money";
+
+type Member = { user_id: string; team_id: string; display_name: string; role: string };
+
+/** The staff order dashboard, "Booster console" (legacy app.paintDashboard + console.js). Refreshes every 45 s. */
+export function DashboardPage() {
+  const ctx = useCtx();
+  return (
+    <StaffGate ok={ctx.staff}>
+      <Dashboard />
+    </StaffGate>
+  );
+}
+
+function Dashboard() {
+  const ctx = useCtx();
+  const qc = useQueryClient();
+  const auth = useAuth();
+  const store = useStore().data;
+  const uid = auth.session?.user.id ?? "";
+  const [ui, setUi] = useState<DashUi>(DASH0);
+  const orders = useQuery({
+    queryKey: ["orders", uid],
+    queryFn: () => loadOrders(supabase()) as Promise<Order[]>,
+    refetchInterval: () => (document.hidden ? false : 45000),
+  });
+  const mem = useQuery({ queryKey: ["members", uid], queryFn: () => loadMembers(supabase()) as Promise<Member[]> });
+  const list = useMemo(() => orders.data ?? [], [orders.data]),
+    members = useMemo(() => mem.data ?? [], [mem.data]);
+  const teams = store?.teams ?? [];
+  const games = rowsOf({ items: store?.catalog.items ?? [] }, "game");
+  const refresh = async () => {
+    try {
+      await Promise.all([
+        qc.refetchQueries({ queryKey: ["orders", uid] }),
+        qc.refetchQueries({ queryKey: ["members", uid] }),
+      ]);
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+  };
+  const guard = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      toast((e as Error).message || String(e), true);
+    }
+  };
+  const patchLocal = (o: Order, p: Partial<Order>) =>
+    qc.setQueryData<Order[]>(["orders", uid], (l) => l?.map((x) => (x.id === o.id ? { ...x, ...p } : x)));
+  const meMember = (o: Order) =>
+    members.find((m) => m.user_id === uid && m.team_id === o.fulfil_team) ||
+    members.find((m) => m.user_id === uid && m.team_id === auth.team?.id) ||
+    members.find((m) => m.user_id === uid);
+
+  const onPass = (o: Order, teamId: string) =>
+    guard(async () => {
+      await routeOrder(o.id, "pass", teamId);
+      await refresh();
+      toast(`Passed to ${teams.find((t) => t.id === teamId)?.name || "the team"}. They will see it in their Orders.`);
+    });
+  const onAct = async (a: OrderAct, o: Order) => {
+    const routes: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
+      take: () => routeOrder(o.id, "take"),
+      accept: () => routeOrder(o.id, "accept"),
+      decline: () => confirm(`Pass order ${o.code} back to the owner?`) && routeOrder(o.id, "decline"),
+    };
+    const route = routes[a];
+    if (route)
+      return guard(async () => {
+        const r = route();
+        if (!r) return;
+        await r;
+        await refresh();
+        toast(
+          {
+            take: "You took this order. Press Start work when you begin.",
+            accept: "Order accepted. Press Start work when you begin.",
+            decline: "Passed back to the owner.",
+          }[a as "take"],
+        );
+      });
+    if (a === "details") {
+      let events: Array<{ at: string }> = [];
+      try {
+        events = (await loadEvents(supabase(), o.id)) as typeof events;
+      } catch {}
+      await openOrderDetail(o, events as never, ctx.admin, members, {
+        me: uid,
+        teams,
+        onSave: async (ord, patch) => {
+          const { __team, ...p } = patch as Record<string, unknown> & { __team?: string };
+          if (__team !== undefined)
+            await routeOrder(
+              ord.id,
+              __team === "" ? "unassign" : __team === auth.team?.id ? "take" : "pass",
+              __team || null,
+            );
+          if (Object.keys(p).length) await updateOrder(ord.id, p);
+          await refresh();
+          toast("Saved");
+        },
+        onDelete: async (ord) => {
+          await deleteOrder(ord.id);
+          qc.setQueryData<Order[]>(["orders", uid], (l) => l?.filter((x) => x.id !== ord.id));
+          toast("Order deleted");
+        },
+      });
+      return;
+    }
+    const patchOf: Record<string, () => Record<string, unknown> | null> = {
+      start: () => {
+        const m = meMember(o);
+        return {
+          status: "in_progress",
+          assigned_to: o.assigned_to || m?.user_id || uid,
+          assigned_name: o.assigned_name || m?.display_name || auth.name,
+        };
+      },
+      complete: () => ({ status: "completed" }),
+      reopen: () => ({ status: "in_progress", archived: false }),
+      paid: () => ({ payment_status: "paid" }),
+      archive: () => ({ archived: true }),
+      unarchive: () => ({ archived: false }),
+      cancel: () => (confirm(`Cancel order ${o.code}?`) ? { status: "cancelled" } : null),
+    };
+    const p = patchOf[a]?.();
+    if (!p) return;
+    await guard(async () => {
+      patchLocal(o, (await updateOrder(o.id, p as never)) as Partial<Order>);
+      toast(a === "complete" ? "Marked completed. The customer can see it on the tracking page." : "Updated");
+    });
+  };
+
+  const rows = useMemo(() => applyFilters(list, ui), [list, ui]);
+  const k = kpisOf(list);
+  const c = { admin: ctx.admin, myTeams: ctx.myTeams, host: ctx.host };
+  const set = (p: Partial<DashUi>) => setUi((u) => ({ ...u, ...p }));
+  const tile = (v: React.ReactNode, l: string, cls: string) => (
+    <div className={`kpi ${cls}`}>
+      <b>{v}</b>
+      <span>{l}</span>
+    </div>
+  );
+  return (
+    <div className="wrap dash">
+      <div className="dash-head">
+        <div>
+          <h1>Booster console</h1>
+          <p className="muted">New requests, work in progress and payments in one place.</p>
+        </div>
+        <div className="dash-actions">
+          {ctx.admin ? (
+            <>
+              <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>
+                Teams
+              </button>
+              <button className={btn("ghost sm")} data-act="team" onClick={() => void runAdminAction("team")}>
+                Discord &amp; members
+              </button>
+              <button
+                className={btn("ghost sm")}
+                data-oact="csv"
+                onClick={() => {
+                  const blob = new Blob(["﻿" + toCSV(rows, teams)], { type: "text/csv" }),
+                    u = URL.createObjectURL(blob),
+                    l = document.createElement("a");
+                  l.href = u;
+                  l.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+                  l.click();
+                  URL.revokeObjectURL(u);
+                }}
+              >
+                Export CSV
+              </button>
+            </>
+          ) : null}
+          <div className="seg" role="tablist" aria-label="Layout">
+            {(["board", "list"] as const).map((v) => (
+              <button
+                key={v}
+                role="tab"
+                data-dlayout={v}
+                className={ui.layout === v ? "on" : ""}
+                aria-selected={ui.layout === v}
+                onClick={() => set({ layout: v })}
+              >
+                {v === "board" ? "Board" : "List"}
+              </button>
+            ))}
+          </div>
+          <button
+            className={btn("ghost sm")}
+            data-oact="refresh"
+            onClick={async () => {
+              await refresh();
+              toast("Updated");
+            }}
+          >
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div id="dash-kpi" className="kpis">
+        {tile(k.pending, "New requests", "k-new")}
+        {tile(k.working, "In progress", "k-work")}
+        {tile(k.waiting, "Waiting for client", "k-wait")}
+        {tile(money(k.due), "To collect", "k-due")}
+        {tile(money(k.paid), "Collected", "k-paid")}
+      </div>
+      <div id="dash-stats" className="dash-stats">
+        {statsOf(list, ctx.admin).map((s) => (
+          <button
+            key={s.label}
+            className={`chip-stat ${s.cls}`}
+            data-dstat
+            data-status={s.status}
+            data-pay={s.pay}
+            data-team={s.team}
+            onClick={() => set({ status: s.status, pay: s.pay, team: s.team, view: "active" })}
+          >
+            <b>{s.n}</b>
+            <span>{s.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="dash-filters">
+        <div className="seg" role="tablist">
+          {(
+            [
+              ["active", "Active"],
+              ["archive", "Archive"],
+              ["all", "All"],
+            ] as const
+          ).map(([v, l]) => (
+            <button
+              key={v}
+              role="tab"
+              data-dview={v}
+              className={ui.view === v ? "on" : ""}
+              aria-selected={ui.view === v}
+              onClick={() => set({ view: v })}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <input
+          id="dash-q"
+          type="search"
+          placeholder="Search code, name, Discord, service…"
+          value={ui.q}
+          aria-label="Search orders"
+          onChange={(e) => set({ q: e.target.value })}
+        />
+        <select
+          id="dash-status"
+          aria-label="Status"
+          value={ui.status}
+          onChange={(e) => set({ status: e.target.value })}
+        >
+          <option value="">All statuses</option>
+          {Object.entries(STATUS).map(([k2, v]) => (
+            <option key={k2} value={k2}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select id="dash-pay" aria-label="Payment" value={ui.pay} onChange={(e) => set({ pay: e.target.value })}>
+          <option value="">Any payment</option>
+          {Object.entries(PAY).map(([k2, v]) => (
+            <option key={k2} value={k2}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <select id="dash-game" aria-label="Game" value={ui.game} onChange={(e) => set({ game: e.target.value })}>
+          <option value="">All games</option>
+          {games.map((g) => (
+            <option key={g.id} value={g.data.slug}>
+              {g.data.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div id="dash-list">
+        {ui.layout === "board" ? (
+          <Board orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />
+        ) : (
+          <OrderList orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />
+        )}
+      </div>
+    </div>
+  );
+}
