@@ -1,0 +1,149 @@
+{
+  "_about": "Catalog structure based on blazingboost.com (games list Dec 2026; AION 2 page; WoW page snapshot of 2026-10-16). Names and structure only: descriptions are our own. ref_price = competitor's listed 'from' price in USD at capture, for reference only. Import everything with visible=false so the admin can review, set our prices and publish. Our existing aion-2 rows win on conflict (merge by game slug + category name + service title).",
+  "games": [
+    {"slug": "albion-online", "name": "Albion Online", "badge": "NEW"},
+    {"slug": "aion-2", "name": "AION 2", "badge": "HOT", "priority": 1},
+    {"slug": "apex-legends", "name": "Apex Legends"},
+    {"slug": "arc-raiders", "name": "ARC Raiders"},
+    {"slug": "battlefield-6", "name": "Battlefield 6"},
+    {"slug": "brawl-stars", "name": "Brawl Stars", "status": "Coming soon"},
+    {"slug": "call-of-duty", "name": "Call of Duty"},
+    {"slug": "clash-royale", "name": "Clash Royale"},
+    {"slug": "deadlock", "name": "Deadlock"},
+    {"slug": "delta-force", "name": "Delta Force"},
+    {"slug": "destiny-2", "name": "Destiny 2", "group": "Destiny"},
+    {"slug": "destiny-rising", "name": "Destiny Rising", "group": "Destiny"},
+    {"slug": "diablo-2-resurrected", "name": "Diablo 2 Resurrected"},
+    {"slug": "diablo-4", "name": "Diablo 4"},
+    {"slug": "diablo-immortal", "name": "Diablo Immortal", "status": "Coming soon"},
+    {"slug": "dota-2", "name": "Dota 2"},
+    {"slug": "dune-awakening", "name": "Dune Awakening"},
+    {"slug": "ea-fc", "name": "EA Sports FC"},
+    {"slug": "elder-scrolls-online", "name": "Elder Scrolls Online"},
+    {"slug": "escape-from-tarkov", "name": "Escape from Tarkov"},
+    {"slug": "fellowship", "name": "Fellowship"},
+    {"slug": "final-fantasy-xiv", "name": "Final Fantasy XIV"},
+    {"slug": "forza-horizon-6", "name": "Forza Horizon 6"},
+    {"slug": "gears-of-war-e-day", "name": "Gears of War E-Day", "badge": "NEW"},
+    {"slug": "genshin-impact", "name": "Genshin Impact"},
+    {"slug": "gta-6-online", "name": "Grand Theft Auto 6", "badge": "UPDATED"},
+    {"slug": "grow-a-garden", "name": "Grow a Garden"},
+    {"slug": "helldivers-2", "name": "Helldivers 2"},
+    {"slug": "honor-of-kings", "name": "Honor of Kings"},
+    {"slug": "league-of-legends", "name": "League of Legends"},
+    {"slug": "lost-ark", "name": "Lost Ark"},
+    {"slug": "lol-classic", "name": "LoL Classic"},
+    {"slug": "marathon", "name": "Marathon"},
+    {"slug": "marvel-rivals", "name": "Marvel Rivals"},
+    {"slug": "mobile-legends", "name": "Mobile Legends: Bang Bang"},
+    {"slug": "monster-hunter-wilds", "name": "Monster Hunter Wilds"},
+    {"slug": "osrs", "name": "Old School RuneScape", "group": "RuneScape"},
+    {"slug": "palworld", "name": "Palworld"},
+    {"slug": "path-of-exile", "name": "Path of Exile"},
+    {"slug": "rob-run", "name": "ROB RUN", "badge": "NEW"},
+    {"slug": "rocket-league", "name": "Rocket League"},
+    {"slug": "runescape-dragonwilds", "name": "RuneScape: Dragonwilds", "badge": "NEW", "group": "RuneScape"},
+    {"slug": "sea-of-thieves", "name": "Sea of Thieves"},
+    {"slug": "tekken-8", "name": "TEKKEN 8"},
+    {"slug": "the-division-2", "name": "The Division 2", "badge": "HOT"},
+    {"slug": "war-thunder", "name": "War Thunder"},
+    {"slug": "warframe", "name": "Warframe"},
+    {"slug": "wardogs", "name": "Wardogs", "badge": "HOT"},
+    {"slug": "where-winds-meet", "name": "Where Winds Meet"},
+    {"slug": "wild-rift", "name": "Wild Rift"},
+    {"slug": "world-of-tanks", "name": "World of Tanks"},
+    {"slug": "wow-classic-era", "name": "WoW Classic Era", "group": "World of Warcraft"},
+    {"slug": "wow-classic-hardcore", "name": "WoW Classic Hardcore", "group": "World of Warcraft"},
+    {"slug": "wow-classic-tbc", "name": "WoW Classic TBC", "group": "World of Warcraft"},
+    {"slug": "wow-forever", "name": "WoW Forever", "badge": "NEW", "group": "World of Warcraft"},
+    {"slug": "wow-midnight", "name": "WoW Midnight", "group": "World of Warcraft", "priority": 2},
+    {"slug": "wow-mop-classic", "name": "WoW MoP Classic", "group": "World of Warcraft"},
+    {"slug": "wow-season-of-discovery", "name": "WoW Season of Discovery", "group": "World of Warcraft"}
+  ],
+  "catalog": {
+    "aion-2": [
+      {"category": "Sanctuary", "badge": "HOT", "services": [
+        {"title": "Abyssal Forge: Ludra", "ref_price": 75, "notes": "Best-in-slot weapons for PvE and PvP", "modes": ["Piloted", "Selfplay"], "eta": "Starts in 1–24 h"}]},
+      {"category": "Kinah", "services": [
+        {"title": "Buy Kinah", "ref_price": 1.34, "unit": "per 1M (check)", "notes": "Delivered through the auction house, no account sharing"}]},
+      {"category": "Corroded Facility", "badge": "NEW", "services": [
+        {"title": "Corroded Facility run", "ref_price": 23.91, "notes": "Event coins every run", "eta": "Starts in 1–2 h"}]},
+      {"category": "Dungeons", "badge": "HOT", "services": [
+        {"title": "Transcendence", "ref_price": 2.17, "notes": "Custom number of runs"},
+        {"title": "Conquest", "ref_price": 1.63, "notes": "Custom number of runs"}]},
+      {"category": "Gear Score", "badge": "NEW", "services": [
+        {"title": "Item Level boost"}, {"title": "Combat Power boost"}]},
+      {"category": "Dailies & Weeklies", "services": [
+        {"title": "Daily Duty"}, {"title": "Daily Dungeon"}, {"title": "Shugo Festival"},
+        {"title": "Nightmare bosses", "ref_price": 2.07}, {"title": "Ascension Trials"},
+        {"title": "Weekly Package", "ref_price": 107.62, "eta": "Starts in 1–2 h"}]},
+      {"category": "Leveling", "services": [
+        {"title": "Character Leveling", "modes": ["Piloted", "Selfplay"], "option_hint": "range: from level → to level"},
+        {"title": "Pet Leveling"}, {"title": "Rent a Booster", "unit": "per hour"}, {"title": "Genus Insight Leveling"}]},
+      {"category": "World Farming", "badge": "PRICE DROP", "services": [
+        {"title": "Strongholds"}, {"title": "Sealed Dungeons", "ref_price": 0.47},
+        {"title": "Regional (Green) Quests", "ref_price": 27.18}, {"title": "Empyrean Traces (Feather)"},
+        {"title": "Hidden Cube Collecting"}, {"title": "Rent a Booster", "unit": "per hour"}, {"title": "World Farming Bundle"}]},
+      {"category": "Pet Leveling", "services": [
+        {"title": "Specific Pet Leveling", "ref_price": 1.63}, {"title": "Genus Insight Leveling"},
+        {"title": "Pet Crystal Farming"}, {"title": "Pet Bundle"}]},
+      {"category": "Crafting & Professions", "services": [
+        {"title": "Profession Bundle"}, {"title": "Blacksmithing"}, {"title": "Armorsmithing"}, {"title": "Handicrafting"},
+        {"title": "Alchemy"}, {"title": "Cooking"}, {"title": "Gathering"}, {"title": "Rent a Booster", "unit": "per hour"}]},
+      {"category": "PvP", "services": [
+        {"title": "Abyss Points Farm"}, {"title": "Battlefield"}, {"title": "Arena of Solitude"}, {"title": "Arena of Cooperation"}]},
+      {"category": "Union", "services": []},
+      {"category": "Bundles & Packages", "services": [
+        {"title": "All Pets Bundle"}, {"title": "Starter Package"}, {"title": "Advanced Package"},
+        {"title": "Endgame Package"}, {"title": "Weekly Package", "ref_price": 107.62}, {"title": "World Farming Bundle"}]}
+    ],
+    "aion-2-run-types": ["Full Clear", "Premium Loot Run", "Loot Sharing Run", "High Speed Run"],
+    "wow-midnight": [
+      {"category": "Mythic+", "services": [
+        {"title": "Custom Mythic+ runs", "ref_price": 3.7, "options": ["Key level", "Number of runs", "Selfplay / Piloted", "Region EU/US", "Armor-stack"]},
+        {"title": "Mythic+10 (selfplay)", "ref_price": 5.5},
+        {"title": "Mythic+ key bundle 3+1 / 6+2", "ref_price": 11.11},
+        {"title": "Keystone Hero / Master / Legend / Myth", "ref_price": 47.26, "notes": "Legend price shown (EU)"},
+        {"title": "Season Champion / Hero achievements"}, {"title": "Trinket farming"},
+        {"title": "Hourly rental", "unit": "per hour"}, {"title": "Training plan / coaching"}]},
+      {"category": "Raids", "badge": "SCHEDULE", "services": [
+        {"title": "Current raid: Normal / Heroic / Mythic", "ref_price": 28.13, "notes": "Heroic price; Mythic ~364", "options": ["Difficulty", "Loot: Loot Sharing / Premium (armor-stack) / Unsaved", "Bosses: full or single"]},
+        {"title": "Ahead of the Curve", "ref_price": 12.66},
+        {"title": "Loot Sharing Run", "ref_price": 29.38},
+        {"title": "Premium Loot Run", "ref_price": 308.55},
+        {"title": "Single boss kill", "ref_price": 12.8},
+        {"title": "Raid bundle"}, {"title": "Hourly PvE coaching", "unit": "per hour"}]},
+      {"category": "Gear", "services": [
+        {"title": "Item level boost"}, {"title": "Full Hero Track"}, {"title": "Full Mythic raid gear"},
+        {"title": "Full Mythic+ gear"}, {"title": "Full PvP BiS gear"}, {"title": "Conquest / Honor set"},
+        {"title": "Entry gearing bundle", "ref_price": 26.44}, {"title": "Reroll (FOTM) package", "ref_price": 19.23}]},
+      {"category": "Arena & PvP", "services": [
+        {"title": "2v2 / 3v3 rating boost", "ref_price": 21.36, "modes": ["Piloted", "Selfplay"], "option_hint": "range: from rating → to rating"},
+        {"title": "Solo Shuffle"}, {"title": "Gladiator"}, {"title": "Rank 1 achievements"},
+        {"title": "Conquest points"}, {"title": "Elite PvP set"}, {"title": "Arena coaching", "unit": "per hour", "ref_price": 50.65},
+        {"title": "PvP bundle", "ref_price": 84.41}]},
+      {"category": "Battlegrounds (RBG & Blitz)", "services": [{"title": "Rated battleground rating"}, {"title": "Battleground wins"}]},
+      {"category": "Delves", "services": [
+        {"title": "Delve clears (tier 8+)"}, {"title": "Delve tier unlock"}, {"title": "Delve achievements & titles"}, {"title": "Delve companion leveling"}]},
+      {"category": "Leveling", "services": [
+        {"title": "Leveling 1–90 (selfplay)", "ref_price": 36.01, "modes": ["Piloted", "Selfplay"]},
+        {"title": "Allied race unlock"}, {"title": "Power start bundle (leveling + dungeons + delves)", "ref_price": 75.4},
+        {"title": "Battle package (80–90 + 8× M+10)", "ref_price": 50.64}]},
+      {"category": "Gold", "services": [{"title": "Retail gold EU"}, {"title": "Retail gold US"}]},
+      {"category": "Dungeons", "services": [{"title": "Mythic 0 dungeons", "ref_price": 5.62}, {"title": "Heroic dungeons"}]},
+      {"category": "Mounts", "services": [
+        {"title": "PvP mounts"}, {"title": "Black Market mounts"}, {"title": "Raid / dungeon drop mounts"}, {"title": "Mount farming consultation"}]},
+      {"category": "Campaigns & Patches", "services": [{"title": "Current patch campaign"}, {"title": "Expansion campaign"}]},
+      {"category": "Timewalking & Mage Tower", "services": [{"title": "Mage Tower challenges"}, {"title": "Timewalking"}]},
+      {"category": "Player Housing", "services": [{"title": "Housing XP & achievements"}, {"title": "Decor farming"}, {"title": "Housing bundle"}]},
+      {"category": "World Events & Farming", "services": [{"title": "World events"}, {"title": "Honor / Conquest farming"}, {"title": "Professions"}]},
+      {"category": "Bundles & Deals", "services": [{"title": "PvE bundle"}, {"title": "PvP bundle"}, {"title": "Weekly deals"}]},
+      {"category": "Request a service", "services": [{"title": "Custom request", "notes": "Opens the AI chat / custom request form"}]}
+    ],
+    "wow-midnight-raid-calendar": {
+      "filters": ["Region EU/US", "Difficulty Normal/Heroic/Mythic", "Raid"],
+      "card_fields": ["Run type", "Start time + timezone or 'flex start'", "Price (old → new)", "Seats/unsaved raiders left", "Countdown to next run"]
+    }
+  },
+  "other_games_default_categories": ["Rank / Rating boost", "Leveling", "Gear / Power", "Raids & Dungeons", "Farming & Currency", "Achievements & Unlocks", "Coaching", "Bundles", "Request a service"]
+}

@@ -6,7 +6,7 @@ import { parseOptions } from "@/features/pricing";
 const raw: RawCatalog & {
   other_games_default_categories: string[];
   catalog: Record<string, Array<{ services: Array<{ notes?: string }> }>>;
-} = JSON.parse(readFileSync(new URL("../../legacy/blazingboost-catalog.json", import.meta.url), "utf8"));
+} = JSON.parse(readFileSync(new URL("../fixtures/blazingboost-catalog.json", import.meta.url), "utf8"));
 const out = convertCatalog(raw);
 describe("catalog file → import format", () => {
   it("keeps every game, with groups and Coming soon", () => {

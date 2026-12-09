@@ -1,8 +1,8 @@
-// The generated game art must be the same picture as the old site's (legacy/source/assets/js/art.js).
+// The generated game art must be the same picture as the old site's (a frozen copy in tests/fixtures/legacy-art.js).
 import { describe, expect, it } from "vitest";
 import { gameArtSvg, teamBadgeOf } from "@/features/catalog/art/art";
 // @ts-expect-error -- plain JS module from the old site, used only as the reference here
-import { gameArt, teamBadge } from "../../legacy/source/assets/js/art.js";
+import { gameArt, teamBadge } from "../fixtures/legacy-art.js";
 
 const GAMES = [
   { slug: "aion-2", name: "Aion 2", accent: "#7fb2ff" },
