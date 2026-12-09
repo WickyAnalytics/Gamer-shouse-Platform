@@ -16,6 +16,8 @@ type Team = { id: string; name: string };
 export type DetailCb = {
   me: string;
   teams: Team[];
+  /** false = plain booster: status and payment are read-only here (use the job buttons) */
+  lead?: boolean;
   onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
   onDelete: (o: Order) => Promise<void>;
 };
@@ -155,7 +157,7 @@ function Form({
         <div className="two">
           <label>
             Status
-            <select id="od-status" defaultValue={o.status}>
+            <select id="od-status" defaultValue={o.status} disabled={cb.lead === false}>
               {Object.entries(STATUS)
                 .filter(([k]) => admin || k !== "cancelled")
                 .map(([k, v]) => (
@@ -167,7 +169,7 @@ function Form({
           </label>
           <label>
             Payment
-            <select id="od-pay" defaultValue={o.payment_status}>
+            <select id="od-pay" defaultValue={o.payment_status} disabled={cb.lead === false}>
               {Object.entries(PAY).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}

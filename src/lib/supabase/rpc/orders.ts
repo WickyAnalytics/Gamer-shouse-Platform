@@ -39,6 +39,11 @@ export const trackOrder = <T = Json>(code: string) => call<"track_order", T | nu
 export const confirmOrder = (code: string) => call("confirm_order", { p_code: code });
 export const myOrders = <T = Json>() => call<"my_orders", T[] | null>("my_orders");
 export const claimOrder = (code: string) => call("claim_order", { p_code: code });
+
+// Booster job buttons (18_lockdown.sql). Boosters can't change orders directly; these check the rules in SQL.
+export const startJob = (orderId: string) => call("start_job", { p_order: orderId });
+export const completeJob = (orderId: string, note?: string | null) => call("complete_job", { p_order: orderId, p_note: note || null });
+export const releaseJob = (orderId: string) => call("release_job", { p_order: orderId });
 export const orderChat = <T = Json>(code: string) => call<"order_chat", T[] | null>("order_chat", { p_code: code }).then((r) => r ?? []);
 export const postOrderMessage = (code: string, body: string, pass: string | null = null) =>
   pass

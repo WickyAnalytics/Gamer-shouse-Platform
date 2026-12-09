@@ -6,7 +6,12 @@ import { itemsOf, type Order } from "./lib";
 
 // Order cards for the staff (legacy console.renderOrderList / renderBoard). Buttons only show what the person may do;
 // the database (row rules, route_order) decides again on every action.
-export type Ctx = { admin: boolean; myTeams: string[]; host: string | null };
+// lead = teams where I'm owner/admin; boss = platform admin or Orders/Payments permission. Everyone else on a team is a
+// plain booster: they only get the job buttons (18_lockdown.sql enforces the same in the database).
+export type Ctx = { admin: boolean; myTeams: string[]; host: string | null; lead?: string[]; boss?: boolean };
+/** Team leader (or admin) for this order? Plain boosters get the job buttons only. */
+export const isLead = (ctx: Ctx, o: Pick<Order, "team_id" | "fulfil_team">) =>
+  !!(ctx.boss || ctx.lead === undefined || [o.team_id, o.fulfil_team].some((t) => !!t && ctx.lead!.includes(t)));
 type Team = { id: string; name: string; is_host?: boolean | null };
 export type OrderAct =
   | "take"
@@ -14,6 +19,7 @@ export type OrderAct =
   | "decline"
   | "start"
   | "complete"
+  | "release"
   | "reopen"
   | "paid"
   | "archive"
@@ -43,7 +49,10 @@ function Acts({
     waiting = !o.fulfil_team && mineT(o.requested_team);
   const canAccept = waiting && !ctx.admin,
     canDecline = !ctx.admin && (waiting || (mineT(o.fulfil_team) && o.status === "pending"));
-  void me;
+  const lead = isLead(ctx, o),
+    mineJob = o.assigned_to === me,
+    canStart = canWork && o.status === "pending" && (lead || !o.assigned_to || mineJob),
+    canFinish = canWork && o.status === "in_progress" && (lead || mineJob);
   const b = (act: OrderAct, label: string, cls = "") => (
     <button key={act} className={btn("sm " + cls)} data-oact={act} onClick={() => onAct(act, o)}>
       {label}
@@ -52,9 +61,12 @@ function Acts({
   return (
     <div className="ord-acts">
       {canAccept ? b("accept", "Accept order", "primary") : null}
-      {canWork && o.status === "pending" ? b("start", "Start work", "primary") : null}
-      {canWork && o.status === "in_progress" ? b("complete", "Mark completed", "primary") : null}
-      {canWork && (o.status === "completed" || o.status === "cancelled") ? b("reopen", "Reopen", "ghost") : null}
+      {canStart ? b("start", "Start work", "primary") : null}
+      {canFinish ? b("complete", "Mark completed", "primary") : null}
+      {!lead && mineJob && live ? b("release", "Release job", "ghost") : null}
+      {canWork && lead && (o.status === "completed" || o.status === "cancelled")
+        ? b("reopen", "Reopen", "ghost")
+        : null}
       {ctx.admin && live && o.fulfil_team !== ctx.host ? b("take", "Take it", "ghost") : null}
       {ctx.admin && live ? (
         <select
@@ -75,7 +87,7 @@ function Acts({
         </select>
       ) : null}
       {canDecline ? b("decline", "Pass back to the owner", "ghost danger-b") : null}
-      {(ctx.admin || canWork) && o.payment_status !== "paid" && o.status !== "cancelled"
+      {(ctx.admin || (canWork && lead)) && o.payment_status !== "paid" && o.status !== "cancelled"
         ? b("paid", "Mark paid", "ghost")
         : null}
       {ctx.admin && !o.archived && (o.status === "completed" || o.status === "cancelled")

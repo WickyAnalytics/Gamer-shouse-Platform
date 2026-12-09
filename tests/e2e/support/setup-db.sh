@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the local database the browser tests talk to (through mock-supabase.ts): the Supabase stand-in, every
-# migration 01–17 exactly as shipped, then fixtures.sql. Local Postgres only. Never point this at Supabase.
+# migration 01–18 exactly as shipped, then fixtures.sql. Local Postgres only. Never point this at Supabase.
 set -euo pipefail
 cd "$(dirname "$0")"
 DB=${E2E_DB:-gh_e2e}

@@ -5,8 +5,8 @@ import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { loadEvents, loadMembers, loadOrders } from "@/lib/supabase/table-reads";
-import { routeOrder } from "@/lib/supabase/rpc/orders";
-import { useAuth } from "@/features/auth/store";
+import { completeJob, releaseJob, routeOrder, startJob } from "@/lib/supabase/rpc/orders";
+import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
@@ -15,7 +15,7 @@ import { runAdminAction } from "@/features/admin/actions";
 import { deleteOrder, updateOrder } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
-import { Board, OrderList, type OrderAct } from "./OrderList";
+import { Board, isLead, OrderList, type OrderAct } from "./OrderList";
 import { openOrderDetail } from "./OrderDetail";
 import { money } from "@/features/pricing/lib/money";
 
@@ -78,7 +78,41 @@ function Dashboard() {
       await refresh();
       toast(`Passed to ${teams.find((t) => t.id === teamId)?.name || "the team"}. They will see it in their Orders.`);
     });
+  const c = {
+    admin: ctx.admin,
+    myTeams: ctx.myTeams,
+    host: ctx.host,
+    lead: auth.memberships.filter((m) => m.role === "owner" || m.role === "admin").map((m) => m.team_id),
+    boss: ctx.platform || can(auth, "orders") || can(auth, "payments"),
+  };
   const onAct = async (a: OrderAct, o: Order) => {
+    // plain boosters: job buttons go through the database's job functions (18_lockdown.sql)
+    const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = isLead(c, o)
+      ? {}
+      : {
+          start: () => startJob(o.id),
+          complete: () => {
+            const note = prompt(`Order ${o.code} is done? Add a link or note as proof (optional):`, "");
+            return note !== null && completeJob(o.id, note);
+          },
+          release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
+        };
+    if (a === "release" && !jobs.release) return;
+    const job = jobs[a];
+    if (job)
+      return guard(async () => {
+        const r = job();
+        if (!r) return;
+        await r;
+        await refresh();
+        toast(
+          {
+            start: "You took this job. Good luck!",
+            complete: "Marked completed. The customer can see it on the tracking page.",
+            release: "Job released.",
+          }[a as "start"],
+        );
+      });
     const routes: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
       take: () => routeOrder(o.id, "take"),
       accept: () => routeOrder(o.id, "accept"),
@@ -105,6 +139,7 @@ function Dashboard() {
         events = (await loadEvents(supabase(), o.id)) as typeof events;
       } catch {}
       await openOrderDetail(o, events as never, ctx.admin, members, {
+        lead: isLead(c, o),
         me: uid,
         teams,
         onSave: async (ord, patch) => {
@@ -153,7 +188,6 @@ function Dashboard() {
 
   const rows = useMemo(() => applyFilters(list, ui), [list, ui]);
   const k = kpisOf(list);
-  const c = { admin: ctx.admin, myTeams: ctx.myTeams, host: ctx.host };
   const set = (p: Partial<DashUi>) => setUi((u) => ({ ...u, ...p }));
   const tile = (v: React.ReactNode, l: string, cls: string) => (
     <div className={`kpi ${cls}`}>

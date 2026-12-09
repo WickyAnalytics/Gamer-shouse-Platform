@@ -2336,6 +2336,25 @@ export type Database = {
         };
         Returns: undefined;
       };
+      start_job: {
+        Args: {
+          p_order: string
+        };
+        Returns: undefined;
+      };
+      complete_job: {
+        Args: {
+          p_order: string
+          p_note?: string | null
+        };
+        Returns: undefined;
+      };
+      release_job: {
+        Args: {
+          p_order: string
+        };
+        Returns: undefined;
+      };
       confirm_order: {
         Args: {
           p_code: string | null

@@ -9,14 +9,20 @@ const PACK = "e2e00000-0000-4000-8000-000000000012";
 test.beforeEach(async ({ page }) => {
   await mockSupabase(page);
   // the cookie bar sits over the cart bar on phones until it is answered (same as the old site)
-  await page.addInitScript(() => localStorage.setItem("gh_cookies", JSON.stringify({ choice: "essential", at: Date.now() })));
+  await page.addInitScript(() =>
+    localStorage.setItem("gh_cookies", JSON.stringify({ choice: "essential", at: Date.now() })),
+  );
 });
 const fillDetails = async (page: Page) => {
   await page.locator("#order-form [name=name]").fill("Gina Test");
   await page.locator("#order-form [name=discord]").fill("gina#1");
 };
 const orderRow = async (code: string) =>
-  JSON.parse(await psql(`select row_to_json(o) from (select code, total, subtotal, discount_code, discount_percent, customer_name, payment_plan, items from orders where code = ${lit(code)}) o`)) as {
+  JSON.parse(
+    await psql(
+      `select row_to_json(o) from (select code, total, subtotal, discount_code, discount_percent, customer_name, payment_plan, items from orders where code = ${lit(code)}) o`,
+    ),
+  ) as {
     total: number;
     subtotal: number;
     discount_code: string | null;
@@ -69,7 +75,11 @@ test("checkout: step 1 needs details, discount applies, the database prices the 
   const code = (await page.locator(".big-code").textContent())!.trim();
   expect(code).toMatch(/^GH-[0-9A-F]{8}$/);
   await expect(page.locator(".big-code")).toBeFocused();
-  await expect(page.locator("#order-text")).toHaveValue(new RegExp(`New AION 2 order ${code}[\\s\\S]*E2E Raid Carry \\(Mode: Selfplay\\) x1: \\$50[\\s\\S]*Discount code: save10[\\s\\S]*Payment: I will pay before you start[\\s\\S]*Track: http.*/track/\\?code=${code}`));
+  await expect(page.locator("#order-text")).toHaveValue(
+    new RegExp(
+      `New AION 2 order ${code}[\\s\\S]*E2E Raid Carry \\(Mode: Selfplay\\) x1: \\$50[\\s\\S]*Discount code: save10[\\s\\S]*Payment: I will pay before you start[\\s\\S]*Track: http.*/track/\\?code=${code}`,
+    ),
+  );
   const o = await orderRow(code);
   expect(+o.subtotal).toBe(50);
   expect(+o.total).toBe(45);
@@ -82,7 +92,10 @@ test("checkout: step 1 needs details, discount applies, the database prices the 
 
 test("piloted order: the vault form saves the login without showing it again", async ({ page }) => {
   await page.goto(`./service/${RAID}/`);
-  await page.locator("aside.build").getByRole("radio", { name: /Piloted/ }).check();
+  await page
+    .locator("aside.build")
+    .getByRole("radio", { name: /Piloted/ })
+    .check();
   await expect(page.locator("aside.build")).toContainText("$60");
   await page.locator("aside.build [data-act=svc-buy]").click();
   await fillDetails(page);
@@ -98,8 +111,12 @@ test("piloted order: the vault form saves the login without showing it again", a
   await expect(vault.locator(".ok")).toContainText("Saved:");
   await expect(vault.locator(".ok")).toContainText("not opened yet");
   await expect(page.locator("body")).not.toContainText("s3cret-Pass");
-  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain("s3cret");
-  const n = await psql(`select count(*) from order_logins l join orders o on o.id = l.order_id where o.code = ${lit(code)} and l.deleted_at is null`);
+  expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain(
+    "s3cret",
+  );
+  const n = await psql(
+    `select count(*) from order_logins l join orders o on o.id = l.order_id where o.code = ${lit(code)} and l.deleted_at is null`,
+  );
   expect(n).toBe("1");
 });
 
@@ -123,7 +140,9 @@ test("track page: finds an order, chat works, old links and pay notes", async ({
   await card.locator(".chat-form input").fill("Hello team");
   await card.locator("[data-chat-send]").click();
   await expect(card.locator(".chat-log .msg.me")).toContainText("Hello team");
-  expect(await psql(`select count(*) from order_messages m join orders o on o.id = m.order_id where o.code = ${lit(code)}`)).toBe("1");
+  expect(
+    await psql(`select count(*) from order_messages m join orders o on o.id = m.order_id where o.code = ${lit(code)}`),
+  ).toBe("1");
   // the old PayPal return link
   await page.goto(`./#/track/${code}/paid`);
   await expect(page).toHaveURL(new RegExp(`/track/\\?code=${code}$`));
@@ -131,7 +150,9 @@ test("track page: finds an order, chat works, old links and pay notes", async ({
   // unknown code
   await page.locator("#track-form input").fill("GH-00000000");
   await page.locator("#track-form button").click();
-  await expect(page.locator(".track > p.err")).toHaveText("We couldn’t find that order number. Check it and try again.");
+  await expect(page.locator(".track > p.err")).toHaveText(
+    "We couldn’t find that order number. Check it and try again.",
+  );
 });
 
 test("my orders asks visitors to sign in", async ({ page }) => {
@@ -157,11 +178,11 @@ test("guest creates an account after the order; signed-in orders show in My orde
   await expect(page.locator(".co-acct .ok")).toContainText("Account created");
   await page.locator(".co-acct .ok a").click();
   await expect(page).toHaveURL(/\/account\/$/);
-  // Known database bug (MIGRATION_NOTES "Bugs seen while porting"): claim_order is blocked by orders_guard, so the
-  // guest order is NOT added to the new account, on the old site as well. "Add order" shows the database's message.
+  // claim_order works since 18_lockdown.sql: creating the account added the guest order, so adding it again is refused
+  await expect(page.locator(".order-card .code")).toHaveText(guestCode);
   await page.locator("#claim-form input").fill(guestCode);
   await page.locator("#claim-form button").click();
-  await expect(page.getByText("Accept this order first")).toBeVisible();
+  await expect(page.getByText("That order is not available to claim")).toBeVisible();
   // a signed-in checkout fills in the e-mail, doesn't offer an account again, and the order shows in My orders
   await page.goto("./game/aion-2/");
   await page.locator(`.svc[data-id="${PACK}"] [data-cart=add]`).first().click();
@@ -173,6 +194,6 @@ test("guest creates an account after the order; signed-in orders show in My orde
   const code = (await page.locator(".big-code").textContent())!.trim();
   await expect(page.locator("#acct-new")).toHaveCount(0);
   await page.goto("./account/");
-  await expect(page.locator(".order-card .code")).toHaveText(code);
-  await expect(page.locator(".a-kpis .kpi").first()).toContainText("1");
+  await expect(page.locator(".order-card .code")).toHaveText([code, guestCode]);
+  await expect(page.locator(".a-kpis .kpi").first()).toContainText("2");
 });

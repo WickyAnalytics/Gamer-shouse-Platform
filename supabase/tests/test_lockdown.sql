@@ -1,0 +1,123 @@
+-- Boosters work on orders only through the job buttons; claim_order works (18_lockdown.sql).
+-- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
+\set ON_ERROR_STOP 1
+begin;
+create schema if not exists tl; grant usage on schema tl to anon, authenticated, service_role;
+create or replace function tl.expect_error(q text, pattern text) returns void language plpgsql as $$
+begin
+  begin execute q; exception when others then
+    if sqlerrm ~* pattern then return; end if; raise exception 'expected error /%/ for [%], got: %', pattern, q, sqlerrm; end;
+  raise exception 'expected error /%/ for [%], but it worked', pattern, q;
+end $$;
+create or replace function tl.ok(cond boolean, what text) returns void language plpgsql as $$ begin if cond is not true then raise exception 'check failed: %', what; end if; end $$;
+create or replace function tl.as_user(uid uuid) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', uid, 'aal', 'aal2')::text, false); set role authenticated; end $$;
+create or replace function tl.as_anon() returns void language plpgsql as $$
+begin perform set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon; end $$;
+create or replace function tl.u(n text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-' || lpad(n, 12, '0'))::uuid $$;
+grant execute on all functions in schema tl to anon, authenticated, service_role;
+create table tl.box (k text primary key, v text); grant all on tl.box to anon, authenticated, service_role;
+create or replace function tl.v(k text) returns text language sql stable as $$ select v from tl.box where box.k = $1 $$;
+grant execute on function tl.v(text) to anon, authenticated, service_role;
+
+-- people: a team leader, two boosters, a client, an outsider (all on the main team except the last two)
+insert into auth.users(id, email, email_confirmed_at) values (tl.u('181'), 'lklead@x.test', now()), (tl.u('182'), 'lkboost1@x.test', now()),
+  (tl.u('183'), 'lkboost2@x.test', now()), (tl.u('184'), 'lkclient@x.test', now()), (tl.u('185'), 'lkoutsider@x.test', now());
+insert into public.team_members(team_id, user_id, role, display_name)
+  select t.id, x.uid, x.role, x.name from public.teams t,
+    (values (tl.u('181'), 'admin', 'Lock Lead'), (tl.u('182'), 'booster', 'Booster One'), (tl.u('183'), 'booster', 'Booster Two')) x(uid, role, name)
+  where t.is_host;
+
+-- three guest orders
+select tl.as_anon();
+insert into tl.box values ('o1', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order one please', 'after'));
+insert into tl.box values ('o2', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order two please', 'after'));
+insert into tl.box values ('o3', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order three please', 'after'));
+reset role;
+insert into tl.box select 'id' || right(k, 1), (select id::text from public.orders where code = v) from tl.box where k in ('o1', 'o2', 'o3');
+update public.orders set total = 50 where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'));
+
+-- 1. a booster can no longer change orders directly
+select tl.as_user(tl.u('182'));
+select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 3, 'open jobs are visible to boosters');
+select tl.expect_error(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
+select tl.expect_error(format($q$update public.orders set status = 'completed' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
+select tl.expect_error(format($q$update public.orders set assigned_to = %L where code = %L$q$, tl.u('182'), tl.v('o1')), 'Boosters change orders');
+reset role;
+select tl.ok((select payment_status = 'unpaid' and status = 'pending' and assigned_to is null from public.orders where code = tl.v('o1')), 'order one untouched');
+
+-- 2. start_job takes the job; a second booster can't take it or see it
+select tl.as_user(tl.u('182'));
+select public.start_job(tl.v('id1')::uuid);
+reset role;
+select tl.ok((select status = 'in_progress' and assigned_to = tl.u('182') and assigned_name = 'Booster One' from public.orders where code = tl.v('o1')), 'booster one started order one');
+select tl.as_user(tl.u('183'));
+select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 0, 'booster two no longer sees order one');
+select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid) = 0, 'nor its history');
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id1')), 'not waiting');
+select tl.expect_error(format($q$select public.complete_job(%L)$q$, tl.v('id1')), 'Only the booster working');
+select tl.expect_error(format($q$select public.release_job(%L)$q$, tl.v('id1')), 'only release your own');
+reset role;
+
+-- 3. a leader assigns order two to booster one: booster two can't grab it
+select tl.as_user(tl.u('181'));
+update public.orders set assigned_to = tl.u('182'), assigned_name = 'Booster One' where code = tl.v('o2');
+select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 3, 'the leader sees everything');
+reset role;
+select tl.as_user(tl.u('183'));
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id2')), 'Another booster');
+reset role;
+
+-- 4. notes: own job yes, someone else's no
+select tl.as_user(tl.u('182'));
+update public.orders set staff_notes = 'logged in, starting now' where code = tl.v('o1');
+select tl.expect_error(format($q$update public.orders set staff_notes = 'x' where code = %L$q$, tl.v('o3')), 'Boosters change orders');
+select tl.expect_error(format($q$update public.orders set staff_notes = 'x', payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
+reset role;
+select tl.ok((select staff_notes = 'logged in, starting now' and payment_status = 'unpaid' from public.orders where code = tl.v('o1')), 'notes saved, payment unchanged');
+
+-- 5. complete with proof; release a job
+select tl.as_user(tl.u('182'));
+select public.complete_job(tl.v('id1')::uuid, 'https://imgur.com/proof');
+select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 1, 'the booster still sees their finished job');
+select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid and kind = 'proof' and detail = 'https://imgur.com/proof') = 1, 'proof is in the history');
+select public.release_job(tl.v('id2')::uuid);
+reset role;
+select tl.ok((select status = 'completed' and completed_at is not null from public.orders where code = tl.v('o1')), 'order one completed');
+select tl.ok((select status = 'pending' and assigned_to is null from public.orders where code = tl.v('o2')), 'order two back on the open list');
+
+-- 6. leaders, webhooks and admins keep their powers
+select tl.as_user(tl.u('181'));
+update public.orders set payment_status = 'paid' where code = tl.v('o1');
+reset role;
+select tl.ok((select payment_status = 'paid' from public.orders where code = tl.v('o1')), 'a leader can still mark paid');
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+update public.orders set payment_status = 'paid' where code = tl.v('o2');
+select set_config('request.jwt.claims', '', false);
+select tl.ok((select payment_status = 'paid' from public.orders where code = tl.v('o2')), 'the payment webhook (service role) still marks paid');
+
+-- 7. outsiders can't use the job buttons
+select tl.as_user(tl.u('185'));
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id3')), 'not for your team');
+reset role;
+select tl.as_anon();
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id3')), 'permission denied|Sign in');
+reset role;
+
+-- 8. claim_order: a signed-in client links a guest order, once
+select tl.as_user(tl.u('184'));
+select public.claim_order(lower(tl.v('o3')));
+select tl.ok(jsonb_array_length(public.my_orders()) = 1, 'the claimed order shows in My orders');
+reset role;
+select tl.ok((select client_id = tl.u('184') from public.orders where code = tl.v('o3')), 'client_id set');
+select tl.as_user(tl.u('185'));
+select tl.expect_error(format($q$select public.claim_order(%L)$q$, tl.v('o3')), 'not available to claim');
+reset role;
+
+-- 9. a booster who used to see a claimed, open order of their team still does (it's open), but never someone else's finished one
+select tl.as_user(tl.u('183'));
+select tl.ok((select count(*) from public.orders where code = tl.v('o3')) = 1, 'open job still visible');
+select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 0, 'someone else''s finished job hidden');
+reset role;
+
+rollback;
