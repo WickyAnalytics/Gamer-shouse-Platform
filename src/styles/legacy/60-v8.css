@@ -1,0 +1,66 @@
+/* v8 additions */
+/* Turnstile anti-spam box (only drawn when the check is on and needs a click) */
+.ts-box{margin:10px 0;min-height:0}
+.ts-box:empty{display:none}
+/* Team & roles page (Phase 1) */
+.roles-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.roles-tabs a{padding:8px 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--mute)}
+.roles-tabs a.on,.roles-tabs a:hover{color:var(--text);border-color:var(--site);background:rgba(168,85,255,.14)}
+.roles-tabs a:focus-visible,.roles a:focus-visible,.roles button:focus-visible{outline:2px solid var(--site);outline-offset:2px}
+.roles-search{gap:8px;flex-wrap:wrap;margin-bottom:12px}.roles-search input{flex:1;min-width:200px}
+.roles-t td{vertical-align:top}.roles-act{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.badge.role-owner{background:rgba(255,200,74,.18);color:var(--gold)}.badge.role-admin{background:rgba(168,85,255,.2);color:#d9b8ff}.badge.role-support{background:rgba(91,140,255,.2);color:#b9cdff}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}
+.perm-grid label.chk{align-items:flex-start;font-size:14px!important}.perm-grid small{display:block}
+.preset-row{gap:6px;flex-wrap:wrap;align-items:center}
+.app-card{margin:10px 0;padding:16px}.app-card .row{gap:8px;flex-wrap:wrap;align-items:center}.app-card p{margin:6px 0}.app-card input[name=note]{flex:1;min-width:160px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--line);font-size:13px}
+.mfa-setup{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.mfa-setup img{background:#fff;border-radius:10px;padding:8px}
+.mfa-secret{word-break:break-all;user-select:all}
+.plain-list{list-style:none;padding:0;margin:8px 0}.plain-list li{padding:8px 0;border-bottom:1px solid var(--line)}
+.audit-t .mono{font-family:ui-monospace,Consolas,monospace;word-break:break-word}
+.apply-card{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;margin:14px 0}
+.roles-dlg{max-width:680px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:700px){.roles-t thead{display:none}.roles-t tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}.roles-t td{display:block;border:0;padding:3px 0}.roles-act{justify-content:flex-start}}
+.roles-search{display:flex!important;flex-wrap:wrap;align-items:center}.roles-search select{width:auto;flex:0 0 auto}
+/* Phase 2: catalog — range options, summary + tags, run-type chips, version switcher, import report, bulk grid */
+.opt-range{border:0;margin:0;padding:0;display:grid;gap:3px;font-size:.78rem;color:var(--mute)}
+.opt-range legend{padding:0;margin-bottom:3px}
+.opt-range .rng{display:flex;align-items:center;gap:6px;color:var(--text)}
+.opt-range input{width:5.5em;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:7px 8px;font:inherit;font-size:.9rem}
+.s-sum{margin:2px 0 8px;color:#d4cdee;font-size:.95rem;line-height:1.45}
+.s-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.s-tags span{font-size:.75rem;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.04)}
+.tag-chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px}
+.tag-chips button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);font:600 14px var(--body);cursor:pointer}
+.tag-chips button.on{background:color-mix(in srgb,var(--acc) 26%,var(--panel));border-color:var(--acc);color:#fff}
+.ver-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 4px}
+.ver-switch a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--text);text-decoration:none;font-size:.92rem;background:rgba(255,255,255,.04)}
+.ver-switch a.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 26%,var(--panel));color:#fff}
+.ver-switch a:hover{border-color:var(--acc)}
+.ref-box{border:1px dashed var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px;background:rgba(255,255,255,.02)}
+.ref-box p{margin:0}
+.ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ref-box input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;font:inherit;width:auto}
+.ref-note{display:grid;gap:4px;font-size:.9rem;color:var(--mute)}
+.ref-note input{width:100%}
+.dlg-form.editor.wide{width:min(860px,96vw)}
+.imp-rep details{margin:6px 0}
+.imp-rep summary{cursor:pointer;font-weight:600}
+.imp-rep ul{margin:6px 0 0;padding-inline-start:20px;max-height:220px;overflow:auto;font-size:.9rem;color:var(--mute)}
+.dlg-form.editor.grid-ed{width:min(1180px,97vw);grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+.grid-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 24px 0}
+.grid-tools input{width:4.5em;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:5px 6px;font:inherit}
+.grid-help{padding:6px 24px 0;margin:0;font-size:.88rem}
+.grid-wrap{overflow:auto;max-height:calc(60vh / var(--zf));margin:10px 24px 0;border:1px solid var(--line);border-radius:var(--r)}
+table.grid{border-collapse:collapse;width:100%;font-size:.9rem}
+table.grid th{position:sticky;top:0;background:var(--panel);text-align:start;padding:8px;color:var(--mute);font-weight:600;z-index:1;white-space:nowrap}
+table.grid td{padding:3px 4px;border-top:1px solid var(--line)}
+table.grid td input:not([type=checkbox]){width:100%;min-width:6em;background:transparent;color:var(--text);border:1px solid transparent;border-radius:6px;padding:6px;font:inherit}
+table.grid td input:not([type=checkbox]):hover{border-color:var(--line)}
+table.grid td input:focus-visible{outline:2px solid var(--acc);outline-offset:-1px;background:var(--bg)}
+table.grid td:nth-child(3) input{min-width:14em}
+.grid-ed .row{align-items:center}
+.grid-ed .row #grid-dirty{margin-inline-end:auto}
+.grid-tools label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:.92rem;color:var(--text)}

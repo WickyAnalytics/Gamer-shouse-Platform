@@ -1,0 +1,150 @@
+/* Design tokens, ported 1:1 from legacy 00-tokens.css.
+   The :root values are the source of truth because two of them are changed at runtime from Site settings
+   (--site = brand colour, --accent2 = HOT/sale colour, plus their on-colours) and --acc is re-set per game.
+   @theme inline maps them to Tailwind utilities: bg-accent, text-hot, bg-surface, border-line, text-mute,
+   rounded-card, shadow-glow, font-display, max-w-wrap, duration-base, ease-site … */
+:root {
+  /* colour */
+  --acc: var(--site);
+  --site: #a855ff;
+  --accent2: #ff4fa3; /* second accent: HOT, sale and discount labels */
+  --on-accent2: #1a0010; /* text on --accent2, picked at runtime for contrast */
+  --on-site: #fff;
+  --danger: #ff6b6b;
+  --s-pending: #f5a524;
+  --s-progress: #4d9bff;
+  --s-done: #4cd68a;
+  --s-cancel: #8b8aa0;
+  --bg: #07050f;
+  --bg2: #0c0819;
+  --panel: #120c26;
+  --panel2: #1a1236;
+  --line: #2a2152;
+  --text: #ece9f7;
+  --mute: #a79fc7;
+  --blue: #5b8cff;
+  --hot: var(--accent2);
+  --gold: #ffc84a;
+  --ok: #3ef2b0;
+  --glass: rgba(24, 16, 52, 0.62);
+  /* type: condensed display + readable body, one scale (fonts loaded by next/font in app/layout.tsx) */
+  --disp: var(--font-rajdhani), Rajdhani, "Arial Narrow", system-ui, sans-serif;
+  --body: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+  --fs-4xl: clamp(2.4rem, 5vw, 3.6rem);
+  /* space: 4px scale (= Tailwind's spacing unit, so p-4 = --s4 = 16px) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --s12: 48px;
+  --s16: 64px;
+  /* shape */
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --wrap: 1180px;
+  /* depth */
+  --sh-1: 0 6px 18px -10px rgba(0, 0, 0, 0.7);
+  --sh-2: 0 18px 44px -18px rgba(0, 0, 0, 0.85);
+  --glow:
+    0 0 0 1px color-mix(in srgb, var(--site) 35%, transparent),
+    0 10px 40px -10px color-mix(in srgb, var(--site) 45%, transparent);
+  /* motion (all of it is switched off under prefers-reduced-motion, see globals.css) */
+  --dur-fast: 0.12s;
+  --dur: 0.2s;
+  --dur-slow: 0.45s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* full-height panels stay the right height under browser zoom */
+  --zf: 1;
+}
+
+@theme inline {
+  --color-accent: var(--acc);
+  --color-site: var(--site);
+  --color-on-accent: var(--on-site);
+  --color-hot: var(--accent2);
+  --color-on-hot: var(--on-accent2);
+  --color-danger: var(--danger);
+  --color-status-pending: var(--s-pending);
+  --color-status-progress: var(--s-progress);
+  --color-status-done: var(--s-done);
+  --color-status-cancel: var(--s-cancel);
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg2);
+  --color-surface: var(--panel);
+  --color-surface-2: var(--panel2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-mute: var(--mute);
+  --color-blue: var(--blue);
+  --color-gold: var(--gold);
+  --color-ok: var(--ok);
+  --color-glass: var(--glass);
+
+  --font-display: var(--disp);
+  --font-body: var(--body);
+
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
+
+  --radius-sm: var(--r-sm);
+  --radius-card: var(--r);
+  --radius-lg: var(--r-lg);
+  --radius-pill: var(--r-pill);
+
+  --container-wrap: var(--wrap);
+
+  --shadow-1: var(--sh-1);
+  --shadow-2: var(--sh-2);
+  --shadow-glow: var(--glow);
+
+  --duration-fast: var(--dur-fast);
+  --duration-base: var(--dur);
+  --duration-slow: var(--dur-slow);
+  --ease-site: var(--ease);
+}
+
+@theme {
+  --spacing: 4px;
+  --animate-shimmer: k-shimmer 1.4s linear infinite;
+  --animate-drawer-up: k-up var(--dur-slow) var(--ease);
+  --animate-drawer-in: k-in var(--dur-slow) var(--ease);
+  @keyframes k-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes k-up {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+  @keyframes k-in {
+    from {
+      transform: translateX(40px);
+      opacity: 0;
+    }
+  }
+}
