@@ -1,0 +1,1360 @@
+{
+ "items": [
+  {
+   "kind": "site",
+   "data": {
+    "brand": "Gamer's House Store",
+    "status": "Taking orders on Discord",
+    "headline": "Skip the grind. We play, you progress.",
+    "subheadline": "A team of boosters who play your character by hand. Pick your services, confirm the details on Discord, and we get to work.",
+    "accent": "#b26bff",
+    "discord": "https://discord.gg/twEq4qEeG",
+    "email": "",
+    "stats": [],
+    "features": [
+     "Hand-played|Your character is played by real members of our team.",
+     "Clear prices|A full price list for every game. Add services and see your total instantly.",
+     "Confirmed on Discord|ETA, requirements and payment are agreed with you directly before we start.",
+     "Custom orders|Need a different level range or gear score target? We quote it for your account."
+    ],
+    "steps": [
+     "Pick your services|Browse the price list and add what you need to your order.",
+     "Send your order|Share your server, character name and any notes.",
+     "Confirm on Discord|We agree the ETA and details with you in our Discord server.",
+     "We play, you progress|Your booster gets to work and keeps you updated."
+    ],
+    "more_games": "More games are on the way. Tell us what you want boosted on Discord.",
+    "disclaimer": "Game names and trademarks belong to their respective owners. We are not affiliated with or endorsed by any game publisher.",
+    "logo": "assets/img/mark.svg", "emblem": "assets/img/store-logo.webp",
+    "values": [
+     "Competitive prices|Clear price lists with no surprises. What you see is what you pay.",
+     "Monitored quality|Every order is tracked from Pending to Completed, and you confirm when it is done.",
+     "Safe and transparent|Chat with your booster inside the order. Pay before or after, your choice."
+    ],
+    "rewards": [
+     "50 | 5% off your next order",
+     "150 | 10% off + priority queue",
+     "500 | 15% off + free extra service"
+    ],
+    "recruit_title": "Monetize your skills",
+    "recruit_text": "Join as a booster. Create an account, tell us which games you play, and the owner will add you to a team.",
+    "recruit_skills": [
+     "Schedule precision",
+     "Communication skills",
+     "Respect for clients",
+     "Honest reporting"
+    ],
+    "rating": "4.9"
+   },
+   "sort_order": -1
+  },
+  {
+   "kind": "game",
+   "sort_order": 0,
+   "data": {
+    "slug": "aion-2",
+    "name": "Aion 2",
+    "status": "Live",
+    "tagline": "Leveling, gear score, combat power, dungeons and Kinah.",
+    "description": "From a fresh level 1 to endgame gear. Fixed-price packages for leveling and questing, gear score and combat power upgrades, raid bosses, daily runs and more. Every price is a starting point: the final ETA is agreed with you before we begin.",
+    "notice": "These are direct prices for orders placed through our Discord. Orders placed on third-party boosting marketplaces cost 15% more.",
+    "contact": "phuong7468 (Discord)",
+    "accent": "#7fb2ff",
+    "cover": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 0,
+   "data": {
+    "game": "aion-2",
+    "name": "Bundles",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 1,
+   "data": {
+    "game": "aion-2",
+    "name": "Leveling & Quest Packages",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 2,
+   "data": {
+    "game": "aion-2",
+    "name": "Gear Score Packages",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 3,
+   "data": {
+    "game": "aion-2",
+    "name": "Gear Score Upgrade",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 4,
+   "data": {
+    "game": "aion-2",
+    "name": "Combat Power Upgrade",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 5,
+   "data": {
+    "game": "aion-2",
+    "name": "Weekly & Monthly",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 6,
+   "data": {
+    "game": "aion-2",
+    "name": "Dungeons & Bosses",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 7,
+   "data": {
+    "game": "aion-2",
+    "name": "Quests & Progression",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 8,
+   "data": {
+    "game": "aion-2",
+    "name": "Gearing & Upgrades",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 9,
+   "data": {
+    "game": "aion-2",
+    "name": "Farming & Account",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 10,
+   "data": {
+    "game": "aion-2",
+    "name": "PvP & Abyss",
+    "description": ""
+   }
+  },
+  {
+   "kind": "category",
+   "sort_order": 11,
+   "data": {
+    "game": "aion-2",
+    "name": "Kinah",
+    "description": ""
+   }
+  },
+  {
+   "kind": "site",
+   "data": {
+    "brand": "Gamer's House Store",
+    "status": "Taking orders on Discord",
+    "headline": "Skip the grind. We play, you progress.",
+    "subheadline": "A team of boosters who play your character by hand. Pick your services, confirm the details on Discord, and we get to work.",
+    "accent": "#b26bff",
+    "discord": "https://discord.gg/twEq4qEeG",
+    "email": "",
+    "stats": [],
+    "features": [
+     "Hand-played|Your character is played by real members of our team.",
+     "Clear prices|A full price list for every game. Add services and see your total instantly.",
+     "Confirmed on Discord|ETA, requirements and payment are agreed with you directly before we start.",
+     "Custom orders|Need a different level range or gear score target? We quote it for your account."
+    ],
+    "steps": [
+     "Pick your services|Browse the price list and add what you need to your order.",
+     "Send your order|Share your server, character name and any notes.",
+     "Confirm on Discord|We agree the ETA and details with you in our Discord server.",
+     "We play, you progress|Your booster gets to work and keeps you updated."
+    ],
+    "more_games": "More games are on the way. Tell us what you want boosted on Discord.",
+    "disclaimer": "Game names and trademarks belong to their respective owners. We are not affiliated with or endorsed by any game publisher.",
+    "logo": "assets/img/mark.svg", "emblem": "assets/img/store-logo.webp",
+    "values": [
+     "Competitive prices|Clear price lists with no surprises. What you see is what you pay.",
+     "Monitored quality|Every order is tracked from Pending to Completed, and you confirm when it is done.",
+     "Safe and transparent|Chat with your booster inside the order. Pay before or after, your choice."
+    ],
+    "rewards": [
+     "50 | 5% off your next order",
+     "150 | 10% off + priority queue",
+     "500 | 15% off + free extra service"
+    ],
+    "recruit_title": "Monetize your skills",
+    "recruit_text": "Join as a booster. Create an account, tell us which games you play, and the owner will add you to a team.",
+    "recruit_skills": [
+     "Schedule precision",
+     "Communication skills",
+     "Respect for clients",
+     "Honest reporting"
+    ],
+    "rating": "4.9"
+   },
+   "sort_order": -1
+  },
+  {
+   "kind": "service",
+   "sort_order": 0,
+   "data": {
+    "category": "Bundles",
+    "title": "Starter Package",
+    "price": "35",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Level 1 → 45 + 1000 GS",
+    "includes": [
+     "Full Main Story",
+     "All Side Quests, both factions",
+     "All Sealed Dungeons, both factions",
+     "All Strongholds, both factions",
+     "Level 30 monolith feather",
+     "Level 16 abyss feather"
+    ],
+    "badge": "Save $20",
+    "hot": true,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 1,
+   "data": {
+    "category": "Bundles",
+    "title": "Campaign Package",
+    "price": "30",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Level 1 → 45 + 1000 GS, excluding Space-Time",
+    "includes": [
+     "Main Story",
+     "All Side Quests",
+     "All Sealed Dungeons",
+     "All Strongholds",
+     "Level 30 monolith feather",
+     "Level 16 abyss feather"
+    ],
+    "badge": "Save $15",
+    "hot": true,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 2,
+   "data": {
+    "category": "Bundles",
+    "title": "Alt Character Package",
+    "price": "25",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Level 1 → 45 + 1000 GS, excluding Space-Time",
+    "includes": [
+     "Full Main Story",
+     "All Side Quests",
+     "All Sealed Dungeons",
+     "All Strongholds"
+    ],
+    "badge": "Save $10 on 1000 GS",
+    "hot": true,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 3,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Level 1 → 22",
+    "price": "3",
+    "unit": "",
+    "eta": "",
+    "notes": "Easy game boost",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 4,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Level 1 → 45, whole Main Quest",
+    "price": "12",
+    "unit": "",
+    "eta": "",
+    "notes": "Fastest way to start",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 5,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "All Solo Dungeons (Sealed + Stronghold)",
+    "price": "8",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45, excluding Space-Time",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 6,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "All Side Quests On Your Map",
+    "price": "8",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45, excluding Space-Time",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 7,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Collect feathers for Level 30 monolith (wind)",
+    "price": "6",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45, excluding Space-Time",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 8,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Space-time rift dungeon & sidequest",
+    "price": "10",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 9,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Collect Abyss Feathers for level 16",
+    "price": "7",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45, excluding Space-Time",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 10,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "All sidequest, sealed dungeon, stronghold both faction(Save $5)",
+    "price": "20",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 11,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "All Daily Dungeons For Sharpening",
+    "price": "1",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45, excluding Space-Time",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 12,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "x10 Pet level 3 (farming pet)",
+    "price": "9",
+    "unit": "",
+    "eta": "",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 13,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Level 1 → 45 + 1000 GS, whole Main Quest",
+    "price": "18",
+    "unit": "",
+    "eta": "",
+    "notes": "Fastest way to start",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 14,
+   "data": {
+    "category": "Leveling & Quest Packages",
+    "title": "Something custom?",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "Custom leveling ranges and gear score targets, quoted for your account.",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 15,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "1200 Gear Score",
+    "price": "35",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Level 1 → 45 + 1200 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 16,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "1400 Gear Score",
+    "price": "40",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Level 1 → 45 + 1400 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": true,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 17,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "1600 Gear Score",
+    "price": "45",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Level 1 → 45 + 1600 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 18,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "1800 Gear Score",
+    "price": "60",
+    "unit": "",
+    "eta": "2-3 days",
+    "notes": "Level 1 → 45 + 1800 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 19,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2000 Gear Score",
+    "price": "80",
+    "unit": "",
+    "eta": "2-3 days",
+    "notes": "Level 1 → 45 + 2000 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 20,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2100 Gear Score",
+    "price": "110",
+    "unit": "",
+    "eta": "2-3 days",
+    "notes": "Level 1 → 45 + 2100 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 21,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2200 Gear Score",
+    "price": "100",
+    "unit": "",
+    "eta": "3-8 days",
+    "notes": "Level 1 → 45 + 2200 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 22,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2400 Gear Score",
+    "price": "130",
+    "unit": "",
+    "eta": "4-10 days",
+    "notes": "Level 1 → 45 + 2400 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 23,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2600 Gear Score",
+    "price": "170",
+    "unit": "",
+    "eta": "4-12 days",
+    "notes": "Level 1 → 45 + 2600 GS With Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 24,
+   "data": {
+    "category": "Gear Score Packages",
+    "title": "2800 Gear Score",
+    "price": "230",
+    "unit": "",
+    "eta": "4-12 days",
+    "notes": "Level 1 → 45 + 2800 GS with Starter Package",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 25,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 1000 → 1200",
+    "price": "5",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 26,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 1200 → 1400",
+    "price": "9",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 27,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 1400 → 1600",
+    "price": "11",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 28,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 1600 → 1800",
+    "price": "13",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 29,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 1800 → 2000",
+    "price": "20",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 30,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 2000 → 2200",
+    "price": "25",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 31,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 2200 → 2400",
+    "price": "35",
+    "unit": "",
+    "eta": "2-3 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 32,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 2400 → 2600",
+    "price": "45",
+    "unit": "",
+    "eta": "3-8 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 33,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 2600 → 2800",
+    "price": "60",
+    "unit": "",
+    "eta": "3-8 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 34,
+   "data": {
+    "category": "Gear Score Upgrade",
+    "title": "Gear Score 2800 → 3000",
+    "price": "80",
+    "unit": "",
+    "eta": "6-10 days",
+    "notes": "Requires Lv 45 and the Starter Package (not included in this price)",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 35,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "60k → 80k",
+    "price": "40",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 36,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "80k → 100k",
+    "price": "40",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 37,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "100k → 110k",
+    "price": "25",
+    "unit": "",
+    "eta": "1-2 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 38,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "110k → 120k",
+    "price": "30",
+    "unit": "",
+    "eta": "1-3 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 39,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "120k → 130k",
+    "price": "35",
+    "unit": "",
+    "eta": "1-3 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 40,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "130k → 140k",
+    "price": "35",
+    "unit": "",
+    "eta": "1-3 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 41,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "140k → 150k",
+    "price": "40",
+    "unit": "",
+    "eta": "2-3 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 42,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "150k → 160k",
+    "price": "43",
+    "unit": "",
+    "eta": "3-5 days",
+    "notes": "Requires Lv 45",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 43,
+   "data": {
+    "category": "Combat Power Upgrade",
+    "title": "More than 160k?",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "Msg me",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 44,
+   "data": {
+    "category": "Weekly & Monthly",
+    "title": "Weekly Package",
+    "price": "70",
+    "unit": "",
+    "eta": "1 week",
+    "notes": "Your character keeps progressing every week, hand-played on a set schedule. One fixed price, nothing to manage. 5h per day clearing the tasks you request.",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 45,
+   "data": {
+    "category": "Weekly & Monthly",
+    "title": "Monthly Package (4 weeks)",
+    "price": "280",
+    "unit": "",
+    "eta": "1 month",
+    "notes": "Your character keeps progressing every week, hand-played on a set schedule. One fixed price, nothing to manage. 5h per day clearing the tasks you request.",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 46,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Normal Ludra",
+    "price": "20",
+    "unit": "",
+    "eta": "3-5h",
+    "notes": "Required:\nDPS: 210K\nTemplar and Chanter : 200K\nCleric: 180K",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 47,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Hard Ludra",
+    "price": "50",
+    "unit": "",
+    "eta": "12-24h",
+    "notes": "Required:\nDPS: 260K\nTemplar and Chanter : 230K\nCleric: 210K",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 48,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Daily dungeon runs",
+    "price": "0.3",
+    "unit": "/ run",
+    "eta": "1 day",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 49,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Expeditions: Conquest (1 clear)",
+    "price": "1.5",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Krao Cave; Uruugu Canyon; Fire Temple; Draupnir; Vakron Sky Island; Ferocious Horn Den",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 50,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Hidden cube x1",
+    "price": "0.5",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "need your key",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 51,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Ascension Trial, any difficulty",
+    "price": "2",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 52,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Nightmare dungeons & nightmare boss",
+    "price": "1.5",
+    "unit": "/ floor",
+    "eta": "1 day",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 53,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Awakening battle",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 54,
+   "data": {
+    "category": "Dungeons & Bosses",
+    "title": "Transcendence x1 run",
+    "price": "1.5",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 55,
+   "data": {
+    "category": "Quests & Progression",
+    "title": "Daily & weekly tasks / activities",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 56,
+   "data": {
+    "category": "Quests & Progression",
+    "title": "Duty ×5",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 57,
+   "data": {
+    "category": "Quests & Progression",
+    "title": "Outpost defense / event farming",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 58,
+   "data": {
+    "category": "Quests & Progression",
+    "title": "Shugo Festa mini games",
+    "price": "0.5",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 59,
+   "data": {
+    "category": "Quests & Progression",
+    "title": "Shugo Festival: Up Up Up",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 60,
+   "data": {
+    "category": "Gearing & Upgrades",
+    "title": "Full character builds or gearing",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "Full build for PvE; Full build for PvP",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 61,
+   "data": {
+    "category": "Gearing & Upgrades",
+    "title": "Custom gear score boost",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 62,
+   "data": {
+    "category": "Farming & Account",
+    "title": "Hourly farming (pets, abyss, collecting or custom)",
+    "price": "2.2",
+    "unit": "/ hour",
+    "eta": "",
+    "notes": "Discount on bulk hours. Farming, collecting, pet farming, abyss. Tell us what you want done.",
+    "includes": [],
+    "badge": "",
+    "hot": true,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 63,
+   "data": {
+    "category": "Farming & Account",
+    "title": "Professional Level 50 Collecting",
+    "price": "10",
+    "unit": "",
+    "eta": "1 day",
+    "notes": "Daily; Weekly; Monthly",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 64,
+   "data": {
+    "category": "PvP & Abyss",
+    "title": "10,000+ Abyss points",
+    "price": "3",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 65,
+   "data": {
+    "category": "PvP & Abyss",
+    "title": "300 players killed",
+    "price": "100",
+    "unit": "",
+    "eta": "",
+    "notes": "",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "service",
+   "sort_order": 66,
+   "data": {
+    "category": "Kinah",
+    "title": "Kinah, all servers",
+    "price": "",
+    "unit": "",
+    "eta": "",
+    "notes": "Send us your server info and we’ll quote you.",
+    "includes": [],
+    "badge": "",
+    "hot": false,
+    "game": "aion-2"
+   }
+  },
+  {
+   "kind": "member",
+   "sort_order": 0,
+   "data": {
+    "name": "Luca",
+    "role": "Aion 2 booster",
+    "games": [
+     "Aion 2"
+    ],
+    "bio": "",
+    "discord": "phuong7468",
+    "avatar": ""
+   }
+  },
+  {
+   "kind": "faq",
+   "sort_order": 0,
+   "data": {
+    "question": "How do I place an order?",
+    "answer": "Open a game, add the services you want, then press Review order. Fill in your details and send it, then join our Discord so we can confirm everything with you."
+   }
+  },
+  {
+   "kind": "faq",
+   "sort_order": 1,
+   "data": {
+    "question": "How long will my order take?",
+    "answer": "Each service shows an estimated time. The final ETA is agreed with you on Discord before we start."
+   }
+  },
+  {
+   "kind": "faq",
+   "sort_order": 2,
+   "data": {
+    "question": "What does “Quote” mean?",
+    "answer": "Some services depend on your server or account, so there is no fixed price. Add them to your order or message us and we will quote you."
+   }
+  },
+  {
+   "kind": "faq",
+   "sort_order": 3,
+   "data": {
+    "question": "Can I order something that is not on the list?",
+    "answer": "Yes. Custom leveling ranges and gear score targets are quoted for your account. Ask us on Discord."
+   }
+  }
+ ]
+}
