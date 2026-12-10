@@ -1,0 +1,249 @@
+# Implementation status (feature matrix)
+
+Generated 2026-12-11 from repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51` (the code on GitHub, migrations 01–18).
+Live Supabase could not be reached from the inspection sandbox, so anything that depends on what was actually run in the
+live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
+
+**Statuses:** IMPLEMENTED · PARTIALLY IMPLEMENTED · UI ONLY · BACKEND ONLY · MOCKED · BROKEN · NOT IMPLEMENTED · NEEDS VERIFICATION
+**Priority** (of the missing work): P0 critical · P1 core MVP · P2 operational · P3 later · – nothing to do.
+
+> Built but **not in the repo**: `19_pay_first.sql` (payment before service) and `20_closeout.sql` (admin-only completion
+> with proof and payout screenshots), plus their frontend files. They live as delivery zips (see `CLAUDE_HANDOFF.md` §7).
+> Rows that those fixes change say "fix-3" or "fix-4".
+
+## A. Project foundation
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Application architecture | IMPLEMENTED | Next.js 16 App Router, `src/app/(store)`, `src/app/(staff)`, `next.config.ts` (`output: "export"`) | – | – |
+| Environment configuration | PARTIALLY IMPLEMENTED | `.github/workflows/deploy.yml` reads 3 Actions variables; `src/lib/env*` + `tests/unit/env.test.ts` | `.env.example` is **not in the repo** (it was in the delivery zip; GitHub web upload drops dotfiles) | P2 |
+| Supabase connection | IMPLEMENTED | `src/lib/supabase/client.ts`, `build-client.ts` (build falls back to `src/data/seed.json` when Supabase is unreachable) | Live connection NEEDS VERIFICATION by the owner | – |
+| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `18_lockdown.sql`, idempotent, tested by `supabase/tests/run.sh` | No Supabase CLI migration history; files are pasted by hand, so what ran live is unknown. 19 and 20 not in repo | P0 (verify) |
+| Shared utilities | IMPLEMENTED | `src/lib/*`, `src/lib/supabase/rpc/*.ts` (typed RPC wrappers), `src/features/pricing/lib/*` | – | – |
+| Error handling | PARTIALLY IMPLEMENTED | SQL `raise exception` with plain messages, shown as toasts; `ok()` helper in `table-writes.ts` | No error boundary reporting or monitoring service | P2 |
+| Logging | PARTIALLY IMPLEMENTED | `audit_log` (triggers on money, roles, teams, catalog), `order_events`, `payment_events`, `chat_events` | No app/runtime log collection (Edge Function logs only in Supabase dashboard) | P3 |
+| Validation | PARTIALLY IMPLEMENTED | Server side in RPCs (`create_order`, `opt_price`, `submit_review` …); client react-hook-form | zod was removed for bundle size; client validation is ad hoc | P3 |
+| Reusable UI components | IMPLEMENTED | `src/components/ui/*` (Button, Icon, Drawer…), Radix dialogs/popovers/tabs, `src/styles/tokens.css` | – | – |
+
+## B. Authentication and RBAC
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Registration | IMPLEMENTED | `src/features/auth/actions.ts` `signUp`, `/signup`, `handle_new_user` → `profiles`; sign-up at checkout `CheckoutDialog.tsx` | – | – |
+| Login | IMPLEMENTED | `actions.ts` `signIn` (`signInWithPassword`, optional Turnstile captcha), `/login` | – | – |
+| Logout | IMPLEMENTED | `actions.ts` `signOut`, header menu, `AdminBottomBar.tsx` | – | – |
+| Email verification | NEEDS VERIFICATION | Code handles both cases (`signUp` returns `signedIn:false` when confirmation is on) | Depends on Supabase dashboard "Confirm email" setting and redirect URLs (pending item) | P1 |
+| Password recovery | NOT IMPLEMENTED | No `resetPasswordForEmail` / `updateUser({password})` anywhere in `src` | "Forgot password" link + reset page | P1 |
+| Session handling | IMPLEMENTED | supabase-js browser session; `src/features/auth/AuthBootstrap.tsx` (`onAuthStateChange`), `features/auth/store.ts` | – | – |
+| Supabase SSR authentication | NOT IMPLEMENTED | By design: static export has no server; sessions are client-side only | Not needed while on GitHub Pages | – |
+| Profiles | IMPLEMENTED | table `profiles` (own read/update RLS), `/account`, `/me/profile` (booster public profile) | – | – |
+| User roles | IMPLEMENTED | `platform_roles` (owner/admin/support + perms), `team_members` (owner/admin/booster), `10_roles.sql` | – | – |
+| Admin permissions | IMPLEMENTED | `has_perm()`, `preset_perms`, `mfa_ok()` requires TOTP for owners/admins/team leaders when the MFA rule is on, `/roles` | – | – |
+| Booster permissions | PARTIALLY IMPLEMENTED | `18_lockdown.sql`: policy "orders booster scope", trigger `orders_zzz_lockdown`, RPCs `start_job`/`complete_job`/`release_job`; `test_lockdown.sql` | Boosters still see customer contacts on **open** jobs; team leaders can mark paid; 18 live NEEDS VERIFICATION | P0 |
+| Protected routes | IMPLEMENTED | Client gates (`src/features/admin/StaffGate.tsx`, page-level checks); real enforcement is RLS + RPC checks | – | – |
+| RLS enforcement | IMPLEMENTED | RLS is on for all 49 public tables; 79 policies (see `DATABASE_STATUS.md`) | Some policies too broad (see Security) | P0 |
+| Privilege-escalation prevention | IMPLEMENTED | `set_platform_role`, owner-transfer guard, `profiles` cannot set role; `supabase/tests/test_roles.sql` passes | – | – |
+| Two-factor (TOTP) | IMPLEMENTED | `actions.ts` `mfa.enroll/challenge`, `/two-factor`, `set_mfa_required` | – | – |
+
+## C. Games and catalog
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Games management | IMPLEMENTED | `items` kind `game`; admin editors `src/features/catalog/editor` | – | – |
+| Categories management | IMPLEMENTED | `items` kind `category` | – | – |
+| Services management | IMPLEMENTED | `items` kind `service`; `save_catalog_rows`, `import_catalog` (`11_catalog.sql`), `/admin/catalog/import`, `/admin/catalog/bulk` | – | – |
+| Service details | IMPLEMENTED | `/service/[id]`, `src/features/product` | – | – |
+| Service media | PARTIALLY IMPLEMENTED | Image URLs in `items.data`; public bucket `site` (`01_schema.sql:376`) | No gallery/video model; no media library | P3 |
+| Service options | IMPLEMENTED | Option text grammar parsed by `opt_parse`/`opt_price` (SQL) and `src/features/pricing/lib` (JS); parity test `tests/unit/options-parity.test.ts` | – | – |
+| Dynamic service configuration | IMPLEMENTED | Ranges `"Name: range MIN-MAX step N @ RATE"`, add-ons `"+Group: A +5 | B +10%"` (`09`, `11`, `13`) | – | – |
+| Admin catalog management | IMPLEMENTED | Writes need `catalog` perm (`items perm *` policies) or team admin | Team admins can also edit their team's items (business-model conflict D1) | P1 |
+| Public catalog pages | IMPLEMENTED | `/`, `/game/[slug]`, `/service/[id]`, statically pre-rendered + refreshed in browser | – | – |
+| Scheduled runs (raids) | IMPLEMENTED | `runs`, `run_bookings`, `save_run`, `delete_run` (`13_runs_checkout.sql`), `src/features/runs` | Team leaders set run prices (conflict, S5) | P1 |
+
+## D. Pricing engine
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Base pricing | IMPLEMENTED | `items.data.price`, `create_order` reads DB price | – | – |
+| Option-based pricing | IMPLEMENTED | `opt_price()` | – | – |
+| Quantity-based pricing | IMPLEMENTED | Range options, qty caps in `create_order` | – | – |
+| Add-ons | IMPLEMENTED | `opt_addon()` (`13`) | – | – |
+| Discounts | PARTIALLY IMPLEMENTED | `discount_codes` (percent, max uses, min total, expiry) | Percent only; per team, not platform-wide; uses counted at order creation (S6) | P1 |
+| Coupons | PARTIALLY IMPLEMENTED | `check_discount` RPC, checkout field | No per-customer limit, no `coupon_usages`, no fixed amount | P2 |
+| Currency | UI ONLY | `src/features/pricing/lib/money.ts`: display currency only; charges are USD (`payments.currency check = 'USD'`) | Fine for MVP; document it to customers | P3 |
+| Server-side price calculation | IMPLEMENTED | `create_order` / `create_order_checked` compute totals in SQL; browser price is ignored | – | – |
+| Price validation | IMPLEMENTED | Triggers `orders_freeze` / `orders_guard` stop later edits of `items/subtotal/total` | – | – |
+| Quote generation | NOT IMPLEMENTED | No quote RPC; cart shows JS-computed price (same parser, parity-tested) | `quote_order()` RPC returning the server breakdown before checkout | P1 |
+| Historical pricing snapshots | IMPLEMENTED | `orders.items` JSON snapshot + `subtotal`, `discount_code`, `discount_percent`, `total` | – | – |
+| "From $X" text prices | BROKEN (by design gap) | Text prices give a `null` line price, so an order total can be `0` ("quote" style) | Decide: block checkout or require staff quote before payment (matters for pay-first) | P1 |
+
+## E. Customer experience
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Public homepage | IMPLEMENTED | `src/features/homepage`, HOME_SECTIONS; redesign Stage 2 (`Hero.tsx`, `brand.css`) is live in the repo | Owner is "50% happy" with the redesign; further stages paused | P3 |
+| Games browsing | IMPLEMENTED | `/game/[slug]`, `src/features/game` | – | – |
+| Service browsing | IMPLEMENTED | `ServiceList.tsx`, sort/filters | – | – |
+| Service configuration | IMPLEMENTED | Build box in `src/features/product` | – | – |
+| Price breakdown | PARTIALLY IMPLEMENTED | Client-side breakdown | Server quote (see D) | P1 |
+| Checkout | IMPLEMENTED | `src/features/checkout/CheckoutDialog.tsx` (3 steps), `create_order_checked` (Turnstile) | – | – |
+| Payment flow | PARTIALLY IMPLEMENTED | `payment_start` + Edge Function `payments` (PayPal Orders v2, NOWPayments) | Mode (sandbox/live) set in admin; live keys and live mode NEEDS VERIFICATION. Not production-verified | P0 |
+| Customer dashboard | PARTIALLY IMPLEMENTED | `/account` (My orders, profile) | No dedicated dashboard with payments/receipts | P2 |
+| Order history | IMPLEMENTED | `my_orders` RPC | – | – |
+| Order details | IMPLEMENTED | `/track?code=` (`track_order`), order chat, payments list | – | – |
+| Order tracking | IMPLEMENTED | `track_order`, old `#/track/` links redirected (`HashRedirect.tsx`) | – | – |
+| Customer profile | PARTIALLY IMPLEMENTED | `profiles` (name, discord); `set_my_discord_id` | No profile edit for email/password from the site | P2 |
+| Support | IMPLEMENTED | Chat widget `src/features/chat`, SQL menu bot (`15_chat_menu_bot.sql`), staff inbox `/support`, optional Claude AI (`support` Edge Function) | – | – |
+
+## F. Orders
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Order creation | IMPLEMENTED | `create_order`, `create_order_checked`, `chat_create_order` | – | – |
+| Order number generation | IMPLEMENTED | `PREFIX-` + 8 random hex (`teams.code_prefix`, `01_schema.sql:243`) | – | – |
+| Order items | PARTIALLY IMPLEMENTED | JSON array `orders.items`, no `order_items` table | Acceptable; a view could expose rows for reporting | P3 |
+| Selected options | IMPLEMENTED | Picks stored per line in the snapshot | – | – |
+| Pricing snapshots | IMPLEMENTED | See D | – | – |
+| Order statuses | PARTIALLY IMPLEMENTED | `status` pending/in_progress/completed/cancelled + `payment_status` unpaid/paid/refunded | No WAITING_FOR_CUSTOMER, REFUND_PENDING, DISPUTED stage (decision D4: add `stage` column) | P1 |
+| Status transition validation | PARTIALLY IMPLEMENTED | `orders_guard`, `orders_perm_guard`, `orders_zzz_lockdown` (18) | Pay-first block (fix-3) and admin-only finish (fix-4) not in repo; no transition table | P0 |
+| Order events | IMPLEMENTED | `order_events` via triggers, Discord posts | No `actor_id` (name only) | P2 |
+| Cancellation | PARTIALLY IMPLEMENTED | Staff set `cancelled`; run seats released | No customer-initiated cancel request; no automatic refund link | P2 |
+| Completion | PARTIALLY IMPLEMENTED | In repo: `complete_job` (18) lets the **assigned booster complete** the order | Owner decided only the admin completes (fix-4 `20_closeout.sql`, not in repo) | P0 |
+| Attachments | NOT IMPLEMENTED (in repo) | No private bucket; fix-4 adds bucket `order-proofs` + `order_proofs` table | Deploy fix-4 | P0 |
+| Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
+| Order deletion protection | BROKEN | Policy "orders admin delete" lets team admins hard-delete; cascades to payments/events/disputes (S3) | Archive-only (D5) | P0 |
+| Customer claims guest order | IMPLEMENTED | `claim_order` fixed in `18_lockdown.sql` (was broken before) | Live NEEDS VERIFICATION (18 run?) | – |
+
+## G. Booster management
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Booster application | IMPLEMENTED | `ApplyDialog.tsx` → `apply_as_booster`; `booster_applications` | – | – |
+| Booster profile | IMPLEMENTED | `booster_profiles`, `/me/profile`, public `/booster/[slug]` | – | – |
+| Application review | IMPLEMENTED | `RolesPage.tsx:266` → `review_booster_application` | – | – |
+| Approval / rejection | IMPLEMENTED | Same; approval adds team membership | No UNDER_REVIEW state | P3 |
+| Documents | NOT IMPLEMENTED | No document upload or private bucket | Private `booster-docs` bucket + table | P2 |
+| Game specialization | PARTIALLY IMPLEMENTED | `booster_profiles.games`, application `games` | Not used for job matching | P1 |
+| Availability | NOT IMPLEMENTED | No availability column/table | Add to `booster_profiles` | P2 |
+| Booster dashboard | IMPLEMENTED | `/dashboard` (scoped by 18), `/hub` | – | – |
+| Assigned jobs | IMPLEMENTED | "orders booster scope" policy, `OrderList.tsx` | – | – |
+| Job accept / reject | PARTIALLY IMPLEMENTED | `start_job` (take open job, row lock), `release_job` | No offer → accept/decline flow | P1 |
+| Order progress | PARTIALLY IMPLEMENTED | Status + order chat + staff notes | No progress % / milestones | P3 |
+| Completion evidence | PARTIALLY IMPLEMENTED | `complete_job(note)` writes an `order_events` 'proof' line | Screenshot upload is in fix-4 (not in repo) | P0 |
+| Boosters cannot create services or set prices | PARTIALLY IMPLEMENTED | Plain boosters: no write policy on `items`, `discount_codes`, `runs` | **Team owners/admins can** insert/update `items` (`items admin insert/update` = `is_team_admin`), manage `discount_codes`, and `save_run` prices (D1) | P0 |
+
+## H. Assignment
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Automatic assignment | NOT IMPLEMENTED | – | Later; manual first | P3 |
+| Manual assignment | IMPLEMENTED | Dashboard assign, `bulk_assign`, `route_order` (between teams), Discord "claim" button (`discord` Edge Function) | – | – |
+| Game qualification matching | NOT IMPLEMENTED | – | Eligibility = booster games ∩ order game | P1 |
+| Availability matching | NOT IMPLEMENTED | – | Needs availability (G) | P2 |
+| Workload limits | NOT IMPLEMENTED | – | Max active jobs per booster | P2 |
+| Assignment history | PARTIALLY IMPLEMENTED | `order_events` lines on assignment change | No `order_assignments` table | P1 |
+| Reassignment | IMPLEMENTED | Staff reassign; `release_job` | – | – |
+| Concurrency protection | IMPLEMENTED | `start_job` uses `select … for update` (18) | No automated concurrency test | P2 |
+| Duplicate assignment prevention | PARTIALLY IMPLEMENTED | Single `orders.assigned_to`; `order_shares` allows several boosters per order (by design for runs) | – | P3 |
+
+## I. Payments and finance
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Payment provider integration | PARTIALLY IMPLEMENTED | `supabase/functions/payments/core.js` (PayPal + NOWPayments), `17_payments.sql` | Built and tested against sandbox logic only. **Not production-verified.** Live keys/mode NEEDS VERIFICATION | P0 |
+| Payment initiation | IMPLEMENTED | `payment_start` (one-time ticket) → Edge Function creates PayPal order / NOWPayments invoice | – | – |
+| Server-side verification | IMPLEMENTED | PayPal capture checked server side; "paid" only if full USD amount (`17_payments.sql:163`) | – | – |
+| Webhook processing | IMPLEMENTED | `?hook=paypal` (verify-webhook-signature API), `?hook=crypto` (HMAC-SHA512 `x-nowpayments-sig`) | – | – |
+| Webhook idempotency | PARTIALLY IMPLEMENTED | unique `(provider, provider_ref)`; duplicate payment flagged; `payment_events` keeps `event_id` | No unique constraint on event id | P2 |
+| Refunds | PARTIALLY IMPLEMENTED | Provider refund events set `refunded` | No refund initiation from admin; no REFUND_PENDING | P2 |
+| Commission calculation | PARTIALLY IMPLEMENTED | `calc_shares()`, `teams.house_percent` (**default 0**), `orders.house_percent`, `set_team_house` | Platform default commission not set (D6) | P1 |
+| Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
+| Financial ledger | NOT IMPLEMENTED | No append-only ledger table | `ledger_entries` | P1 |
+| Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
+| Payout approval | PARTIALLY IMPLEMENTED | `make_payout_batch`, `payout_batches`, `payout_lines` (team level, `06_payouts.sql`); per-order payout with screenshot in fix-4 (`record_payout`, not in repo) | Deploy fix-4; link batches to ledger | P1 |
+| Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
+| Pay before service | NOT IMPLEMENTED (in repo) | `payment_plan` `after` still allowed; fix-3 `19_pay_first.sql` blocks start while unpaid (not in repo) | Deploy fix-3 (owner decision 2026-12-10) | P0 |
+
+## J. Communication
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Conversations | IMPLEMENTED | `chat_threads` (support), `order_messages` (per order) | – | – |
+| Participants | PARTIALLY IMPLEMENTED | Roles per message (`client`/`team`/`admin`/`ai`/`system`/`internal_note`); no participants table | Booster ↔ customer is "team" side | P3 |
+| Messages | IMPLEMENTED | `chat_post`, `chat_staff_post`, `post_order_message(_checked)` | – | – |
+| Order-specific chat | IMPLEMENTED | `order_chat`, `order_messages`; rate limit 10/min for clients | Restrict reads to assigned booster + staff (now team staff) | P2 |
+| Attachments | NOT IMPLEMENTED | – | – | P3 |
+| Read receipts | PARTIALLY IMPLEMENTED | `unread_staff` / `unread_client` counters on support chat only | – | P3 |
+| Realtime updates | IMPLEMENTED | Publication `supabase_realtime` adds `chat_threads`, `chat_messages` (`14`), `runs` (`13`) | Live publication NEEDS VERIFICATION | – |
+| Notifications | PARTIALLY IMPLEMENTED | Discord webhooks + bot (`07_codes_discord.sql`, `discord` Edge Function) | No in-app notifications table | P2 |
+| Email notifications | NOT IMPLEMENTED | Only Supabase Auth emails | Order emails | P2 |
+| Private conversation authorization | IMPLEMENTED | RLS "chat messages own or staff read"; guest key stored as sha256; internal notes hidden from clients | – | – |
+
+## K. Reviews and disputes
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Reviews | IMPLEMENTED | `reviews`, `submit_review`, public `reviews_public` | – | – |
+| Eligibility validation | IMPLEMENTED | `submit_review`: owner only, order `completed`, within `review_days` (`16_trust.sql:342-345`) | – | – |
+| Review moderation | IMPLEMENTED | `review_moderate`, `review_reply`, `review_feature`, `/trust/reviews` | – | – |
+| Dispute creation | IMPLEMENTED | `open_dispute` | – | – |
+| Dispute evidence | NOT IMPLEMENTED | Text + linked chat thread only | Uploads (private bucket) | P2 |
+| Admin dispute handling | IMPLEMENTED | `disputes_admin`, `resolve_dispute`, `/trust/disputes` | – | – |
+| Refund / adjustment workflow | PARTIALLY IMPLEMENTED | `disputes.resolution` full/partial refund recorded; `ledger_done` flag | No money movement or ledger reversal | P2 |
+
+## L. Admin dashboard
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Dashboard metrics | IMPLEMENTED | `platform_overview`, `/admin` | – | – |
+| User management | IMPLEMENTED | `admin_users`, `set_suspended`, `account_status`, `/roles` | – | – |
+| Booster management | IMPLEMENTED | `/roles` applications, `/hub` members, `booster_save`/`booster_delete` | – | – |
+| Catalog management | IMPLEMENTED | See C | – | – |
+| Order management | IMPLEMENTED | `/dashboard` (list/detail, assign, status, archive, notes) | – | – |
+| Assignment management | PARTIALLY IMPLEMENTED | Assign / bulk assign / route | No queue or eligibility view | P1 |
+| Payments | IMPLEMENTED | `payments_admin`, `/trust/payments`, `payment_settings_save` | – | – |
+| Refunds | NOT IMPLEMENTED | – | Admin refund screen | P2 |
+| Commissions | PARTIALLY IMPLEMENTED | `set_team_house` per team | Platform default | P1 |
+| Earnings | PARTIALLY IMPLEMENTED | `team_ledger`, `team_balances` in `/hub` | – | P1 |
+| Payouts | PARTIALLY IMPLEMENTED | Payout batches in `/hub`; fix-4 "Pay booster" dialog not in repo | – | P1 |
+| Coupons | IMPLEMENTED | Discount editor (per team) | Platform-wide coupons | P2 |
+| Disputes | IMPLEMENTED | `/trust/disputes` | – | – |
+| Reports | PARTIALLY IMPLEMENTED | `team_ledger`, `chat_usage_report`, `chat_export` | Sales/finance reports | P3 |
+| Settings | IMPLEMENTED | Site item editor, `trust_settings_save`, `payment_settings_save`, `chat_settings_save`, Turnstile, Discord | – | – |
+| Staff UI accessibility | BROKEN | `tests/a11y/staff.spec.ts` fails: gold primary buttons with light text (contrast 1.22) on all staff screens, from redesign Stage 1 `Button.tsx` | Fix button text colour on staff screens (KNOWN_ISSUES BUG-0) | P1 |
+| Audit logs | IMPLEMENTED | `audit_log` (owner read), shown in `RolesPage.tsx` | – | – |
+
+## M. Security
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| RLS policies | PARTIALLY IMPLEMENTED | 79 policies, RLS on every table | Too-broad: "orders admin delete", "orders staff update" for team admins, `items`/`discount_codes` team-admin writes | P0 |
+| Server-side authorization | IMPLEMENTED | 218 `security definer` functions, **all** with a fixed `search_path`; checks via `has_perm`, `is_team_admin`, `is_platform_admin` | – | – |
+| Role validation | IMPLEMENTED | `test_roles.sql` | – | – |
+| Sensitive data protection | PARTIALLY IMPLEMENTED | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices | Booster sees customer email/Discord on open jobs | P0 |
+| Storage security | PARTIALLY IMPLEMENTED | Single **public** bucket `site`; writes need team admin or catalog/content/teams perm | No private bucket in repo (fix-4 adds `order-proofs`) | P0 |
+| IDOR protection | IMPLEMENTED | Orders by owner or by random code; RLS on all reads | Order code is a bearer secret (8 hex chars); acceptable for MVP | P3 |
+| Price manipulation prevention | IMPLEMENTED | Server pricing + freeze triggers | – | – |
+| Webhook security | IMPLEMENTED | Signature checks (PayPal API, HMAC-SHA512); `payment_record` is service-role only | – | – |
+| Rate limiting | PARTIALLY IMPLEMENTED | Turnstile on order/chat; 30 orders/min per team; 10 client messages/min | The 30/min cap is global per team (a spammer could block real orders for a minute) | P2 |
+| Secret management | PARTIALLY IMPLEMENTED | Only `NEXT_PUBLIC_*` in frontend; `scripts/check-build.mjs` scans the build; secrets in Supabase function secrets / Vault / `platform_secrets` | Turnstile secret was exposed in chat and must be rotated (owner action, NEEDS VERIFICATION) | P0 |
+
+## N. Testing
+
+| Feature | Status | Evidence | Missing work | Priority |
+|---|---|---|---|---|
+| Unit tests | IMPLEMENTED | `tests/unit/*` (Vitest): **214/214 passed** on 2026-12-11 with `GH_TEST_DB` (132 pass + 82 skip without it) | – | – |
+| Integration tests | PARTIALLY IMPLEMENTED | SQL tests run on a throwaway Postgres; Edge Function core tests in `tests/unit/functions` | No test against a real Supabase project | P2 |
+| Authentication tests | MOCKED | e2e uses `tests/e2e/support/mock-supabase.ts` (fake auth, RPCs run via psql) | Real auth flow untested | P2 |
+| Authorization tests | IMPLEMENTED | `supabase/tests/test_roles.sql`, `test_lockdown.sql` | – | – |
+| RLS tests | IMPLEMENTED | `test_lockdown.sql` (booster scope), `test_chat.sql`, `test_trust.sql` | – | – |
+| Pricing tests | IMPLEMENTED | `options-parity.test.ts` (SQL vs JS), `price-import.test.ts`, `test_catalog.sql` | – | – |
+| Order workflow tests | PARTIALLY IMPLEMENTED | `tests/e2e/commerce.spec.ts`, `dashboard.spec.ts`, `test_runs.sql` | Pay-first / closeout tests exist only in fix-3/fix-4 | P1 |
+| Payment tests | PARTIALLY IMPLEMENTED | `test_payments.sql`, unit tests of `payments/core.js` | No sandbox end-to-end run | P1 |
+| Assignment concurrency tests | NOT IMPLEMENTED | Lock exists, no parallel test | – | P2 |
+| End-to-end tests | IMPLEMENTED | Playwright `tests/e2e/*.spec.ts` + axe `tests/a11y`, desktop + mobile: 2026-12-11 run 177 passed, 4 failed (editors run-price flake with 2 workers, passes alone; a11y staff contrast regression), 3 skipped | – | – |
+
+## Counts (rows above)
+
+See the summary line in `CLAUDE_HANDOFF.md` §1. Counts are by row of this file, so they are an engineering estimate, not a
+precise measure of work.

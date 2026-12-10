@@ -1,0 +1,166 @@
+# Remaining tasks (ordered roadmap)
+
+Written 2026-12-11 from the inspection of repo @ `d2f9d51`. Work top to bottom: take the lowest ID whose dependencies are done.
+Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
+drops a policy/column, deletes data, or changes live payments needs george's explicit OK first.
+
+Decisions still open with the owner (ask once, with a recommendation):
+- **D1** Teams = internal squads run by the platform (recommended) → only platform staff set prices/coupons.
+- **D4** Add an `orders.stage` column for the full status list (recommended) instead of widening `status`.
+- **D5** Archive only, no hard delete of orders (recommended).
+- **D6** Default platform commission % (owner's number).
+Decided already: payment before service (2026-12-10); only the admin completes an order after checking a proof
+screenshot, then records the payout with a screenshot (2026-12-10); boosters use job buttons only (18, 2026-12-09).
+
+---
+
+## P0: Critical (safe operation)
+
+### T-00a Fix staff button contrast (quick win)
+- **Priority:** P1, but do it first: it is one CSS fix · **Dependencies:** none
+- **Description:** Gold primary buttons on staff screens show light text (1.22:1). Make `.primary` text `var(--ink)` inside `#admin-bar` and staff pages (find the rule that overrides `text-ink`).
+- **Location:** `src/styles/brand.css`, `src/components/ui/Button.tsx`, `src/components/layout/AdminBottomBar.tsx`
+- **Acceptance:** `npx playwright test tests/a11y/staff.spec.ts` passes on desktop and mobile.
+
+### T-00 Confirm what is live
+- **Priority:** P0 · **Dependencies:** none
+- **Description:** Find out which migrations ran on live Supabase and whether the latest deploy is green.
+- **Why:** The repo has 01–18; 19 and 20 were built and delivered as zips but are not in the repo. Building on the wrong base
+  breaks things.
+- **Reuse:** read-only queries in `DATABASE_STATUS.md` §8.
+- **Expected changes:** none to code. Record the answer in `CLAUDE_HANDOFF.md` §1 and a new `supabase/APPLIED.md`.
+- **Acceptance:** It is written down whether 18, 19, 20 exist live (functions `start_job`, `order_awaits_payment`,
+  `submit_job_proof`), and whether the last GitHub Actions deploy passed.
+
+### T-01 Merge pay-first (19) and admin closeout (20) into the repo
+- **Priority:** P0 · **Dependencies:** T-00
+- **Description:** Add `supabase/19_pay_first.sql`, `supabase/20_closeout.sql`, their tests, and the frontend files from
+  fix-3 and fix-4 (Closeout dialogs, "Send proof", "Check proof", "Pay booster", `ProofBadge`). Upload order: fix-3, then
+  fix-4 (fix-4's versions of `OrderList.tsx`, `OrderDetail.tsx`, `DashboardPage.tsx`, `rpc/orders.ts`, `types/database.ts`
+  win). The redesign Stage 1–2 files do not overlap with these.
+- **Why:** SEC-2, SEC-3 and owner decisions of 2026-12-10.
+- **Location / files:** `supabase/`, `supabase/tests/test_pay_first.sql`, `test_closeout.sql`, `src/features/orders/dashboard/*`,
+  `src/features/checkout/*`, `src/lib/supabase/{rpc/orders.ts,storage.ts}`, `tests/e2e/dashboard.spec.ts`.
+- **Database:** 19 and 20 (already written). Owner pastes them in the SQL Editor if T-00 shows they are not live.
+- **Acceptance:** `npm run test:sql` passes 11/11 files; unit and e2e pass; a booster cannot complete an order; an unpaid
+  order cannot start; admin can Check proof → Pay booster (with screenshot) → order Completed.
+
+### T-02 Decide how text-price ("from $X") services are ordered
+- **Priority:** P0 · **Dependencies:** T-01
+- **Description:** With pay-first, an order with a `null` line price (total 0) can't be paid. Either block checkout for text
+  prices and send the customer to chat for a quote, or add a staff "set quote" step before payment.
+- **Reuse:** `create_order`, pricing lib `src/features/pricing/lib`, chat `chat_create_order`.
+- **Database:** small RPC change in a new migration (e.g. reject total 0 unless `source = 'chat'` quote).
+- **Acceptance:** No paid-first order can be created with total 0 by a customer; quoted orders are priced by staff only.
+
+### T-03 Archive only: stop hard deletes of orders
+- **Priority:** P0 · **Dependencies:** T-00, decision D5
+- **Description:** Replace "Delete order" in the dashboard with "Archive" (column `archived` exists). Drop the policy
+  "orders admin delete" (policy drop needs the owner's OK) and keep a platform-owner-only purge RPC if wanted.
+- **Reuse:** `table-writes.ts` `deleteOrder`, dashboard buttons, `orders.archived`.
+- **Database:** `21_archive_only.sql`.
+- **Acceptance:** A team admin's `delete from orders` affects 0 rows; payments/events/disputes stay; UI shows Archive.
+
+### T-04 Platform-owned pricing (managed marketplace)
+- **Priority:** P0 · **Dependencies:** decision D1
+- **Description:** Only platform staff with `catalog` perm write `items` (services/prices); only `discounts` perm writes
+  `discount_codes` (make codes platform-wide); `save_run` price fields only for `catalog` perm. Team leaders keep organising
+  boosters. Only `payments` perm (or the webhook) may set `payment_status`.
+- **Reuse:** `has_perm`, `items perm *` policies, discount editor, run editor.
+- **Database:** `22_platform_pricing.sql` (replace team-admin policies; additive helper functions).
+- **Acceptance:** SQL test: team admin without perms cannot insert/update a service, change a run price, create a code, or
+  mark paid; platform staff can.
+
+### T-05 Job board without customer contacts
+- **Priority:** P0 · **Dependencies:** T-01
+- **Description:** Open jobs are shown to boosters through an RPC/view that returns game, service, options, price share and
+  ETA but no name/email/Discord. The booster policy then only returns their assigned jobs.
+- **Reuse:** `order_visible_to_booster(_v2)`, `OrderList.tsx`.
+- **Database:** `23_job_board.sql`.
+- **Acceptance:** SQL test: a plain booster sees no contact fields for jobs not assigned to them.
+
+### T-06 Verify payments end to end in sandbox
+- **Priority:** P0 · **Dependencies:** T-01
+- **Description:** With the owner, run a PayPal sandbox and a NOWPayments sandbox payment on the live site; confirm webhooks
+  mark the order paid and that pay-first unlocks Start. Document the result. Do not switch to live mode without the owner.
+- **Reuse:** `supabase/functions/payments`, `/trust/payments`.
+- **Acceptance:** Two sandbox payments recorded in `payments` with `status = paid`, events in `payment_events`.
+
+### T-07 Owner configuration checklist
+- **Priority:** P0 · **Dependencies:** none (owner actions)
+- **Description:** Rotate the Turnstile secret into Supabase secrets; set Auth Site URL + redirect URLs to the Pages URL; add
+  `.env.example` back to the repo.
+- **Acceptance:** Sign-up confirmation email links open the live site; `.env.example` present.
+
+## P1: Core MVP
+
+### T-08 Password reset
+- **Dependencies:** T-07 · **Location:** `src/features/auth/actions.ts`, new `/reset` page under `src/app/(store)`
+- **Description:** "Forgot password" link → `resetPasswordForEmail` (redirect to `/reset/`) → `updateUser({ password })`.
+- **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.
+
+### T-09 Order stage (full status list)
+- **Dependencies:** T-01, decision D4 · **Database:** `24_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
+  WAITING_FOR_BOOSTER, ASSIGNED, IN_PROGRESS, WAITING_FOR_CUSTOMER, PROOF_SUBMITTED, COMPLETED, CANCELLED, DISPUTED,
+  REFUND_PENDING, REFUNDED) kept in sync by trigger from existing columns + closeout state; `order_events.actor_id`.
+- **Reuse:** mapping table in `docs/PROJECT_AUDIT.md` §3. **Acceptance:** every existing order gets a correct stage; old
+  code keeps working; dashboard filter by stage.
+
+### T-10 Assignment: eligibility, offer/accept, history
+- **Dependencies:** T-05, T-09 · **Database:** `25_assignments.sql`: `order_assignments` (order, booster, status
+  offered/accepted/declined/released/removed, by, at), unique partial index "one active assignee", RPCs
+  `offer_job`, `accept_job`, `decline_job` with `for update`; eligibility = booster `booster_profiles.games` contains the
+  order game.
+- **Reuse:** `start_job`, `release_job`, `bulk_assign`, `route_order`, Discord claim. **Acceptance:** SQL tests incl. two
+  sessions accepting at once (one wins); history visible in order detail.
+
+### T-11 Financial ledger and commission
+- **Dependencies:** T-01, decision D6 · **Database:** `26_ledger.sql`: `ledger_entries` (append-only: no update/delete
+  policies, reversal rows instead), platform default commission setting, booster earning booked when the admin closes the
+  order (fix-4 closeout), payout entries from `record_payout`; lock `join_order` self-reporting behind a lead approval.
+- **Reuse:** `calc_shares`, `order_shares`, `team_ledger`, `team_balances`, `payout_batches`.
+- **Acceptance:** sum of entries per booster = balance shown in `/hub`; refund creates reversal; SQL tests.
+
+### T-12 Webhook idempotency
+- **Dependencies:** none · **Database:** unique index on `payment_events (provider, event_id)` where not null (new
+  migration; check existing duplicates first, read-only). **Acceptance:** replaying a webhook inserts nothing new.
+
+### T-13 Server quote before checkout
+- **Dependencies:** T-02 · **Database:** `quote_order(p_items jsonb, p_code text)` RPC reusing `create_order`'s pricing
+  (refactor into a shared SQL function). **UI:** cart and checkout show the server breakdown. **Acceptance:** quote total =
+  created order total in tests.
+
+### T-14 Coupons counted on payment, platform-wide
+- **Dependencies:** T-04, T-11 · **Database:** `coupon_usages` (code, order, client, at), count on paid; per-customer
+  limit; fixed-amount option. **Acceptance:** unpaid orders don't use up a code.
+
+### T-15 Booster desks UI (List/Table switch, proof/closeout screens styled)
+- **Dependencies:** T-01 · **Location:** `src/features/orders/dashboard/*`, `src/features/hub/*`, `src/styles/brand.css`
+- **Description:** Owner-approved concepts in project files `docs/stage0/concepts/view-booster3.*`, `view-admin-review.*`:
+  boosters default List, admins default Table; seller hub gets All/Boosting/Marketplace switch (marketplace hidden while
+  `features.marketplace` is false). Visual only. **Acceptance:** e2e + axe pass on desktop and mobile.
+
+## P2: Operational MVP
+
+| ID | Title | Dependencies | Summary | Database |
+|---|---|---|---|---|
+| T-16 | Refunds | T-09, T-11 | Admin refund screen in `/trust/payments`; REFUND_PENDING → provider refund via `payments` Edge Function → ledger reversal; dispute resolution triggers it | `27_refunds.sql` (`refunds` table) |
+| T-17 | Booster payout requests | T-11 | Booster requests payout of eligible balance (hold period); admin approves into a payout batch | `28_payout_requests.sql` |
+| T-18 | Notifications | T-09 | In-app `notifications` table + bell; email for order paid / proof checked / completed (Edge Function + provider, owner picks) | `29_notifications.sql` |
+| T-19 | Booster documents and availability | none | Private `booster-docs` bucket, documents table, availability + max active jobs on `booster_profiles` | `30_booster_docs.sql` |
+| T-20 | Rate limit per client | none | Per-IP/per-client limit using `captcha_passes` / client id instead of a global team cap | small migration |
+| T-21 | Dispute evidence uploads | T-19 (bucket pattern) | Upload screenshots to a private bucket from the dispute form | migration + UI |
+| T-22 | Run SQL tests in CI | none | Add a Postgres service to `deploy.yml` and run `npm run test:sql` | none |
+| T-23 | Fix doc drift | none | Update `docs/SETUP.md`, `docs/PROJECT_AUDIT.md`, the `next.config.ts` comment; add `supabase/APPLIED.md` | none |
+| T-24 | Order chat scope | T-10 | Only assigned booster + staff read order messages | policy change (owner OK) |
+
+## P3: Future enhancements
+
+| ID | Title | Summary |
+|---|---|---|
+| T-25 | Redesign stages 3–6 | Game/service pages, cart/checkout/track/account, marketplace behind flag, polish. Owner is "50% happy" with Stage 2; ask what to change before continuing. Brief: `docs/stage0` concepts + `DESIGN_DIRECTION.md` in project files |
+| T-26 | Automatic assignment | Score eligible boosters by games, availability, workload |
+| T-27 | Reports | Sales, finance, booster performance exports |
+| T-28 | Advanced chat | Attachments, read receipts for order chat, realtime for order messages |
+| T-29 | More payment providers / live switch | Stripe or others; only with owner approval |
+| T-30 | Bundle trim | Bring public JS back under 363 KB gzip |

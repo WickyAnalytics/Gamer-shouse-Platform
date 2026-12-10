@@ -1,0 +1,71 @@
+# Known issues
+
+Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · LOW.
+"Live" means the production Supabase project, which could not be reached during the inspection.
+
+## 1. Security concerns
+
+| ID | Severity | Issue | Evidence | Fix (task) |
+|---|---|---|---|---|
+| SEC-1 | CRITICAL | Team owners/admins can **hard-delete orders**; cascades delete payments, payment events, order events, disputes. Financial history can be erased. | Policy "orders admin delete" = `is_team_admin(team_id)`; `on delete cascade` in `17_payments.sql`, `01_schema.sql` | T-03 |
+| SEC-2 | CRITICAL | **Boosters complete orders themselves** in the repo version. Owner decided only the admin completes, after checking a proof screenshot. | `18_lockdown.sql` `complete_job` sets `completed`; fix in `20_closeout.sql` (not in repo) | T-01 |
+| SEC-3 | CRITICAL | **Work can start before payment** (`payment_plan = 'after'` allowed). Owner decided payment before service. | `orders.payment_plan` check allows `after`; fix in `19_pay_first.sql` (not in repo) | T-01 |
+| SEC-4 | CRITICAL | **Price control outside the platform**: team owners/admins can insert/update catalog `items` of their team, manage `discount_codes`, and set `runs` prices via `save_run`. Breaks the managed-marketplace rule. | Policies "items admin insert/update/delete", "discount admin all"; `13_runs_checkout.sql` `save_run` | T-04 (needs decision D1) |
+| SEC-5 | HIGH | Boosters see customer name, email and Discord on **open, unassigned** jobs of their team. | "orders booster scope" policy in `18_lockdown.sql` (documented as still open) | T-05 |
+| SEC-6 | HIGH | Team leaders (team admins) can still set `payment_status = 'paid'` manually. | "orders staff update" policy + `orders_zzz_lockdown` only restricts plain boosters | T-04 / T-01 (19 limits starts while unpaid) |
+| SEC-7 | HIGH | Turnstile secret was pasted in a chat earlier; it must be rotated and saved as `TURNSTILE_SECRET` in Supabase. | Project notes | Owner action, NEEDS VERIFICATION |
+| SEC-8 | MEDIUM | Boosters self-report work units (`join_order`), which sets their share until a lead locks the split. | `06_payouts.sql` `join_order` | T-11 |
+| SEC-9 | MEDIUM | Coupon uses are counted at order **creation**: unpaid orders can burn a limited code. | `create_order` | T-14 |
+| SEC-10 | MEDIUM | Order rate limit (30/min) is per team, not per client: a spammer could block real orders for a minute (Turnstile reduces this). | `01_schema.sql:229` and later `create_order` versions | T-20 |
+| SEC-11 | MEDIUM | `payment_events` has no unique event id: a replayed webhook is detected only by payment state, not by event. | `17_payments.sql` | T-12 |
+| SEC-12 | LOW | Deleting a team cascades to its items, runs, discount codes, payout batches and booster list. | FKs in 01, 06, 13 | T-03 |
+| SEC-13 | LOW | Order code (`PREFIX-` + 8 hex) is a bearer secret for `/track`; it shows order details and chat to anyone who has it. | `01_schema.sql:243`, `track_order` | Accept for MVP |
+
+## 2. Bugs and broken behaviour
+
+| ID | Severity | Issue | Evidence |
+|---|---|---|---|
+| BUG-0 | HIGH | Staff screens fail WCAG contrast: gold primary buttons (`variant="primary"`) inside the staff bottom bar `#admin-bar` and on staff pages render light text `#edebf7` on gold `#ffd23f` (1.22:1). 88 axe violations per viewport set. Introduced by redesign Stage 1 (`Button.tsx` primary = gold). Fix in CSS: force `color: var(--ink)` for `.primary` there. | `tests/a11y/staff.spec.ts` run 2026-12-11; `src/components/layout/AdminBottomBar.tsx:46,85` |
+| BUG-1 | HIGH | Services with a text price ("from $X") create orders with a `null` line price, so the total can be 0. With pay-first this becomes an order that can't be paid. | Pricing parser returns `null` for text prices; `create_order` keeps it |
+| BUG-2 | MEDIUM | Repo and live DB may be out of sync: 19 and 20 exist only as zips; it is unknown whether 18, 19, 20 ran live. | `git log`, project files |
+| BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
+| BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. Owner says the result is "50% happy". | git history |
+
+## 3. Incomplete features (see `IMPLEMENTATION_STATUS.md`)
+
+Password reset; refunds initiated by admin; financial ledger; booster payout requests; booster documents and availability;
+job eligibility matching and offer/accept flow; assignment history; in-app and email notifications; dispute evidence uploads;
+server-side quote; 11-stage order status; platform-wide coupons; redesign stages 3–6 (game/service pages, cart/checkout/
+track/account, marketplace behind the flag, polish) and the desks List/Table switch.
+
+## 4. Technical debt
+
+| ID | Severity | Item |
+|---|---|---|
+| TD-1 | MEDIUM | Legacy direct table writes in `src/lib/supabase/table-writes.ts` (orders, items, order messages, discounts, chat KB). Allowed by an owner decision; move behind RPCs gradually. |
+| TD-2 | MEDIUM | CI runs typecheck, lint, unit, build only. SQL tests and Playwright run only locally. |
+| TD-3 | LOW | Two booster tables: `boosters` (per-team payout list) and `booster_profiles` (per user). Not linked. |
+| TD-4 | LOW | Order status is split across `status`, `payment_status`, `payment_plan`, `assigned_to`, `archived`. |
+| TD-5 | LOW | Public JS 366.1 KB gzip vs about 363 KB budget. |
+| TD-6 | LOW | Large carried-over CSS (`src/styles/legacy/*.css`) next to Tailwind and `brand.css`. |
+| TD-7 | LOW | Docs drift: `docs/SETUP.md` (says SQL 01–17, mentions `legacy/`), `docs/PROJECT_AUDIT.md` (mentions `ci.yml`), `next.config.ts` comment points to missing `docs/ARCHITECTURE.md`. |
+
+## 5. Missing configuration
+
+| Item | Where | Status |
+|---|---|---|
+| `.env.example` | repo root | Missing from the repo (GitHub web upload skipped the dotfile). Content: the 5 `NEXT_PUBLIC_*` names in `CLAUDE_HANDOFF.md` §9 |
+| Supabase Auth Site URL and redirect URLs → Pages URL | Supabase → Authentication → URL Configuration | NEEDS VERIFICATION (owner to-do) |
+| `TURNSTILE_SECRET` rotated | Supabase → Edge Functions → Secrets | NEEDS VERIFICATION |
+| Payment provider keys and webhook ids, live vs sandbox | Supabase function secrets + admin Payments settings | NEEDS VERIFICATION |
+| Platform default commission (`house_percent`, default 0) | `set_team_house` / future setting | Not decided (D6) |
+
+## 6. Unverified integrations
+
+- **PayPal and NOWPayments**: code and webhook verification exist and are unit/SQL tested; no live or sandbox end-to-end run
+  was observed. Treat payments as **not production-verified**.
+- **Discord bot and webhooks**: code present; live config unknown.
+- **Cloudflare Turnstile**: code present; whether it is switched on live is unknown.
+- **Anthropic AI support replies**: optional; off by default (SQL menu bot in use).
+- **Supabase Realtime** publication on the live project.
+- **Live GitHub Pages deploy** of commit `d2f9d51`: the inspection sandbox could not reach the site or the Actions API.
