@@ -78,7 +78,7 @@ UI gating is cosmetic. Real enforcement is RLS + checks inside every RPC (`has_p
 
 ## 6. Storage
 
-One public bucket, `site`. No private bucket in the repo. Fix-4 (`20_closeout.sql`, not in repo) adds the private bucket
+One public bucket, `site`. `20_closeout.sql` (in repo since 2026-12-11, live once run) adds the private bucket
 `order-proofs` with signed-URL reads for proof and payout screenshots.
 
 ## 7. Realtime
@@ -106,7 +106,7 @@ dashboard poll. Realtime on the live project NEEDS VERIFICATION.
 
 | # | Problem | Severity |
 |---|---|---|
-| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (19/20 already drift) | HIGH |
+| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (on 2026-12-11 the repo had 01–20 and live had 01–18) | HIGH |
 | A-2 | Team concept gives team leaders price and coupon control, conflicting with the managed-marketplace rule | CRITICAL |
 | A-3 | Legacy direct table writes (`table-writes.ts`) for orders/items bypass RPC-level business rules (rely on RLS + triggers) | MEDIUM |
 | A-4 | Catalog is JSON in `items.data`; consistency is enforced only by app code and RPCs | LOW |

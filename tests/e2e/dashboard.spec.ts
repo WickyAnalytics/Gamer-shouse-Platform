@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ensureUser, lit, mockSupabase, psql, rpc } from "./support/mock-supabase";
+import { ensureUser, lit, mockSupabase, PNG1, psql, rpc } from "./support/mock-supabase";
 import { signIn } from "./support/auth";
 
 // Step 9b: the staff order dashboard ("Booster console"), signed in as the owner, against the real SQL and row rules.
@@ -40,20 +40,55 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, de
   await expect(card).toBeVisible();
   await expect(page.locator(".bcol.c-new").locator("article", { hasText: code })).toBeVisible();
 
+  // 19_pay_first.sql: an unpaid order can't be started; mark it paid first
+  await expect(card).toContainText("Waiting for payment");
+  await expect(card.getByRole("button", { name: "Start work" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Mark paid" }).click();
+  await expect.poll(() => psql(`select payment_status from orders where code=${lit(code)}`)).toBe("paid");
   await card.getByRole("button", { name: "Start work" }).click();
   await expect(page.locator(".bcol.c-work").locator("article", { hasText: code })).toBeVisible();
   expect(await psql(`select status || ',' || coalesce(assigned_name,'') from orders where code=${lit(code)}`)).toMatch(
     /^in_progress,.+/,
   );
 
+  // proof → admin "Checked" completes the order → "Payment sent" with a screenshot (20_closeout.sql)
   await page
     .locator(".bcol.c-work")
     .locator("article", { hasText: code })
-    .getByRole("button", { name: "Mark completed" })
+    .getByRole("button", { name: "Send proof" })
     .click();
+  const pf = page.getByRole("dialog", { name: `Send proof for ${code}` });
+  await pf
+    .locator("#proof-files")
+    .setInputFiles({ name: "done.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
+  await pf.getByRole("button", { name: "Send proof" }).click();
+  await expect
+    .poll(() =>
+      psql(`select c.work_state from order_closeout c join orders o on o.id=c.order_id where o.code=${lit(code)}`),
+    )
+    .toBe("submitted");
+  expect(await psql(`select status from orders where code=${lit(code)}`)).toBe("in_progress");
+  await page.locator("article", { hasText: code }).getByRole("button", { name: "Check proof" }).click();
+  const ck = page.getByRole("dialog", { name: `Check order ${code}` });
+  await expect(ck.locator(".proof-grid img")).toHaveCount(1);
+  page.once("dialog", (d) => void d.accept());
+  await ck.locator('[data-ck="checked"]').click();
   await expect.poll(() => psql(`select status from orders where code=${lit(code)}`)).toBe("completed");
-  await page.locator("article", { hasText: code }).getByRole("button", { name: "Mark paid" }).click();
-  await expect.poll(() => psql(`select payment_status from orders where code=${lit(code)}`)).toBe("paid");
+  await ck.locator('[data-ck="paid"]').check();
+  await ck
+    .locator("#pay-files")
+    .setInputFiles({ name: "paypal.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
+  await ck.getByPlaceholder("25.00").fill("12.5");
+  await ck.getByRole("button", { name: "Save payment" }).click();
+  await expect
+    .poll(() =>
+      psql(
+        `select c.payout_sent || ',' || c.payout_amount from order_closeout c join orders o on o.id=c.order_id where o.code=${lit(code)}`,
+      ),
+    )
+    .toBe("true,12.50");
+  await ck.getByRole("button", { name: "Close" }).last().click();
+  await expect(page.locator("article", { hasText: code }).getByText("Booster paid")).toBeVisible();
 
   // details: internal notes, staff chat, history
   await page.locator("article", { hasText: code }).getByRole("button", { name: "Details" }).click();
@@ -86,14 +121,13 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, de
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/^orders-\d{4}-\d{2}-\d{2}\.csv$/);
 
-  // delete from the details dialog
+  // delete from the details dialog: refused, because this order has proof and payment screenshots (20_closeout.sql)
   page.on("dialog", (d) => void d.accept());
   await page.locator("#dash-list article", { hasText: code }).getByRole("button", { name: "Details" }).click();
-  await page
-    .getByRole("dialog", { name: `Order ${code}` })
-    .getByRole("button", { name: "Delete order" })
-    .click();
-  await expect.poll(() => psql(`select count(*) from orders where code=${lit(code)}`)).toBe("0");
+  const od = page.getByRole("dialog", { name: `Order ${code}` });
+  await od.getByRole("button", { name: "Delete order" }).click();
+  await expect(od.locator("#ed-err")).toContainText("Archive it instead");
+  expect(await psql(`select count(*) from orders where code=${lit(code)}`)).toBe("1");
 });
 
 test("discord & members dialog: team code and members list", async ({ page }) => {
@@ -120,6 +154,11 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
   await signIn(page, email);
   await page.goto("./dashboard/");
   const card = (code: string) => page.locator(`article[data-oid]`, { hasText: code }).first();
+  // 19_pay_first.sql: unpaid orders are not on the booster's open list
+  await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
+  await expect(card(a)).toHaveCount(0);
+  await psql(`update orders set payment_status = 'paid' where code in (${lit(a)}, ${lit(b)})`);
+  await page.reload();
   await expect(card(a)).toBeVisible();
   await expect(card(a).getByRole("button", { name: "Mark paid" })).toHaveCount(0);
 
@@ -128,14 +167,24 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
     .poll(() => psql(`select status || ',' || assigned_name from orders where code=${lit(a)}`))
     .toBe("in_progress,Lock Booster");
 
-  page.once("dialog", (d) => void d.accept("https://example.com/proof.png"));
-  await card(a).getByRole("button", { name: "Mark completed" }).click();
-  await expect.poll(() => psql(`select status from orders where code=${lit(a)}`)).toBe("completed");
-  expect(
-    await psql(
-      `select detail from order_events e join orders o on o.id=e.order_id where o.code=${lit(a)} and e.kind='proof'`,
-    ),
-  ).toBe("https://example.com/proof.png");
+  // "Mark completed" is now "Send proof": the order waits for an admin's check (20_closeout.sql)
+  await card(a).getByRole("button", { name: "Send proof" }).click();
+  const pf = page.getByRole("dialog", { name: `Send proof for ${a}` });
+  await pf
+    .locator("#proof-files")
+    .setInputFiles({ name: "done.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
+  await pf.locator("textarea").fill("https://example.com/proof.png");
+  await pf.getByRole("button", { name: "Send proof" }).click();
+  await expect
+    .poll(() =>
+      psql(
+        `select detail from order_events e join orders o on o.id=e.order_id where o.code=${lit(a)} and e.kind='proof'`,
+      ),
+    )
+    .toMatch(/proof screenshot for admin check: https:\/\/example\.com\/proof\.png$/);
+  expect(await psql(`select status from orders where code=${lit(a)}`)).toBe("in_progress");
+  await expect(card(a).getByText("Proof sent · needs admin check")).toBeVisible();
+  await expect(card(a).getByRole("button", { name: "Check proof" })).toHaveCount(0);
   await expect(card(a).getByRole("button", { name: "Reopen" })).toHaveCount(0);
 
   await card(b).getByRole("button", { name: "Start work" }).click();
@@ -151,5 +200,5 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
   const dlg = page.getByRole("dialog", { name: `Order ${a}` });
   await expect(dlg.locator("#od-pay")).toBeDisabled();
   await expect(dlg.locator("#od-status")).toBeDisabled();
-  expect(await psql(`select payment_status from orders where code=${lit(a)}`)).toBe("unpaid");
+  expect(await psql(`select payment_status from orders where code=${lit(a)}`)).toBe("paid");
 });

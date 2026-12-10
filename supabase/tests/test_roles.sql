@@ -30,13 +30,15 @@ insert into public.team_members(team_id, user_id, role, display_name) values
   ((select id from public.teams where slug = 'team-three'), tst.u('12'), 'owner', 'Other');
 insert into tst.box values ('host', (select id::text from public.teams where slug = 'gamers-house')), ('t2', (select id::text from public.teams where slug = 'team-two')),
   ('t2code', (select code from public.team_codes where team_id = (select id from public.teams where slug = 'team-two')));
--- an order from client 1 (host team) and one from client 2
+-- an order from client 1 (host team) and one from client 2, as older "pay after" orders (pay-first is tested in test_pay_first.sql)
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders disable trigger orders_pay_first_new; end if; end $$;
 select tst.as_user(tst.u('c1'));
 insert into tst.box values ('o1', public.create_order('gamers-house', null, 'Client One', 'c1#1', null, '[]'::jsonb, 'First order please', 'after'));
 reset role; select tst.as_user(tst.u('c2'));
 -- client 2 orders from another team, so the host booster must not see client 2
 insert into tst.box values ('o2', public.create_order('team-three', null, 'Client Two', 'c2#1', null, '[]'::jsonb, 'Second order please', 'after'));
 reset role;
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders enable trigger orders_pay_first_new; end if; end $$;
 
 -- 1. seed: the v7 owner e-mail is Owner; the Discord list follows
 select tst.ok((select role from public.platform_roles where user_id = tst.u('a')) = 'owner', 'seeded owner');

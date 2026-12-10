@@ -26,3 +26,23 @@ export async function uploadFile(db: SupabaseClient<Database>, file: File, folde
   if (error) throw new Error(error.message);
   return db.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
 }
+
+// Private bucket "order-proofs" (20_closeout.sql): booster proof and payment screenshots. Only admins, the order's team
+// leaders and the booster on the job can open them, through short-lived signed links.
+export const PROOF_BUCKET = "order-proofs";
+/** kind "work" = the booster's proof, "payout" = the admin's payment screenshot. Returns the file path (not a URL). */
+export async function uploadProof(db: SupabaseClient<Database>, file: File, orderId: string, kind: "work" | "payout"): Promise<string> {
+  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error("Use a screenshot: PNG, JPG or WebP.");
+  const f = await shrink(file, 2400);
+  if (f.size > 8e6) throw new Error("That screenshot is over 8 MB. Crop it or save it as JPG.");
+  const ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
+  const path = `${orderId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await db.storage.from(PROOF_BUCKET).upload(path, f, { contentType: f.type, upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
+}
+/** A link that works for 10 minutes, or null if the person may not see the file. */
+export async function proofUrl(db: SupabaseClient<Database>, path: string): Promise<string | null> {
+  const { data } = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 600);
+  return data?.signedUrl ?? null;
+}

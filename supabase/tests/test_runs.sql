@@ -141,7 +141,7 @@ reset role;
 select tr.sql(); select set_config('app.routing', '1', false); update public.orders set assigned_to = tr.u('d2'), assigned_name = 'Booster A', fulfil_team = tr.v('raid')::uuid where code = tr.v('o1'); select set_config('app.routing', '', false);
 insert into tr.box values ('o1id', (select id::text from public.orders where code = tr.v('o1')));
 select tr.as_user(tr.u('d2')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'only be opened while the order is in progress'); reset role;
-select tr.sql(); update public.orders set status = 'in_progress' where code = tr.v('o1');
+select tr.sql(); update public.orders set payment_status = 'paid' where code = tr.v('o1'); update public.orders set status = 'in_progress' where code = tr.v('o1');   -- pay-first: paid before work starts
 select tr.as_user(tr.u('d3')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'Only the booster assigned'); reset role;
 select tr.as_user(tr.u('d1')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'Only the booster assigned');
 select tr.ok((public.order_login_status(tr.v('o1id')::uuid)->>'has')::boolean and not (public.order_login_status(tr.v('o1id')::uuid)->>'can_view')::boolean, 'the leader sees that details exist, not the details'); reset role;

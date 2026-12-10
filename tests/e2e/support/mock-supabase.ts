@@ -184,6 +184,8 @@ export async function ensureUser(email: string, name = "") {
   return id.split("\n").pop()!;
 }
 
+/** A 1×1 PNG, served for every proof screenshot. */
+export const PNG1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 export type MockLog = { rpc: Array<{ fn: string; args: Record<string, unknown> }> };
 /** Route every Supabase call of `page` to the local database. Returns a log of the RPCs made. */
 export async function mockSupabase(page: Page, opts: { overrides?: Record<string, (args: Record<string, unknown>) => unknown> } = {}): Promise<MockLog> {
@@ -222,6 +224,22 @@ export async function mockSupabase(page: Page, opts: { overrides?: Record<string
       }
       if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
       if (path.startsWith("/auth/v1/factors") || path.startsWith("/auth/v1/mfa")) return route.fulfill({ json: { all: [], totp: [] } });
+      // Storage, only the private "order-proofs" bucket (20_closeout.sql): upload, signed link, and the file itself.
+      // The bucket's own rules are checked with the same SQL functions the storage policies use.
+      const sto = path.match(/^\/storage\/v1\/object\/(sign\/)?(order-proofs)\/(.+)$/);
+      if (sto) {
+        const [, sign, bucket, name] = sto as unknown as [string, string | undefined, string, string];
+        const file = decodeURIComponent(name);
+        if (req.method() === "GET") return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from(PNG1, "base64") });
+        if (sign) {
+          const ok = await psql(asRole(whoOf(route), `select public.proof_can_read(${lit(file)})`));
+          return ok === "t" ? route.fulfill({ json: { signedURL: `/object/sign/${bucket}/${name}?token=e2e` } }) : fail(400, "Object not found", "404");
+        }
+        const ok = await psql(asRole(whoOf(route), `select public.proof_can_upload(${lit(file)})`));
+        if (ok !== "t") return fail(403, "new row violates row-level security policy", "403");
+        await psql(`insert into storage.objects(bucket_id, name, owner) values (${lit(bucket)}, ${lit(file)}, ${whoOf(route).sub ? lit(whoOf(route).sub!) : "null"})`);
+        return route.fulfill({ json: { Key: `${bucket}/${file}`, Id: file } });
+      }
       if (path.startsWith("/realtime/")) return route.abort();
       return fail(404, `mock-supabase: ${req.method()} ${path} is not supported`, "PGRST404");
     } catch (e) {

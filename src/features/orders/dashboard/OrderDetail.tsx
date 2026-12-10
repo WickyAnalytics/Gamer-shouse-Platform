@@ -109,7 +109,7 @@ function Form({
           ) : null}
           <br />
           <span className="muted">
-            {o.payment_plan === "upfront" ? "Wants to pay before work starts" : "Pays after the work is done"}
+            {o.payment_plan === "upfront" ? "Pay first: work can start only after payment" : "Pays after the work is done (older order)"}
           </span>
         </p>
         <VaultStaff orderId={o.id} />
@@ -161,8 +161,10 @@ function Form({
               {Object.entries(STATUS)
                 .filter(([k]) => admin || k !== "cancelled")
                 .map(([k, v]) => (
-                  <option key={k} value={k}>
+                  // Completed is set only by an admin's "Checked" on the proof (20_closeout.sql), not here
+                  <option key={k} value={k} disabled={k === "completed" && o.status !== "completed"}>
                     {v}
+                    {k === "completed" && o.status !== "completed" ? " (admin ticks Checked)" : ""}
                   </option>
                 ))}
             </select>

@@ -28,12 +28,14 @@ insert into public.team_members(team_id, user_id, role, display_name)
     (values (tl.u('181'), 'admin', 'Lock Lead'), (tl.u('182'), 'booster', 'Booster One'), (tl.u('183'), 'booster', 'Booster Two')) x(uid, role, name)
   where t.is_host;
 
--- three guest orders
+-- three guest orders, placed as older "pay after" orders (19_pay_first.sql makes new ones pay-first; see test_pay_first.sql)
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders disable trigger orders_pay_first_new; end if; end $$;
 select tl.as_anon();
 insert into tl.box values ('o1', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order one please', 'after'));
 insert into tl.box values ('o2', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order two please', 'after'));
 insert into tl.box values ('o3', public.create_order('gamers-house', 'wow', 'Lock Client', 'lc#1', null, '[]', 'order three please', 'after'));
 reset role;
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders enable trigger orders_pay_first_new; end if; end $$;
 insert into tl.box select 'id' || right(k, 1), (select id::text from public.orders where code = v) from tl.box where k in ('o1', 'o2', 'o3');
 update public.orders set total = 50 where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'));
 
@@ -55,7 +57,7 @@ select tl.as_user(tl.u('183'));
 select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 0, 'booster two no longer sees order one');
 select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid) = 0, 'nor its history');
 select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id1')), 'not waiting');
-select tl.expect_error(format($q$select public.complete_job(%L)$q$, tl.v('id1')), 'Only the booster working');
+select tl.expect_error(format($q$select public.submit_job_proof(%L, array['x'])$q$, tl.v('id1')), 'Only the booster working');
 select tl.expect_error(format($q$select public.release_job(%L)$q$, tl.v('id1')), 'only release your own');
 reset role;
 
@@ -78,12 +80,17 @@ select tl.ok((select staff_notes = 'logged in, starting now' and payment_status 
 
 -- 5. complete with proof; release a job
 select tl.as_user(tl.u('182'));
-select public.complete_job(tl.v('id1')::uuid, 'https://imgur.com/proof');
+-- (since 20_closeout.sql "complete" means "send a proof screenshot"; only an admin completes. Full checks in test_closeout.sql)
+select tl.expect_error(format($q$select public.complete_job(%L, 'https://imgur.com/proof')$q$, tl.v('id1')), 'Send proof');
+reset role;
+insert into storage.objects(bucket_id, name) values ('order-proofs', tl.v('id1') || '/work/proof-1.png');
+select tl.as_user(tl.u('182'));
+select public.submit_job_proof(tl.v('id1')::uuid, array[tl.v('id1') || '/work/proof-1.png'], 'https://imgur.com/proof');
 select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 1, 'the booster still sees their finished job');
-select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid and kind = 'proof' and detail = 'https://imgur.com/proof') = 1, 'proof is in the history');
+select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid and kind = 'proof' and detail like '%https://imgur.com/proof') = 1, 'proof is in the history');
 select public.release_job(tl.v('id2')::uuid);
 reset role;
-select tl.ok((select status = 'completed' and completed_at is not null from public.orders where code = tl.v('o1')), 'order one completed');
+select tl.ok((select status = 'in_progress' from public.orders where code = tl.v('o1')), 'order one waits for the admin check');
 select tl.ok((select status = 'pending' and assigned_to is null from public.orders where code = tl.v('o2')), 'order two back on the open list');
 
 -- 6. leaders, webhooks and admins keep their powers

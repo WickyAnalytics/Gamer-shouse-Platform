@@ -33,12 +33,12 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 | `17_payments.sql` | 268 | `payments`, `payment_events`, `payment_settings`, `payment_start`, `payment_record` (service role only) |
 | `18_lockdown.sql` | 156 | Booster scope policy, `orders_zzz_lockdown`, `start_job`/`complete_job`/`release_job`, `order_is_lead`, `claim_order` fix |
 
-**Built and tested but NOT in the repo** (delivered as zips in the project files, see `CLAUDE_HANDOFF.md` §7):
+**Added to the repo on 2026-12-11** (were delivered earlier as fix-3 and fix-4 zips). Live check 2026-12-11: **not yet run** on live Supabase:
 
 | File | Purpose | Status |
 |---|---|---|
-| `19_pay_first.sql` | Payment before service: new orders forced to `payment_plan='upfront'` (unless imported); trigger `orders_zzzz_pay_first` blocks start/complete while unpaid; booster policy hides unpaid open jobs (`order_visible_to_booster_v2`); one-time switch of old unpaid not-started "after" orders (`pay_first_switch_old_orders()`) | Not in repo; live NEEDS VERIFICATION |
-| `20_closeout.sql` | Admin-only completion: tables `order_closeout`, `order_proofs`; **private** bucket `order-proofs`; RPCs `submit_job_proof`, `review_order_proof`, `send_back_proof`, `record_payout`, `order_closeout_get`, `closeout_states`; trigger `orders_zzzzz_finish_guard`; `complete_job` now only says "use Send proof"; `orders_keep_proof` blocks deleting orders with proofs | Not in repo; live NEEDS VERIFICATION |
+| `19_pay_first.sql` | Payment before service: new orders forced to `payment_plan='upfront'` (unless imported); trigger `orders_zzzz_pay_first` blocks start/complete while unpaid; booster policy hides unpaid open jobs (`order_visible_to_booster_v2`); one-time switch of old unpaid not-started "after" orders (`pay_first_switch_old_orders()`) | In repo; owner to run in SQL Editor |
+| `20_closeout.sql` | Admin-only completion: tables `order_closeout`, `order_proofs`; **private** bucket `order-proofs`; RPCs `submit_job_proof`, `review_order_proof`, `send_back_proof`, `record_payout`, `order_closeout_get`, `closeout_states`; trigger `orders_zzzzz_finish_guard`; `complete_job` now only says "use Send proof"; `orders_keep_proof` blocks deleting orders with proofs | In repo; owner to run in SQL Editor |
 
 On 2026-12-11, 01–18 + 19 + 20 were loaded together on a throwaway database and **all 11 SQL test files passed**
 (`test_closeout.sql` and `test_pay_first.sql` included). So 19 and 20 apply cleanly on top of the current repo.
@@ -137,7 +137,7 @@ orders_zz_perm_guard, orders_zzz_lockdown` (order matters: Postgres fires them a
 | Bucket | Public | Policies | Use |
 |---|---|---|---|
 | `site` | yes | insert/update/delete: team admin of the first folder (`01_schema.sql:380-382`) or `catalog`/`content`/`teams` perm (`10_roles.sql:245-248`) | Site images, game art, booster pictures |
-| `order-proofs` | **no** (private) | Only in `20_closeout.sql` (not in repo) | Proof and payout screenshots |
+| `order-proofs` | **no** (private) | `20_closeout.sql` (signed-URL reads; live after 20 runs) | Proof and payout screenshots |
 
 ## 4. Realtime
 
@@ -173,14 +173,13 @@ Names were read from `env.*` uses in each `core.js` on 2026-12-11. Values are ne
 | D-9 | `payment_events` has no unique event id constraint | MEDIUM |
 | D-10 | Coupon `uses` incremented at order creation, not payment | MEDIUM |
 | D-11 | Team delete cascades to items, runs, discount codes, payout batches, boosters of that team | LOW |
-| D-12 | No private bucket in the repo for documents/evidence (fix-4 adds one) | HIGH |
+| D-12 | Private bucket exists only for order proofs (20); none for booster documents or dispute evidence | MEDIUM |
 
 ## 7. Recommended safe migrations (in order)
 
 All additive and re-runnable. Never drop, rename or delete data without written approval.
 
-1. **Merge 19 and 20 into the repo** (they already exist and pass tests) after confirming with the owner whether they were run
-   live (T-00, T-01).
+1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner still has to run them live.
 2. `21_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
    (dropping a *policy* still needs the owner's OK: D5).
 3. `22_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the

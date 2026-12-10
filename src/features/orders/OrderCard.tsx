@@ -67,7 +67,9 @@ export function OrderCard({
           </ol>
           <p className="status-text">
             {o.status === "pending"
-              ? "We received your order. A booster will pick it up soon."
+              ? o.payment_plan === "upfront" && o.payment_status !== "paid"
+                ? "We received your order. Please pay to get it started: a booster picks it up as soon as the payment is confirmed."
+                : "We received your order. A booster will pick it up soon."
               : o.status === "in_progress"
                 ? `${o.assigned_name ? o.assigned_name + " is" : "We are"} working on your order.`
                 : (o.client_confirmed_at
@@ -114,7 +116,7 @@ export function OrderCard({
         </span>
         <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status]}</span>
         <span className="muted">
-          {o.payment_plan === "upfront" ? "Pays before the work starts" : "Pays after the work is done"}
+          {o.payment_plan === "upfront" ? "Payment before the work starts" : "Pays after the work is done (older order)"}
         </span>
       </div>
       <p className="muted small">

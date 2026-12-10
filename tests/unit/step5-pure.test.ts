@@ -25,7 +25,7 @@ describe("order text", () => {
     expect(t).toContain("New Game order GH-1");
     expect(t).toContain("- Raid (Mode: Piloted) x2: $50");
     expect(t).toContain("Team: no preference (the owner picks)");
-    expect(t).toContain("Payment: I will pay before you start");
+    expect(t).toContain("Payment: I will pay before the work starts");
     expect(t).toMatch(/Track: https:\/\/x\.test.*\/track\/\?code=GH-1$/);
     expect(t).not.toMatch(/\n\n\n/);
   });

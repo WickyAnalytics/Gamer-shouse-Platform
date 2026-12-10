@@ -8,8 +8,8 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 | ID | Severity | Issue | Evidence | Fix (task) |
 |---|---|---|---|---|
 | SEC-1 | CRITICAL | Team owners/admins can **hard-delete orders**; cascades delete payments, payment events, order events, disputes. Financial history can be erased. | Policy "orders admin delete" = `is_team_admin(team_id)`; `on delete cascade` in `17_payments.sql`, `01_schema.sql` | T-03 |
-| SEC-2 | CRITICAL | **Boosters complete orders themselves** in the repo version. Owner decided only the admin completes, after checking a proof screenshot. | `18_lockdown.sql` `complete_job` sets `completed`; fix in `20_closeout.sql` (not in repo) | T-01 |
-| SEC-3 | CRITICAL | **Work can start before payment** (`payment_plan = 'after'` allowed). Owner decided payment before service. | `orders.payment_plan` check allows `after`; fix in `19_pay_first.sql` (not in repo) | T-01 |
+| SEC-2 | CRITICAL → fixed in repo | Boosters completed orders themselves. Now only the admin completes after checking a proof screenshot and recording the payout. | `20_closeout.sql`, `Closeout.tsx` (in repo 2026-12-11) | Live once the owner runs 20 |
+| SEC-3 | CRITICAL → fixed in repo | Work could start before payment. Now every new order is pay-first and unpaid orders can't start. | `19_pay_first.sql` (in repo 2026-12-11) | Live once the owner runs 19 |
 | SEC-4 | CRITICAL | **Price control outside the platform**: team owners/admins can insert/update catalog `items` of their team, manage `discount_codes`, and set `runs` prices via `save_run`. Breaks the managed-marketplace rule. | Policies "items admin insert/update/delete", "discount admin all"; `13_runs_checkout.sql` `save_run` | T-04 (needs decision D1) |
 | SEC-5 | HIGH | Boosters see customer name, email and Discord on **open, unassigned** jobs of their team. | "orders booster scope" policy in `18_lockdown.sql` (documented as still open) | T-05 |
 | SEC-6 | HIGH | Team leaders (team admins) can still set `payment_status = 'paid'` manually. | "orders staff update" policy + `orders_zzz_lockdown` only restricts plain boosters | T-04 / T-01 (19 limits starts while unpaid) |
@@ -27,7 +27,7 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 |---|---|---|---|
 | BUG-0 | FIXED 2026-12-11 | Staff screens failed WCAG contrast: gold primary buttons showed light text `#edebf7` on gold (1.22:1). Cause: the `Button` base style had `text-text` and the primary style `text-ink`; both classes were on the element and `.text-text` comes later in the CSS, so it won. Fix: `text-text` moved from the base style to the `ghost` and `plain` styles. | `src/components/ui/Button.tsx`; `tests/a11y/staff.spec.ts` passes |
 | BUG-1 | HIGH | Services with a text price ("from $X") create orders with a `null` line price, so the total can be 0. With pay-first this becomes an order that can't be paid. | Pricing parser returns `null` for text prices; `create_order` keeps it |
-| BUG-2 | MEDIUM | Repo and live DB may be out of sync: 19 and 20 exist only as zips; it is unknown whether 18, 19, 20 ran live. | `git log`, project files |
+| BUG-2 | MEDIUM | Repo (01–20) is ahead of live Supabase (01–18, checked 2026-12-11) until the owner runs 19 and 20. | owner query 2026-12-11 |
 | BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
 | BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. Owner says the result is "50% happy". | git history |
 

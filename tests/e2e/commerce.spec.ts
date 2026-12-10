@@ -62,7 +62,9 @@ test("checkout: step 1 needs details, discount applies, the database prices the 
   await expect(form.locator('[data-panel="2"]')).toBeVisible();
   await page.waitForTimeout(500);
   expect(await psql("select count(*) from orders")).toBe(before); // "Continue" must not send the order
-  await expect(form.locator("[name=plan]:checked")).toBeFocused();
+  await expect(form.locator("[data-pay-first]")).toBeFocused();
+  await expect(form.locator("[data-pay-first]")).toContainText("Payment comes first");
+  await expect(form.locator("[name=plan][type=radio]")).toHaveCount(0); // no "pay after" choice any more
   await form.locator("[name=discount]").fill("nope");
   await form.locator("[data-act=apply-discount]").click();
   await expect(form.locator("#disc-msg")).not.toBeEmpty();
@@ -70,14 +72,13 @@ test("checkout: step 1 needs details, discount applies, the database prices the 
   await form.locator("[data-act=apply-discount]").click();
   await expect(form).toContainText("Code SAVE10 applied: 10% off");
   await expect(form.locator('[data-panel="2"] .o-total')).toContainText("$45");
-  await form.locator("[name=plan][value=upfront]").check();
   await form.locator("[type=submit]").click();
   const code = (await page.locator(".big-code").textContent())!.trim();
   expect(code).toMatch(/^GH-[0-9A-F]{8}$/);
   await expect(page.locator(".big-code")).toBeFocused();
   await expect(page.locator("#order-text")).toHaveValue(
     new RegExp(
-      `New AION 2 order ${code}[\\s\\S]*E2E Raid Carry \\(Mode: Selfplay\\) x1: \\$50[\\s\\S]*Discount code: save10[\\s\\S]*Payment: I will pay before you start[\\s\\S]*Track: http.*/track/\\?code=${code}`,
+      `New AION 2 order ${code}[\\s\\S]*E2E Raid Carry \\(Mode: Selfplay\\) x1: \\$50[\\s\\S]*Discount code: save10[\\s\\S]*Payment: I will pay before the work starts[\\s\\S]*Track: http.*/track/\\?code=${code}`,
     ),
   );
   const o = await orderRow(code);

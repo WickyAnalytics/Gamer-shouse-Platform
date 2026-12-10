@@ -184,3 +184,10 @@ label small{color:var(--mute);font-size:13px}}
 .msg.them{justify-self:start}
 .chat-form{display:flex;gap:8px;margin-top:10px}
 .chat-form input{flex:1}
+
+/* proof and payment screenshots (20_closeout.sql); plain on purpose, the redesign restyles it */
+.proof-grid{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.proof-grid figure{margin:0;max-width:160px}
+.proof-grid img{display:block;width:160px;height:110px;object-fit:cover;border:1px solid var(--line,#444);border-radius:6px}
+.proof-grid figcaption{font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+[data-closeout] h4{margin:14px 0 4px}

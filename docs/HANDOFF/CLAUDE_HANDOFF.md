@@ -22,12 +22,12 @@
 | Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Managed-marketplace hardening is half done: booster lockdown (18) is in the repo; pay-first (19) and admin-only closeout (20) are built and tested but **not in the repo** |
 | Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
 | Latest change | 2026-12-11: BUG-0 fixed in `src/components/ui/Button.tsx` (gold buttons now have dark text); staff accessibility test passes |
-| Highest-priority blocker | Repo and live database are not known to be in sync. Confirm what ran live (T-00), then merge 19 + 20 (T-01) |
+| Highest-priority blocker | Owner must run `19_pay_first.sql` then `20_closeout.sql` on live Supabase (repo has them since 2026-12-11; live had only 01–18). Next code task: T-02 |
 
-**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 90 · PARTIALLY IMPLEMENTED 49 ·
-NOT IMPLEMENTED 18 · BROKEN 2 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
-Approximate engineering estimate of MVP completion: **about 65%** (storefront and operations largely built; money ledger,
-refunds, payouts, assignment rules and pay-first/closeout deployment remain).
+**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 95 · PARTIALLY IMPLEMENTED 46 ·
+NOT IMPLEMENTED 16 · BROKEN 2 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
+Approximate engineering estimate of MVP completion: **about 68%** (pay-first and admin closeout in the repo since 2026-12-11; money ledger,
+refunds, payouts and assignment rules remain; 19/20 still need to be run live).
 
 ## 2. Product
 
@@ -111,9 +111,9 @@ scripts/           check-build.mjs
 docs/              SETUP.md, MIGRATION_NOTES.md, MIGRATION_INVENTORY.md, PROJECT_AUDIT.md (+ this HANDOFF folder)
 ```
 
-## 7. Work that exists outside the repo
+## 7. Work that was outside the repo
 
-These were delivered to the owner as zips and are **not** in `main` at `d2f9d51`. Ask the owner for them, or rebuild them
+Update 2026-12-11: fix-3 and fix-4 are now in the repo (pull request "Pay first and admin-only closeout"). They were delivered to the owner as zips and were **not** in `main` at `d2f9d51`. Ask the owner for them, or rebuild them
 from the descriptions in `DATABASE_STATUS.md` §1, if they are not available to you.
 
 | Package | Contents | Status |
@@ -185,7 +185,7 @@ invoices, IPN) · Cloudflare Turnstile · Discord (bot + webhooks) · Anthropic 
 ## 11. Known issues and security risks (top)
 
 1. SEC-1 Team admins can hard-delete orders and cascade-delete payment history.
-2. SEC-2/SEC-3 Boosters complete orders and work can start unpaid (fixes 19/20 not in repo).
+2. SEC-2/SEC-3 Boosters complete orders and work can start unpaid: fixed in repo (19/20), live once the owner runs them.
 3. SEC-4 Team leaders control catalog prices, coupons and run prices.
 4. SEC-5 Boosters see customer contacts on open jobs.
 5. (Fixed 2026-12-11) BUG-0 staff screens contrast.
@@ -205,7 +205,7 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 
 ## 13. Next recommended tasks
 
-T-00 confirm live state → T-01 merge 19+20 → T-02 text-price orders → T-03 archive only → T-04 platform-owned pricing →
+(T-00, T-01 done) → T-02 text-price orders → T-03 archive only → T-04 platform-owned pricing →
 T-05 job board without contacts → T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage →
 T-10 assignment → T-11 ledger. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 
