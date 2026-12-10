@@ -20,11 +20,12 @@
 | Realtime | Supabase Realtime on `chat_threads`, `chat_messages`, `runs` |
 | Payments | PayPal Orders v2 + NOWPayments (crypto) through the `payments` Edge Function; sandbox/live switch in admin. **Not production-verified** |
 | Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Managed-marketplace hardening is half done: booster lockdown (18) is in the repo; pay-first (19) and admin-only closeout (20) are built and tested but **not in the repo** |
-| Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens) |
+| Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
+| Latest change | 2026-12-11: BUG-0 fixed in `src/components/ui/Button.tsx` (gold buttons now have dark text); staff accessibility test passes |
 | Highest-priority blocker | Repo and live database are not known to be in sync. Confirm what ran live (T-00), then merge 19 + 20 (T-01) |
 
-**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 89 · PARTIALLY IMPLEMENTED 49 ·
-NOT IMPLEMENTED 18 · BROKEN 3 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
+**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 90 · PARTIALLY IMPLEMENTED 49 ·
+NOT IMPLEMENTED 18 · BROKEN 2 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
 Approximate engineering estimate of MVP completion: **about 65%** (storefront and operations largely built; money ledger,
 refunds, payouts, assignment rules and pay-first/closeout deployment remain).
 
@@ -89,7 +90,7 @@ Ran in a sandbox on a copy of commit `d2f9d51` (no access to live Supabase; netw
 | 01–20 (repo + fix-3 + fix-4 SQL) | 11/11 test files pass |
 | `npm run build` | pass; `check-build`: no secrets, env allow-list respected; Supabase unreachable so seed data was pre-rendered |
 | Public first-load JS | 366.1 KB gzip (budget about 363 KB) |
-| Playwright e2e + axe (desktop + mobile, 184 tests, mock Supabase on local Postgres) | **177 passed, 4 failed, 3 skipped** (10.4 min, 2 workers). `editors.spec.ts:74` (new run price) failed on both projects with 2 workers and **passed 2/2 when re-run alone**: a parallel-run timing flake. `tests/a11y/staff.spec.ts` failed on both projects: **real regression**, 88 axe `color-contrast` violations per project, all the gold primary button in the staff bottom bar (`#admin-bar`) and staff pages showing light text `#edebf7` on gold (contrast 1.22). Introduced by the redesign Stage 1 `Button` change (`src/components/ui/Button.tsx`); see BUG-0 |
+| Playwright e2e + axe (desktop + mobile, 184 tests, mock Supabase on local Postgres) | **177 passed, 4 failed, 3 skipped** (10.4 min, 2 workers). `editors.spec.ts:74` (new run price) failed on both projects with 2 workers and **passed 2/2 when re-run alone**: a parallel-run timing flake. `tests/a11y/staff.spec.ts` failed on both projects: **real regression**, 88 axe `color-contrast` violations per project, all the gold primary button in the staff bottom bar (`#admin-bar`) and staff pages showing light text `#edebf7` on gold (contrast 1.22). Introduced by the redesign Stage 1 `Button` change (`src/components/ui/Button.tsx`); see BUG-0. **Fixed 2026-12-11**: re-run of a11y + shell + pages + commerce + dashboard = 137 passed, 0 failed |
 
 ## 6. Project structure
 
@@ -187,7 +188,7 @@ invoices, IPN) · Cloudflare Turnstile · Discord (bot + webhooks) · Anthropic 
 2. SEC-2/SEC-3 Boosters complete orders and work can start unpaid (fixes 19/20 not in repo).
 3. SEC-4 Team leaders control catalog prices, coupons and run prices.
 4. SEC-5 Boosters see customer contacts on open jobs.
-5. BUG-0 Staff screens fail contrast (gold buttons with light text) since redesign Stage 1.
+5. (Fixed 2026-12-11) BUG-0 staff screens contrast.
 6. Payments not verified end to end; repo vs live DB drift; Turnstile secret rotation pending.
 
 Full list: `KNOWN_ISSUES.md`.
@@ -204,7 +205,7 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 
 ## 13. Next recommended tasks
 
-T-00a staff button contrast (one CSS fix) → T-00 confirm live state → T-01 merge 19+20 → T-02 text-price orders → T-03 archive only → T-04 platform-owned pricing →
+T-00 confirm live state → T-01 merge 19+20 → T-02 text-price orders → T-03 archive only → T-04 platform-owned pricing →
 T-05 job board without contacts → T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage →
 T-10 assignment → T-11 ledger. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 

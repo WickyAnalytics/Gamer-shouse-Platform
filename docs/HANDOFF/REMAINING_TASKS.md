@@ -16,7 +16,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 
 ## P0: Critical (safe operation)
 
-### T-00a Fix staff button contrast (quick win)
+### T-00a Fix staff button contrast (quick win): DONE 2026-12-11
 - **Priority:** P1, but do it first: it is one CSS fix · **Dependencies:** none
 - **Description:** Gold primary buttons on staff screens show light text (1.22:1). Make `.primary` text `var(--ink)` inside `#admin-bar` and staff pages (find the rule that overrides `text-ink`).
 - **Location:** `src/styles/brand.css`, `src/components/ui/Button.tsx`, `src/components/layout/AdminBottomBar.tsx`

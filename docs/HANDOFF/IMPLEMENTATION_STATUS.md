@@ -210,7 +210,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Disputes | IMPLEMENTED | `/trust/disputes` | – | – |
 | Reports | PARTIALLY IMPLEMENTED | `team_ledger`, `chat_usage_report`, `chat_export` | Sales/finance reports | P3 |
 | Settings | IMPLEMENTED | Site item editor, `trust_settings_save`, `payment_settings_save`, `chat_settings_save`, Turnstile, Discord | – | – |
-| Staff UI accessibility | BROKEN | `tests/a11y/staff.spec.ts` fails: gold primary buttons with light text (contrast 1.22) on all staff screens, from redesign Stage 1 `Button.tsx` | Fix button text colour on staff screens (KNOWN_ISSUES BUG-0) | P1 |
+| Staff UI accessibility | IMPLEMENTED | `tests/a11y/staff.spec.ts` passes (fixed 2026-12-11 in `src/components/ui/Button.tsx`, BUG-0) | – | – |
 | Audit logs | IMPLEMENTED | `audit_log` (owner read), shown in `RolesPage.tsx` | – | – |
 
 ## M. Security
@@ -241,7 +241,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Order workflow tests | PARTIALLY IMPLEMENTED | `tests/e2e/commerce.spec.ts`, `dashboard.spec.ts`, `test_runs.sql` | Pay-first / closeout tests exist only in fix-3/fix-4 | P1 |
 | Payment tests | PARTIALLY IMPLEMENTED | `test_payments.sql`, unit tests of `payments/core.js` | No sandbox end-to-end run | P1 |
 | Assignment concurrency tests | NOT IMPLEMENTED | Lock exists, no parallel test | – | P2 |
-| End-to-end tests | IMPLEMENTED | Playwright `tests/e2e/*.spec.ts` + axe `tests/a11y`, desktop + mobile: 2026-12-11 run 177 passed, 4 failed (editors run-price flake with 2 workers, passes alone; a11y staff contrast regression), 3 skipped | – | – |
+| End-to-end tests | IMPLEMENTED | Playwright `tests/e2e/*.spec.ts` + axe `tests/a11y`, desktop + mobile: 2026-12-11: full run 177 passed / 4 failed; after the BUG-0 fix, a11y + shell + pages + commerce + dashboard 137/137 passed (3 skipped); `editors.spec.ts:74` is flaky with 2 workers and passes alone | – | – |
 
 ## Counts (rows above)
 
