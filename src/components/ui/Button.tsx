@@ -7,14 +7,14 @@ import { cn } from "@/lib/cn";
 // "btn" + the variant name stay on the element as plain hook classes, so context rules in the carried-over
 // feature CSS (e.g. ".hero-pick .btn") still apply.
 export const buttonVariants = cva(
-  "btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill border-2 border-transparent font-display font-semibold text-text no-underline transition-[background,border-color,color,filter,transform] duration-150 disabled:cursor-default disabled:opacity-50",
+  "btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill border-2 border-transparent font-display font-semibold no-underline transition-[background,border-color,color,filter,transform] duration-150 disabled:cursor-default disabled:opacity-50",
   {
     variants: {
       variant: {
         primary:
           "primary border-ink bg-gold text-ink shadow-[0_4px_0_var(--ink)] hover:brightness-105 disabled:hover:brightness-100 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0.5 active:shadow-[0_2px_0_var(--ink)]",
-        ghost: "ghost border-line bg-slate hover:border-accent hover:text-text",
-        plain: "bg-transparent",
+        ghost: "ghost border-line bg-slate text-text hover:border-accent hover:text-text",
+        plain: "bg-transparent text-text",
         danger: "danger border-danger bg-transparent text-[#ffb3b3]",
         warn: "warn-b border-gold bg-transparent text-gold",
         link: "link-btn !rounded-none !border-0 bg-transparent !p-0 font-semibold text-accent underline underline-offset-3",

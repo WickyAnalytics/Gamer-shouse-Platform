@@ -25,7 +25,7 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 
 | ID | Severity | Issue | Evidence |
 |---|---|---|---|
-| BUG-0 | HIGH | Staff screens fail WCAG contrast: gold primary buttons (`variant="primary"`) inside the staff bottom bar `#admin-bar` and on staff pages render light text `#edebf7` on gold `#ffd23f` (1.22:1). 88 axe violations per viewport set. Introduced by redesign Stage 1 (`Button.tsx` primary = gold). Fix in CSS: force `color: var(--ink)` for `.primary` there. | `tests/a11y/staff.spec.ts` run 2026-12-11; `src/components/layout/AdminBottomBar.tsx:46,85` |
+| BUG-0 | FIXED 2026-12-11 | Staff screens failed WCAG contrast: gold primary buttons showed light text `#edebf7` on gold (1.22:1). Cause: the `Button` base style had `text-text` and the primary style `text-ink`; both classes were on the element and `.text-text` comes later in the CSS, so it won. Fix: `text-text` moved from the base style to the `ghost` and `plain` styles. | `src/components/ui/Button.tsx`; `tests/a11y/staff.spec.ts` passes |
 | BUG-1 | HIGH | Services with a text price ("from $X") create orders with a `null` line price, so the total can be 0. With pay-first this becomes an order that can't be paid. | Pricing parser returns `null` for text prices; `create_order` keeps it |
 | BUG-2 | MEDIUM | Repo and live DB may be out of sync: 19 and 20 exist only as zips; it is unknown whether 18, 19, 20 ran live. | `git log`, project files |
 | BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
