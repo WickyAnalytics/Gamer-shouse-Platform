@@ -1,5 +1,6 @@
 "use client";
 import { btn } from "@/components/ui/Button";
+import type { CloseoutState } from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
 import { ago, fmt, PAY, STATUS } from "../types";
 import { itemsOf, type Order } from "./lib";
@@ -8,7 +9,18 @@ import { itemsOf, type Order } from "./lib";
 // the database (row rules, route_order) decides again on every action.
 // lead = teams where I'm owner/admin; boss = platform admin or Orders/Payments permission. Everyone else on a team is a
 // plain booster: they only get the job buttons (18_lockdown.sql enforces the same in the database).
-export type Ctx = { admin: boolean; myTeams: string[]; host: string | null; lead?: string[]; boss?: boolean };
+// closer = may tick "Checked" (completes orders), payer = may tick "Payment sent", proof = closeout state per order id
+// (20_closeout.sql: only an admin completes an order, after checking the booster's proof screenshots).
+export type Ctx = {
+  admin: boolean;
+  myTeams: string[];
+  host: string | null;
+  lead?: string[];
+  boss?: boolean;
+  closer?: boolean;
+  payer?: boolean;
+  proof?: Record<string, CloseoutState>;
+};
 /** Team leader (or admin) for this order? Plain boosters get the job buttons only. */
 export const isLead = (ctx: Ctx, o: Pick<Order, "team_id" | "fulfil_team">) =>
   !!(ctx.boss || ctx.lead === undefined || [o.team_id, o.fulfil_team].some((t) => !!t && ctx.lead!.includes(t)));
@@ -19,6 +31,7 @@ export type OrderAct =
   | "decline"
   | "start"
   | "complete"
+  | "closeout"
   | "release"
   | "reopen"
   | "paid"
@@ -51,8 +64,14 @@ function Acts({
     canDecline = !ctx.admin && (waiting || (mineT(o.fulfil_team) && o.status === "pending"));
   const lead = isLead(ctx, o),
     mineJob = o.assigned_to === me,
-    canStart = canWork && o.status === "pending" && (lead || !o.assigned_to || mineJob),
+    // pay-first: nobody can start an unpaid pay-first order (the database refuses it too)
+    awaitsPay = o.payment_plan === "upfront" && o.payment_status !== "paid",
+    canStart = canWork && o.status === "pending" && !awaitsPay && (lead || !o.assigned_to || mineJob),
     canFinish = canWork && o.status === "in_progress" && (lead || mineJob);
+  const pr = ctx.proof?.[o.id],
+    st = pr?.work_state ?? "none",
+    needsCheck = !!ctx.closer && st === "submitted" && o.status === "in_progress",
+    needsPay = !!ctx.payer && !!pr?.checked && !pr.payout_sent;
   const b = (act: OrderAct, label: string, cls = "") => (
     <button key={act} className={btn("sm " + cls)} data-oact={act} onClick={() => onAct(act, o)}>
       {label}
@@ -62,9 +81,15 @@ function Acts({
     <div className="ord-acts">
       {canAccept ? b("accept", "Accept order", "primary") : null}
       {canStart ? b("start", "Start work", "primary") : null}
-      {canFinish ? b("complete", "Mark completed", "primary") : null}
+      {canFinish && st !== "submitted" && st !== "checked" ? b("complete", "Send proof", "primary") : null}
+      {canFinish && st === "submitted" && !needsCheck ? b("complete", "Add more proof", "ghost") : null}
+      {needsCheck ? b("closeout", "Check proof", "primary") : null}
+      {needsPay ? b("closeout", "Pay booster", "primary") : null}
+      {!needsCheck && !needsPay && pr && (ctx.closer || ctx.payer || lead || mineJob)
+        ? b("closeout", "Proof & payment", "ghost")
+        : null}
       {!lead && mineJob && live ? b("release", "Release job", "ghost") : null}
-      {canWork && lead && (o.status === "completed" || o.status === "cancelled")
+      {canWork && lead && (o.status === "completed" || o.status === "cancelled") && !(pr?.checked && !ctx.closer)
         ? b("reopen", "Reopen", "ghost")
         : null}
       {ctx.admin && live && o.fulfil_team !== ctx.host ? b("take", "Take it", "ghost") : null}
@@ -100,6 +125,15 @@ function Acts({
       {b("details", "Details", "ghost")}
     </div>
   );
+}
+
+/** Where the admin check and the booster payout stand (20_closeout.sql). */
+export function ProofBadge({ s }: { s?: CloseoutState }) {
+  if (!s || s.work_state === "none") return null;
+  if (s.payout_sent) return <span className="badge p-paid">Booster paid</span>;
+  if (s.checked) return <span className="badge plan">Checked · booster payout due</span>;
+  if (s.work_state === "sent_back") return <span className="badge plan">Proof sent back</span>;
+  return <span className="badge plan">Proof sent · needs admin check</span>;
 }
 
 const Item = ({ i }: { i: { title: string; qty: number; price?: number | null } }) => (
@@ -173,7 +207,11 @@ export function OrderList({
               ) : null}
               <p className="kfoot">
                 <b>{items.length ? totalOf(o) : "Quote"}</b>
+                <ProofBadge s={ctx.proof?.[o.id]} />
                 <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
+                {o.status === "pending" && o.payment_plan === "upfront" && o.payment_status !== "paid" ? (
+                  <span className="badge plan">Waiting for payment</span>
+                ) : null}
                 {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
                 {o.assigned_name ? <span className="badge team">{o.assigned_name}</span> : null}
               </p>
@@ -193,14 +231,15 @@ export function OrderList({
               ) : (
                 <span className="badge plan">No team chosen</span>
               )}
-              {o.payment_plan === "upfront" && o.payment_status === "unpaid" ? (
-                <span className="badge plan">Wants to pay first</span>
+              {o.status === "pending" && o.payment_plan === "upfront" && o.payment_status !== "paid" ? (
+                <span className="badge plan">Waiting for payment</span>
               ) : null}
               {o.client_confirmed_at ? (
                 <span className="badge p-paid">Client confirmed</span>
               ) : o.status === "completed" ? (
                 <span className="badge plan">Waiting for client</span>
               ) : null}
+              <ProofBadge s={ctx.proof?.[o.id]} />
               {o.archived ? <span className="badge">Archived</span> : null}
               <span className="muted when" title={fmt(o.created_at)}>
                 {ago(o.created_at)}

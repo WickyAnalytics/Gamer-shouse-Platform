@@ -21,13 +21,13 @@ at commit `d2f9d51`.
 1. **Inspect the actual repository before changing anything.** Open the files you will touch. Do not trust this handoff
    over the code: if they disagree, the code wins, and you fix the handoff.
 2. **Continue with the highest-priority unfinished task** in `REMAINING_TASKS.md` (lowest ID whose dependencies are done).
-   Start with `T-00` (confirm what is live), because two built fixes (migrations 19 and 20) are not in the repo yet.
+   T-00 and T-01 are done (migrations 19 and 20 are in the repo). Check that the owner has run them live before relying on them.
 3. **Preserve all existing functionality.** Do not recreate features that already exist. Reuse the existing components,
    RPC wrappers (`src/lib/supabase/rpc/*`) and SQL functions.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (`21_` if 19 and 20 are merged, see T-00). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (`21_` is next). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

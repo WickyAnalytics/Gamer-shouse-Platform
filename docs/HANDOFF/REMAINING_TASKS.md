@@ -22,7 +22,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Location:** `src/styles/brand.css`, `src/components/ui/Button.tsx`, `src/components/layout/AdminBottomBar.tsx`
 - **Acceptance:** `npx playwright test tests/a11y/staff.spec.ts` passes on desktop and mobile.
 
-### T-00 Confirm what is live
+### T-00 Confirm what is live: DONE 2026-12-11 (live has 18; not 19 or 20)
 - **Priority:** P0 · **Dependencies:** none
 - **Description:** Find out which migrations ran on live Supabase and whether the latest deploy is green.
 - **Why:** The repo has 01–18; 19 and 20 were built and delivered as zips but are not in the repo. Building on the wrong base
@@ -32,7 +32,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Acceptance:** It is written down whether 18, 19, 20 exist live (functions `start_job`, `order_awaits_payment`,
   `submit_job_proof`), and whether the last GitHub Actions deploy passed.
 
-### T-01 Merge pay-first (19) and admin closeout (20) into the repo
+### T-01 Merge pay-first (19) and admin closeout (20) into the repo: DONE in repo 2026-12-11; owner runs 19 then 20 in the SQL Editor
 - **Priority:** P0 · **Dependencies:** T-00
 - **Description:** Add `supabase/19_pay_first.sql`, `supabase/20_closeout.sql`, their tests, and the frontend files from
   fix-3 and fix-4 (Closeout dialogs, "Send proof", "Check proof", "Pay booster", `ProofBadge`). Upload order: fix-3, then

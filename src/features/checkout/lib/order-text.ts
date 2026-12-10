@@ -24,7 +24,7 @@ export function orderText(g: Pick<GameRow, "data">, lines: CartLine[], f: OrderF
     `Discord: ${f.discord}`,
     f.character ? `Server / character: ${f.character}` : "",
     `Team: ${teamName || "no preference (the owner picks)"}`,
-    `Payment: ${f.plan === "upfront" ? "I will pay before you start" : "I will pay when the work is done"}`,
+    "Payment: I will pay before the work starts",
     f.message ? `Notes: ${f.message}` : "",
     `Track: ${trackLink(code, origin)}`,
   ]

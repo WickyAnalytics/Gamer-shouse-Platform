@@ -30,12 +30,15 @@ insert into public.platform_roles(user_id, role, perms) values (tt.u('dc'), 'adm
 insert into public.teams(id, slug, name, code_prefix, listed, type) values (tt.u('a7'), 'raiders', 'Raiders', 'RD', true, 'team');
 insert into public.team_members(team_id, user_id, role, display_name) values (tt.u('a7'), tt.u('d1e'), 'owner', 'Lead'), (tt.u('a7'), tt.u('db'), 'booster', 'Boo'),
   ((select id from public.teams where is_host limit 1), tt.u('d3'), 'booster', 'Hosty');
-insert into public.orders(id, code, team_id, fulfil_team, customer_name, email, client_id, items, total, status, payment_status, assigned_to, assigned_name, game_name) values
-  (tt.u('f1'), 'RD-DONE0001', tt.u('a7'), tt.u('a7'), 'Clara Client', 'tc1@x.test', tt.u('d1'), '[{"title":"Raid Clear","qty":1,"price":40}]', 40, 'pending', 'paid', tt.u('db'), 'Boo', 'WoW'),
-  (tt.u('f2'), 'RD-GUEST001', tt.u('a7'), tt.u('a7'), 'Gus Guest', 'gus@x.test', null, '[{"title":"Raid Clear","qty":1,"price":40}]', 40, 'pending', 'unpaid', tt.u('db'), 'Boo', 'WoW'),
-  (tt.u('f3'), 'RD-OPEN0001', tt.u('a7'), tt.u('a7'), 'Clara Client', 'tc1@x.test', tt.u('d1'), '[]', 25, 'in_progress', 'paid', tt.u('db'), 'Boo', 'WoW'),
-  (tt.u('f4'), 'GH-CANCEL01', (select id from public.teams where is_host limit 1), null, 'Clara', 'tc1@x.test', tt.u('d1'), '[]', 10, 'cancelled', 'unpaid', null, null, 'WoW');
+-- older "pay after" orders (pay-first is tested in test_pay_first.sql)
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders disable trigger orders_pay_first_new; end if; end $$;
+insert into public.orders(id, code, team_id, fulfil_team, customer_name, email, client_id, items, total, status, payment_status, assigned_to, assigned_name, game_name, payment_plan) values
+  (tt.u('f1'), 'RD-DONE0001', tt.u('a7'), tt.u('a7'), 'Clara Client', 'tc1@x.test', tt.u('d1'), '[{"title":"Raid Clear","qty":1,"price":40}]', 40, 'pending', 'paid', tt.u('db'), 'Boo', 'WoW', 'after'),
+  (tt.u('f2'), 'RD-GUEST001', tt.u('a7'), tt.u('a7'), 'Gus Guest', 'gus@x.test', null, '[{"title":"Raid Clear","qty":1,"price":40}]', 40, 'pending', 'unpaid', tt.u('db'), 'Boo', 'WoW', 'after'),
+  (tt.u('f3'), 'RD-OPEN0001', tt.u('a7'), tt.u('a7'), 'Clara Client', 'tc1@x.test', tt.u('d1'), '[]', 25, 'in_progress', 'paid', tt.u('db'), 'Boo', 'WoW', 'after'),
+  (tt.u('f4'), 'GH-CANCEL01', (select id from public.teams where is_host limit 1), null, 'Clara', 'tc1@x.test', tt.u('d1'), '[]', 10, 'cancelled', 'unpaid', null, null, 'WoW', 'after');
 update public.orders set status = 'completed' where id in (tt.u('f1'), tt.u('f2'));
+do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders enable trigger orders_pay_first_new; end if; end $$;
 insert into public.order_events(order_id, team_id, actor_name, kind, detail, at) values (tt.u('f1'), tt.u('a7'), 'Lead', 'assigned', 'x', now() + interval '30 minutes');
 update public.trust_settings set review_hold = false, review_days = 90, dispute_days = 14;
 delete from net.calls;

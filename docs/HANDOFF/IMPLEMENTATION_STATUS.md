@@ -7,9 +7,9 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 **Statuses:** IMPLEMENTED · PARTIALLY IMPLEMENTED · UI ONLY · BACKEND ONLY · MOCKED · BROKEN · NOT IMPLEMENTED · NEEDS VERIFICATION
 **Priority** (of the missing work): P0 critical · P1 core MVP · P2 operational · P3 later · – nothing to do.
 
-> Built but **not in the repo**: `19_pay_first.sql` (payment before service) and `20_closeout.sql` (admin-only completion
-> with proof and payout screenshots), plus their frontend files. They live as delivery zips (see `CLAUDE_HANDOFF.md` §7).
-> Rows that those fixes change say "fix-3" or "fix-4".
+> Update 2026-12-11: `19_pay_first.sql` (payment before service) and `20_closeout.sql` (admin-only completion with proof
+> and payout screenshots) and their screens are now **in the repo**. Live check on 2026-12-11: 18 is live; 19 and 20 were
+> **not yet run** on live Supabase. Rows marked "needs SQL 19/20 live" work only after the owner runs them.
 
 ## A. Project foundation
 
@@ -18,7 +18,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Application architecture | IMPLEMENTED | Next.js 16 App Router, `src/app/(store)`, `src/app/(staff)`, `next.config.ts` (`output: "export"`) | – | – |
 | Environment configuration | PARTIALLY IMPLEMENTED | `.github/workflows/deploy.yml` reads 3 Actions variables; `src/lib/env*` + `tests/unit/env.test.ts` | `.env.example` is **not in the repo** (it was in the delivery zip; GitHub web upload drops dotfiles) | P2 |
 | Supabase connection | IMPLEMENTED | `src/lib/supabase/client.ts`, `build-client.ts` (build falls back to `src/data/seed.json` when Supabase is unreachable) | Live connection NEEDS VERIFICATION by the owner | – |
-| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `18_lockdown.sql`, idempotent, tested by `supabase/tests/run.sh` | No Supabase CLI migration history; files are pasted by hand, so what ran live is unknown. 19 and 20 not in repo | P0 (verify) |
+| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `20_closeout.sql`, idempotent, tested by `supabase/tests/run.sh` (11/11) | No Supabase CLI history; files are pasted by hand. Live on 2026-12-11: 01–18 (19, 20 pending) | P0 |
 | Shared utilities | IMPLEMENTED | `src/lib/*`, `src/lib/supabase/rpc/*.ts` (typed RPC wrappers), `src/features/pricing/lib/*` | – | – |
 | Error handling | PARTIALLY IMPLEMENTED | SQL `raise exception` with plain messages, shown as toasts; `ok()` helper in `table-writes.ts` | No error boundary reporting or monitoring service | P2 |
 | Logging | PARTIALLY IMPLEMENTED | `audit_log` (triggers on money, roles, teams, catalog), `order_events`, `payment_events`, `chat_events` | No app/runtime log collection (Edge Function logs only in Supabase dashboard) | P3 |
@@ -105,11 +105,11 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Selected options | IMPLEMENTED | Picks stored per line in the snapshot | – | – |
 | Pricing snapshots | IMPLEMENTED | See D | – | – |
 | Order statuses | PARTIALLY IMPLEMENTED | `status` pending/in_progress/completed/cancelled + `payment_status` unpaid/paid/refunded | No WAITING_FOR_CUSTOMER, REFUND_PENDING, DISPUTED stage (decision D4: add `stage` column) | P1 |
-| Status transition validation | PARTIALLY IMPLEMENTED | `orders_guard`, `orders_perm_guard`, `orders_zzz_lockdown` (18) | Pay-first block (fix-3) and admin-only finish (fix-4) not in repo; no transition table | P0 |
+| Status transition validation | IMPLEMENTED | `orders_guard`, `orders_perm_guard`, `orders_zzz_lockdown` (18), `orders_zzzz_pay_first` (19), `orders_zzzzz_finish_guard` (20) | Needs SQL 19/20 live; no transition table (T-09) | P1 |
 | Order events | IMPLEMENTED | `order_events` via triggers, Discord posts | No `actor_id` (name only) | P2 |
 | Cancellation | PARTIALLY IMPLEMENTED | Staff set `cancelled`; run seats released | No customer-initiated cancel request; no automatic refund link | P2 |
-| Completion | PARTIALLY IMPLEMENTED | In repo: `complete_job` (18) lets the **assigned booster complete** the order | Owner decided only the admin completes (fix-4 `20_closeout.sql`, not in repo) | P0 |
-| Attachments | NOT IMPLEMENTED (in repo) | No private bucket; fix-4 adds bucket `order-proofs` + `order_proofs` table | Deploy fix-4 | P0 |
+| Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | Needs SQL 20 live | P0 |
+| Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing; needs SQL 20 live | P2 |
 | Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
 | Order deletion protection | BROKEN | Policy "orders admin delete" lets team admins hard-delete; cascades to payments/events/disputes (S3) | Archive-only (D5) | P0 |
 | Customer claims guest order | IMPLEMENTED | `claim_order` fixed in `18_lockdown.sql` (was broken before) | Live NEEDS VERIFICATION (18 run?) | – |
@@ -129,7 +129,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Assigned jobs | IMPLEMENTED | "orders booster scope" policy, `OrderList.tsx` | – | – |
 | Job accept / reject | PARTIALLY IMPLEMENTED | `start_job` (take open job, row lock), `release_job` | No offer → accept/decline flow | P1 |
 | Order progress | PARTIALLY IMPLEMENTED | Status + order chat + staff notes | No progress % / milestones | P3 |
-| Completion evidence | PARTIALLY IMPLEMENTED | `complete_job(note)` writes an `order_events` 'proof' line | Screenshot upload is in fix-4 (not in repo) | P0 |
+| Completion evidence | IMPLEMENTED | "Send proof" screenshot upload (`Closeout.tsx`, `submit_job_proof`) | Needs SQL 20 live | – |
 | Boosters cannot create services or set prices | PARTIALLY IMPLEMENTED | Plain boosters: no write policy on `items`, `discount_codes`, `runs` | **Team owners/admins can** insert/update `items` (`items admin insert/update` = `is_team_admin`), manage `discount_codes`, and `save_run` prices (D1) | P0 |
 
 ## H. Assignment
@@ -160,9 +160,9 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
 | Financial ledger | NOT IMPLEMENTED | No append-only ledger table | `ledger_entries` | P1 |
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
-| Payout approval | PARTIALLY IMPLEMENTED | `make_payout_batch`, `payout_batches`, `payout_lines` (team level, `06_payouts.sql`); per-order payout with screenshot in fix-4 (`record_payout`, not in repo) | Deploy fix-4; link batches to ledger | P1 |
+| Payout approval | PARTIALLY IMPLEMENTED | Per order: `record_payout` with screenshot (20, "Pay booster" dialog); team batches `make_payout_batch` (06) | Link to a ledger (T-11) | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
-| Pay before service | NOT IMPLEMENTED (in repo) | `payment_plan` `after` still allowed; fix-3 `19_pay_first.sql` blocks start while unpaid (not in repo) | Deploy fix-3 (owner decision 2026-12-10) | P0 |
+| Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | Needs SQL 19 live | P0 |
 
 ## J. Communication
 
@@ -205,7 +205,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Refunds | NOT IMPLEMENTED | – | Admin refund screen | P2 |
 | Commissions | PARTIALLY IMPLEMENTED | `set_team_house` per team | Platform default | P1 |
 | Earnings | PARTIALLY IMPLEMENTED | `team_ledger`, `team_balances` in `/hub` | – | P1 |
-| Payouts | PARTIALLY IMPLEMENTED | Payout batches in `/hub`; fix-4 "Pay booster" dialog not in repo | – | P1 |
+| Payouts | PARTIALLY IMPLEMENTED | Payout batches in `/hub`; per-order "Pay booster" with screenshot (20) | Payout requests (T-17) | P1 |
 | Coupons | IMPLEMENTED | Discount editor (per team) | Platform-wide coupons | P2 |
 | Disputes | IMPLEMENTED | `/trust/disputes` | – | – |
 | Reports | PARTIALLY IMPLEMENTED | `team_ledger`, `chat_usage_report`, `chat_export` | Sales/finance reports | P3 |
@@ -221,7 +221,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Server-side authorization | IMPLEMENTED | 218 `security definer` functions, **all** with a fixed `search_path`; checks via `has_perm`, `is_team_admin`, `is_platform_admin` | – | – |
 | Role validation | IMPLEMENTED | `test_roles.sql` | – | – |
 | Sensitive data protection | PARTIALLY IMPLEMENTED | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices | Booster sees customer email/Discord on open jobs | P0 |
-| Storage security | PARTIALLY IMPLEMENTED | Single **public** bucket `site`; writes need team admin or catalog/content/teams perm | No private bucket in repo (fix-4 adds `order-proofs`) | P0 |
+| Storage security | PARTIALLY IMPLEMENTED | Public bucket `site` (team admin or catalog/content/teams perm); private `order-proofs` (20) with signed reads | Booster docs bucket (T-19) | P2 |
 | IDOR protection | IMPLEMENTED | Orders by owner or by random code; RLS on all reads | Order code is a bearer secret (8 hex chars); acceptable for MVP | P3 |
 | Price manipulation prevention | IMPLEMENTED | Server pricing + freeze triggers | – | – |
 | Webhook security | IMPLEMENTED | Signature checks (PayPal API, HMAC-SHA512); `payment_record` is service-role only | – | – |
@@ -238,7 +238,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Authorization tests | IMPLEMENTED | `supabase/tests/test_roles.sql`, `test_lockdown.sql` | – | – |
 | RLS tests | IMPLEMENTED | `test_lockdown.sql` (booster scope), `test_chat.sql`, `test_trust.sql` | – | – |
 | Pricing tests | IMPLEMENTED | `options-parity.test.ts` (SQL vs JS), `price-import.test.ts`, `test_catalog.sql` | – | – |
-| Order workflow tests | PARTIALLY IMPLEMENTED | `tests/e2e/commerce.spec.ts`, `dashboard.spec.ts`, `test_runs.sql` | Pay-first / closeout tests exist only in fix-3/fix-4 | P1 |
+| Order workflow tests | IMPLEMENTED | `tests/e2e/commerce.spec.ts`, `dashboard.spec.ts`, `test_runs.sql`, `test_pay_first.sql`, `test_closeout.sql` | – | – |
 | Payment tests | PARTIALLY IMPLEMENTED | `test_payments.sql`, unit tests of `payments/core.js` | No sandbox end-to-end run | P1 |
 | Assignment concurrency tests | NOT IMPLEMENTED | Lock exists, no parallel test | – | P2 |
 | End-to-end tests | IMPLEMENTED | Playwright `tests/e2e/*.spec.ts` + axe `tests/a11y`, desktop + mobile: 2026-12-11: full run 177 passed / 4 failed; after the BUG-0 fix, a11y + shell + pages + commerce + dashboard 137/137 passed (3 skipped); `editors.spec.ts:74` is flaky with 2 workers and passes alone | – | – |

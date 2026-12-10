@@ -2349,6 +2349,57 @@ export type Database = {
         };
         Returns: undefined;
       };
+      submit_job_proof: {
+        Args: {
+          p_order: string
+          p_paths: string[]
+          p_note?: string | null
+        };
+        Returns: undefined;
+      };
+      review_order_proof: {
+        Args: {
+          p_order: string
+          p_checked: boolean
+          p_note?: string | null
+        };
+        Returns: undefined;
+      };
+      send_back_proof: {
+        Args: {
+          p_order: string
+          p_note: string
+        };
+        Returns: undefined;
+      };
+      record_payout: {
+        Args: {
+          p_order: string
+          p_paths: string[]
+          p_amount?: number | null
+          p_method?: string | null
+          p_note?: string | null
+        };
+        Returns: undefined;
+      };
+      order_closeout_get: {
+        Args: {
+          p_order: string
+        };
+        Returns: Json;
+      };
+      closeout_states: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      can_close_orders: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      can_pay_out: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       release_job: {
         Args: {
           p_order: string

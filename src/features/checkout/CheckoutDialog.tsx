@@ -110,7 +110,7 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
       }
     }
     setStep(n);
-    requestAnimationFrame(() => f.querySelector<HTMLElement>(n === 2 ? "[name=plan]:checked" : "[name=name]")?.focus());
+    requestAnimationFrame(() => f.querySelector<HTMLElement>(n === 2 ? "[data-pay-first]" : "[name=name]")?.focus());
   };
   const applyDiscount = () => {
     const code = (form.current!.elements.namedItem("discount") as HTMLInputElement).value.trim();
@@ -230,22 +230,18 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
         </fieldset>
         <fieldset className="co-step" data-panel="2" hidden={step !== 2}>
           <legend className="sr-only">Step 2 of 3: payment</legend>
-          <fieldset className="plan">
-            <legend>When would you like to pay?</legend>
-            <label className="radio">
-              <input type="radio" name="plan" value="after" defaultChecked autoFocus={startStep === 2} /> After the work is done
-            </label>
-            <label className="radio">
-              <input type="radio" name="plan" value="upfront" /> Before you start
-            </label>
-          </fieldset>
+          {/* Pay-first (decided 2026-12-10): there is no "pay after" choice any more. The database makes every new order pay-first too. */}
+          <input type="hidden" name="plan" value="upfront" />
+          <p className="notice" tabIndex={-1} data-pay-first autoFocus={startStep === 2}>
+            <b>Payment comes first.</b> You pay right after sending the order, and the work starts as soon as your payment is confirmed.
+          </p>
           {payMethods(store.payConfig).length || (site.payment_methods ?? []).length ? (
             <div className="co-pay">
               <span className="muted">We accept</span>
               {chips}
             </div>
           ) : null}
-          <p className="muted">{site.payment_note || "We confirm the payment details with you on Discord. Nothing is charged on this website."}</p>
+          <p className="muted">{site.payment_note || "Pay online on the next screen, or by hand on Discord. Nothing is charged until you choose how to pay."}</p>
           <div className="disc">
             <label>
               Discount code
@@ -371,7 +367,7 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
         {done.payable && payMethods(payConfig).length ? (
           <section className="co-paynow" aria-labelledby="co-pay-h">
             <h3 id="co-pay-h">Pay now</h3>
-            <p className="muted">Pay securely online and we start sooner. You can also pay later from the order page.</p>
+            <p className="muted">Work starts once your payment is confirmed. Pay securely online now, or later from the order page.</p>
             <PayButtons cfg={payConfig} code={done.code} />
           </section>
         ) : null}

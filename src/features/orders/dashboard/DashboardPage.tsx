@@ -5,7 +5,7 @@ import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { loadEvents, loadMembers, loadOrders } from "@/lib/supabase/table-reads";
-import { completeJob, releaseJob, routeOrder, startJob } from "@/lib/supabase/rpc/orders";
+import { closeoutStates, releaseJob, routeOrder, startJob, type CloseoutState } from "@/lib/supabase/rpc/orders";
 import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
@@ -17,6 +17,7 @@ import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
 import { Board, isLead, OrderList, type OrderAct } from "./OrderList";
 import { openOrderDetail } from "./OrderDetail";
+import { openCloseout, openSendProof } from "./Closeout";
 import { money } from "@/features/pricing/lib/money";
 
 type Member = { user_id: string; team_id: string; display_name: string; role: string };
@@ -43,6 +44,13 @@ function Dashboard() {
     queryFn: () => loadOrders(supabase()) as Promise<Order[]>,
     refetchInterval: () => (document.hidden ? false : 45000),
   });
+  // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.
+  const proofQ = useQuery({
+    queryKey: ["closeout", uid],
+    queryFn: () => closeoutStates().catch(() => [] as CloseoutState[]),
+    refetchInterval: () => (document.hidden ? false : 45000),
+  });
+  const proof = useMemo(() => Object.fromEntries((proofQ.data ?? []).map((r) => [r.order_id, r])), [proofQ.data]);
   const mem = useQuery({ queryKey: ["members", uid], queryFn: () => loadMembers(supabase()) as Promise<Member[]> });
   const list = useMemo(() => orders.data ?? [], [orders.data]),
     members = useMemo(() => mem.data ?? [], [mem.data]);
@@ -53,6 +61,7 @@ function Dashboard() {
       await Promise.all([
         qc.refetchQueries({ queryKey: ["orders", uid] }),
         qc.refetchQueries({ queryKey: ["members", uid] }),
+        qc.refetchQueries({ queryKey: ["closeout", uid] }),
       ]);
     } catch (e) {
       toast((e as Error).message, true);
@@ -84,17 +93,25 @@ function Dashboard() {
     host: ctx.host,
     lead: auth.memberships.filter((m) => m.role === "owner" || m.role === "admin").map((m) => m.team_id),
     boss: ctx.platform || can(auth, "orders") || can(auth, "payments"),
+    closer: ctx.platform || can(auth, "orders"),
+    payer: ctx.platform || can(auth, "payouts"),
+    proof,
   };
   const onAct = async (a: OrderAct, o: Order) => {
+    // proof and admin check (20_closeout.sql): "complete" now means "send proof screenshots"; only an admin completes
+    if (a === "complete")
+      return guard(async () => {
+        if (await openSendProof(o)) await refresh();
+      });
+    if (a === "closeout")
+      return guard(async () => {
+        if (await openCloseout(o)) await refresh();
+      });
     // plain boosters: job buttons go through the database's job functions (18_lockdown.sql)
     const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = isLead(c, o)
       ? {}
       : {
           start: () => startJob(o.id),
-          complete: () => {
-            const note = prompt(`Order ${o.code} is done? Add a link or note as proof (optional):`, "");
-            return note !== null && completeJob(o.id, note);
-          },
           release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
         };
     if (a === "release" && !jobs.release) return;
@@ -108,7 +125,6 @@ function Dashboard() {
         toast(
           {
             start: "You took this job. Good luck!",
-            complete: "Marked completed. The customer can see it on the tracking page.",
             release: "Job released.",
           }[a as "start"],
         );
@@ -171,7 +187,6 @@ function Dashboard() {
           assigned_name: o.assigned_name || m?.display_name || auth.name,
         };
       },
-      complete: () => ({ status: "completed" }),
       reopen: () => ({ status: "in_progress", archived: false }),
       paid: () => ({ payment_status: "paid" }),
       archive: () => ({ archived: true }),
@@ -182,7 +197,7 @@ function Dashboard() {
     if (!p) return;
     await guard(async () => {
       patchLocal(o, (await updateOrder(o.id, p as never)) as Partial<Order>);
-      toast(a === "complete" ? "Marked completed. The customer can see it on the tracking page." : "Updated");
+      toast("Updated");
     });
   };
 

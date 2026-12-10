@@ -44,6 +44,38 @@ export const claimOrder = (code: string) => call("claim_order", { p_code: code }
 export const startJob = (orderId: string) => call("start_job", { p_order: orderId });
 export const completeJob = (orderId: string, note?: string | null) => call("complete_job", { p_order: orderId, p_note: note || null });
 export const releaseJob = (orderId: string) => call("release_job", { p_order: orderId });
+
+// Admin check and payout (20_closeout.sql). Only an admin completes an order, after checking the booster's proof screenshots.
+export type CloseoutState = { order_id: string; work_state: "none" | "submitted" | "sent_back" | "checked"; checked: boolean; payout_sent: boolean };
+export type Closeout = {
+  closeout: {
+    work_state: CloseoutState["work_state"];
+    payee_name: string | null;
+    submitted_at: string | null;
+    review_note: string | null;
+    checked: boolean;
+    checked_by_name: string | null;
+    checked_at: string | null;
+    payout_sent: boolean;
+    payout_by_name: string | null;
+    payout_at: string | null;
+    payout_amount: number | null;
+    payout_method: string | null;
+    payout_note: string | null;
+  } | null;
+  proofs: Array<{ kind: "work" | "payout"; path: string; note: string | null; by_name: string | null; at: string }>;
+  can_check: boolean;
+  can_pay: boolean;
+};
+export const submitJobProof = (orderId: string, paths: string[], note?: string | null) =>
+  call("submit_job_proof", { p_order: orderId, p_paths: paths, p_note: note || null });
+export const reviewOrderProof = (orderId: string, checked: boolean, note?: string | null) =>
+  call("review_order_proof", { p_order: orderId, p_checked: checked, p_note: note || null });
+export const sendBackProof = (orderId: string, note: string) => call("send_back_proof", { p_order: orderId, p_note: note });
+export const recordPayout = (orderId: string, paths: string[], amount: number | null, method?: string | null, note?: string | null) =>
+  call("record_payout", { p_order: orderId, p_paths: paths, p_amount: amount, p_method: method || null, p_note: note || null });
+export const orderCloseout = (orderId: string) => call<"order_closeout_get", Closeout>("order_closeout_get", { p_order: orderId });
+export const closeoutStates = () => call<"closeout_states", CloseoutState[] | null>("closeout_states").then((r) => r ?? []);
 export const orderChat = <T = Json>(code: string) => call<"order_chat", T[] | null>("order_chat", { p_code: code }).then((r) => r ?? []);
 export const postOrderMessage = (code: string, body: string, pass: string | null = null) =>
   pass
