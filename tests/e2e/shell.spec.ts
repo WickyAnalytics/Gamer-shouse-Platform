@@ -53,9 +53,11 @@ test.describe("shell", () => {
     await expect(page.locator("header.top .brand")).toContainText("Gamer's House Store");
     await expect(page.locator("footer#footer nav[aria-label=Games]")).toContainText("Aion 2");
     await expect(page.locator("footer#footer")).toContainText(`© ${new Date().getFullYear()}`);
-    const logo = page.locator("header.top .brand img");
-    await expect(logo).toHaveJSProperty("complete", true);
-    expect(await logo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    // the animated house mark (both faces drawn inline, decorative)
+    const logo = page.locator("header.top .brand .hm-jelly");
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveAttribute("aria-hidden", "true");
+    await expect(logo.locator("svg")).toHaveCount(2);
   });
 
   test("games menu opens and closes with Escape", async ({ page, isMobile }) => {

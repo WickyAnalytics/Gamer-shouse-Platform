@@ -1,4 +1,5 @@
 "use client";
+import { HotFlame } from "@/components/brand/HotFlame";
 import { btn } from "@/components/ui/Button";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -121,7 +122,7 @@ export function Hot({ st, games, cur }: { st: St; games: GameRow[]; cur: Currenc
           {hot.slice(0, 8).map(({ g, r }) => (
             <Link key={r.id} className="hot-card" href={`${routes.game(g.data.slug)}?q=${encodeURIComponent(r.data.title ?? "")}`} style={{ ["--g" as string]: color(g.data.accent) }}>
               <span className="hc-top">
-                <AutoBadge text={r.data.badge || "Hot"} />
+                {r.data.badge ? <AutoBadge text={r.data.badge} /> : <HotFlame size={44} />}
                 <small>{g.data.name}</small>
               </span>
               <b>{r.data.title}</b>
@@ -197,7 +198,7 @@ export function Games({ st, ctx, games, s, cur, discord }: { st: St; ctx: ViewCt
   return (
     <section id="games">
       <div className="wrap">
-        <SectionHead title="Choose your game" sub="Every game has its own price list.">
+        <SectionHead title="Pick your game" sub="Every game has its own price list.">
           <AdminButton action="add" arg="game">
             + Add game
           </AdminButton>

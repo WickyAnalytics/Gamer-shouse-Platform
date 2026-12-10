@@ -1,4 +1,5 @@
 "use client";
+import { HotFlame } from "@/components/brand/HotFlame";
 import Link from "next/link";
 import { btn } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -111,8 +112,8 @@ export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: 
       <div className="s-art" aria-hidden="true">
         {d.icon ? <AdminIcon value={d.icon} className="s-ico big" /> : <span className="mono">{(d.title || "?").slice(0, 2)}</span>}
         {d.hot ? (
-          <em className="bdg hot">
-            <Icon name="flame" size={12} /> Popular
+          <em className="bdg-flame">
+            <HotFlame size={54} label="Hot, popular pick" />
           </em>
         ) : d.badge ? (
           <em className="bdg">{d.badge}</em>

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Rajdhani } from "next/font/google";
+import { DM_Sans, Fredoka, Lilita_One } from "next/font/google";
 import "@/styles/globals.css";
 import { env } from "@/lib/env";
 import { withBase } from "@/lib/url";
@@ -9,6 +9,8 @@ import { HashRedirect } from "@/components/system/HashRedirect";
 import { SiteTheme } from "@/components/system/SiteTheme";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { SideTabs } from "@/components/layout/SideTabs";
+import { JellyMark, MorphMark } from "@/components/brand/HouseMark";
 import { CookieBanner } from "@/components/layout/CookieBanner";
 import { AdminBottomBar } from "@/components/layout/AdminBottomBar";
 import { LoginDialog } from "@/features/auth/LoginDialog";
@@ -21,10 +23,16 @@ import { getBuildStore } from "@/features/catalog/server";
 import { shellOf } from "@/features/catalog/shell";
 import { ShellProvider } from "@/features/catalog/use-shell";
 
-const display = Rajdhani({
+const display = Fredoka({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
-  variable: "--font-rajdhani",
+  variable: "--font-fredoka",
+  display: "swap",
+});
+const title = Lilita_One({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-lilita",
   display: "swap",
 });
 const body = DM_Sans({
@@ -45,12 +53,12 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { siteName: brand, type: "website" },
   };
 }
-export const viewport: Viewport = { themeColor: "#0a0713", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0b0d14", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const shell = shellOf((await getBuildStore()).catalog);
   return (
-    <html lang="en" dir="ltr" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" dir="ltr" className={`${display.variable} ${title.variable} ${body.variable}`}>
       <body>
         <a className="skip" href="#page">
           Skip to content
@@ -59,7 +67,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ShellProvider value={shell}>
             <HashRedirect />
             <SiteTheme />
-            <Header />
+            <Header logo={<JellyMark size={52} />} />
+            <SideTabs />
             <main id="page">{children}</main>
             <Footer />
             <AdminBottomBar />
@@ -68,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <ApplyDialog />
             <CartDrawer />
             <CheckoutDialog />
-            <ChatFab />
+            <ChatFab icon={<MorphMark size={52} />} />
             <AdminLoader />
           </ShellProvider>
         </Providers>

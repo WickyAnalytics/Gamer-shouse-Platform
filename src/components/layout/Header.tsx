@@ -1,10 +1,8 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- the admin's logo can be any URL; static export can't optimise it */
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
-import { mediaUrl, safeUrl } from "@/lib/url";
 import { routes } from "@/lib/routes";
 import { useUi } from "@/lib/ui-store";
 import { currencies, pmoney } from "@/features/pricing/lib/money";
@@ -17,15 +15,35 @@ import { GlobalSearch } from "./GlobalSearch";
 import { AccountLinks } from "./AccountLinks";
 import { MobileSheetMenu } from "./MobileSheetMenu";
 
-/** Site header: games mega-menu, global search, currency, cart total, account menu, phone menu (legacy shell.js). */
+/** Brand name in two colours: first word violet (boosting), the rest blue (market). */
+function Wordmark({ text }: { text: string }) {
+  const i = text.indexOf(" ");
+  if (i < 0) return <span className="bw1">{text}</span>;
+  return (
+    <span>
+      <span className="bw1">{text.slice(0, i)}</span>
+      <span className="bw2">{text.slice(i)}</span>
+    </span>
+  );
+}
+
+/** Site header: logo, games mega-menu, global search, Track, cart, profile icon (account menu) and the menu icon that
+ *  opens the side panel with the Menu and Settings tabs (currency lives there now). */
 const onScroll = (cb: () => void) => {
   window.addEventListener("scroll", cb, { passive: true });
   return () => window.removeEventListener("scroll", cb);
 };
 /** Solid header once the page has scrolled (legacy app.js scroll listener). */
-const useScrolled = () => useSyncExternalStore(onScroll, () => window.scrollY > 20, () => false);
+const useScrolled = () =>
+  useSyncExternalStore(
+    onScroll,
+    () => window.scrollY > 20,
+    () => false,
+  );
 
-export function Header() {
+/** `logo` is the animated house mark, rendered on the server by the root layout so its drawing code stays out of the
+ *  browser bundle. */
+export function Header({ logo }: { logo?: React.ReactNode }) {
   const scrolled = useScrolled();
   const shell = useShell();
   const ctx = useCtx();
@@ -43,7 +61,6 @@ export function Header() {
   const setCartOpen = useUi((u) => u.setCart);
   const sheetOpen = useUi((u) => u.sheetOpen);
   const setSheet = useUi((u) => u.setSheet);
-  const discord = safeUrl(s.discord);
 
   // close the popovers: outside click, Escape (focus back on the button), focus leaving them (Tab)
   useEffect(() => {
@@ -78,8 +95,8 @@ export function Header() {
     <header className={scrolled ? "top scrolled" : "top"}>
       <div className="wrap bar" id="nav">
         <Link className="brand" href={routes.home()}>
-          {s.logo ? <img src={mediaUrl(s.logo)} alt="" /> : null}
-          <span>{s.brand || "Store"}</span>
+          {logo}
+          <Wordmark text={s.brand || "Store"} />
         </Link>
         <button
           ref={megaBtn}
@@ -96,31 +113,9 @@ export function Header() {
         </button>
         <GlobalSearch shell={shell} admin={ctx.admin} cur={cur} />
         <nav className="nav hdr-nav" id="nav-links" aria-label="Main">
-          {curs.length > 1 && (
-            <label className="cur-sel">
-              <span className="sr">Currency</span>
-              <select
-                id="cur-sel"
-                aria-label="Show prices in"
-                value={cur.code}
-                onChange={(e) => setCur(e.target.value)}
-              >
-                {curs.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.code}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <Link href={routes.section("rewards")}>Rewards</Link>
-          <Link href={routes.track()}>Track order</Link>
-          {discord && (
-            <a className="hdr-dc" href={discord} target="_blank" rel="noopener" aria-label="Discord (opens a new tab)">
-              <Icon name="chat" />
-              <span>Discord</span>
-            </a>
-          )}
+          <Link className="hdr-track" href={routes.track()}>
+            Track order
+          </Link>
         </nav>
         <button
           type="button"
@@ -128,7 +123,7 @@ export function Header() {
           aria-label={cartLabel}
           onClick={() => setCartOpen(true)}
         >
-          <Icon name="bag" size={20} />
+          <Icon name="cart" size={22} />
           {cart.count > 0 && (
             <>
               <b className="cnt">{cart.count}</b>
@@ -148,15 +143,16 @@ export function Header() {
               onClick={() => setPanel(panel === "acct" ? null : "acct")}
             >
               <i>{(ctx.initial || "U").slice(0, 1).toUpperCase()}</i>
-              <span>Account</span>
+              <span className="sr">Account</span>
             </button>
             <div ref={acctRef} className="acct-menu" id="acct-menu" hidden={panel !== "acct"}>
               <AccountLinks ctx={ctx} onPick={() => setPanel(null)} />
             </div>
           </div>
         ) : (
-          <Button variant="primary" size="sm" className="sign-btn" onClick={() => openLogin("in")}>
-            Sign in
+          <Button variant="ghost" size="sm" className="sign-btn hdr-ic" onClick={() => openLogin("in")}>
+            <Icon name="user" size={22} />
+            <span className="sr">Sign in</span>
           </Button>
         )}
         <button
@@ -167,9 +163,7 @@ export function Header() {
           aria-expanded={sheetOpen}
           onClick={() => setSheet(true)}
         >
-          <span />
-          <span />
-          <span />
+          <Icon name="menu" size={22} />
         </button>
         <div ref={megaRef} id="mega" className="mega" hidden={panel !== "mega"}>
           {panel === "mega" && <MegaMenu games={shell.games} onPick={() => setPanel(null)} />}

@@ -15,20 +15,27 @@
   --s-progress: #4d9bff;
   --s-done: #4cd68a;
   --s-cancel: #8b8aa0;
-  --bg: #07050f;
-  --bg2: #0c0819;
-  --panel: #120c26;
-  --panel2: #1a1236;
-  --line: #2a2152;
-  --text: #ece9f7;
-  --mute: #a79fc7;
+  /* redesign stage 1: obsidian base, slate panels (docs/DESIGN_DIRECTION.md) */
+  --bg: #0b0d14;
+  --bg2: #10131e;
+  --panel: #171a29;
+  --panel2: #22263a;
+  --line: #2f3450;
+  --text: #edebf7;
+  --mute: #b9bdd0;
+  --ink: #0b0d14; /* sticker outlines and hard shadows */
+  --slate: #232836; /* secondary buttons */
+  --boost: #5b2ba0; /* the boosting world (left, violet) */
+  --market: #2a57a8; /* the marketplace world (right, blue) */
   --blue: #5b8cff;
   --hot: var(--accent2);
-  --gold: #ffc84a;
+  --gold: #ffd23f; /* important buttons */
   --ok: #3ef2b0;
-  --glass: rgba(24, 16, 52, 0.62);
+  --glass: rgba(23, 26, 41, 0.72);
   /* type: condensed display + readable body, one scale (fonts loaded by next/font in app/layout.tsx) */
-  --disp: var(--font-rajdhani), Rajdhani, "Arial Narrow", system-ui, sans-serif;
+  --disp: var(--font-fredoka), Fredoka, system-ui, sans-serif;
+  --ui: var(--disp);
+  --title: var(--font-lilita), "Lilita One", var(--disp); /* big headings and the wordmark; one weight only */
   --body: var(--font-dm-sans), "DM Sans", system-ui, sans-serif;
   --fs-xs: 0.75rem;
   --fs-sm: 0.875rem;
@@ -50,9 +57,9 @@
   --s12: 48px;
   --s16: 64px;
   /* shape */
-  --r-sm: 8px;
-  --r: 12px;
-  --r-lg: 20px;
+  --r-sm: 10px;
+  --r: 14px;
+  --r-lg: 22px;
   --r-pill: 999px;
   --wrap: 1180px;
   /* depth */
@@ -94,6 +101,11 @@
   --color-glass: var(--glass);
 
   --font-display: var(--disp);
+  --font-title: var(--title);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-boost: var(--boost);
+  --color-market: var(--market);
   --font-body: var(--body);
 
   --text-xs: var(--fs-xs);

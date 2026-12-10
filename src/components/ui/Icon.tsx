@@ -20,6 +20,20 @@ const PATHS = {
     </>
   ),
   bag: <path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" />,
+  cart: (
+    <>
+      <path d="M3 4h2l2.4 11h10.2L20 8H6.2" />
+      <circle cx="9.5" cy="19" r="1.4" />
+      <circle cx="16.5" cy="19" r="1.4" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="4" />
+      <path d="M4.5 20c1.4-3.6 4.2-5.2 7.5-5.2s6.1 1.6 7.5 5.2" />
+    </>
+  ),
+  menu: <path d="M4 7h16M4 12h16M4 17h11" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />

@@ -11,7 +11,7 @@ body:has(#cart-bar:not([hidden])) .chat-fab{bottom:96px}
 body.is-admin .chat-fab{bottom:78px}
 body.is-admin:has(#cart-bar:not([hidden])) .chat-fab{bottom:160px}
 body.chat-open .chat-fab{display:none}
-@media (max-width:560px){.chat-fab span:not(.chat-dot){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.chat-fab{width:56px;height:56px;padding:0;justify-content:center}}
+@media (max-width:560px){.chat-fab .fab-tx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.chat-fab{width:56px;height:56px;padding:0;justify-content:center}}
 
 /* ── chat panel ── */
 .chat-panel,section.chat-panel{padding:0;}

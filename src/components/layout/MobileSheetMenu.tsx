@@ -1,19 +1,52 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { toast } from "@/components/ui/Toast";
 import { safeUrl } from "@/lib/url";
 import { routes } from "@/lib/routes";
+import { features } from "@/lib/features";
 import { useUi } from "@/lib/ui-store";
+import { signOut } from "@/features/auth/actions";
+import { AdminButton } from "@/features/admin/slots";
 import type { Currency } from "@/features/pricing/lib/money";
 import type { Ctx } from "@/features/auth/use-ctx";
 import type { ShellData } from "@/features/catalog/shell";
 import { GlobalSearch } from "./GlobalSearch";
-import { AccountLinks } from "./AccountLinks";
 import { GameTile, popularGames } from "./GameTile";
 
-/** Phone menu: a bottom sheet with search, links, currency and account (legacy shell.renderSheet). */
+/** Who is signed in, in one word, for the panel header. The database decides what each person may really do. */
+const roleName = (ctx: Ctx) =>
+  ctx.platform ? "Admin" : ctx.staff ? "Staff" : ctx.booster ? "Booster" : ctx.signed ? "Client" : "Guest";
+
+function L({
+  href,
+  icon,
+  onPick,
+  children,
+}: {
+  href: string;
+  icon?: string;
+  onPick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} onClick={onPick}>
+      {icon ? (
+        <span className="sm-ic" aria-hidden="true">
+          {icon}
+        </span>
+      ) : null}
+      {children}
+    </Link>
+  );
+}
+
+/** The menu icon's side panel (a bottom sheet on phones): a Menu tab and a Settings tab, each showing only what the
+ *  signed-in role uses. Search sits on top on phones, where the header has no room for it. */
 export function MobileSheetMenu({
   shell,
   ctx,
@@ -27,49 +60,116 @@ export function MobileSheetMenu({
   curs: Currency[];
   onCur: (c: string) => void;
 }) {
+  const router = useRouter();
   const open = useUi((u) => u.sheetOpen);
   const setOpen = useUi((u) => u.setSheet);
   const openLogin = useUi((u) => u.openLogin);
   const close = () => setOpen(false);
+  const [tab, setTab] = useState<"menu" | "settings">("menu");
   const discord = safeUrl(shell.site.discord);
-  return (
-    <Drawer open={open} onOpenChange={setOpen} title="Menu">
-      <GlobalSearch shell={shell} admin={ctx.admin} cur={cur} inSheet onPick={close} />
-      <nav className="sheet-links" aria-label="Menu">
-        <Link href={routes.section("games")} onClick={close}>
-          All games
-        </Link>
-        <Link href={routes.section("how")} onClick={close}>
-          How it works
-        </Link>
-        <Link href={routes.section("rewards")} onClick={close}>
-          Rewards
-        </Link>
-        <Link href={routes.section("faq")} onClick={close}>
-          FAQ
-        </Link>
-        <Link href={routes.track()} onClick={close}>
-          Track order
-        </Link>
-        {ctx.signed ? (
-          <AccountLinks ctx={ctx} onPick={close} />
-        ) : (
-          <Button
-            variant="primary"
-            onClick={() => {
-              close();
-              void openLogin("in");
-            }}
-          >
-            Sign in or create account
-          </Button>
-        )}
-        {discord && (
-          <a href={discord} target="_blank" rel="noopener">
-            <Icon name="chat" /> Join our Discord
-          </a>
-        )}
-      </nav>
+  const signIn = (
+    <Button
+      variant="primary"
+      onClick={() => {
+        close();
+        void openLogin("in");
+      }}
+    >
+      Sign in or create account
+    </Button>
+  );
+  const menu = (
+    <nav className="sheet-links" aria-label="Menu">
+      <h3 className="sm-h">Shop</h3>
+      <L onPick={close} href={routes.section("games")} icon="🎮">
+        All games
+      </L>
+      <L onPick={close} href={routes.section("games")} icon="⚔️">
+        Boosting
+      </L>
+      {features.marketplace ? (
+        <L onPick={close} href={routes.home()} icon="🪙">
+          Market
+        </L>
+      ) : (
+        <span className="sm-soon" aria-disabled="true">
+          <span className="sm-ic" aria-hidden="true">
+            🪙
+          </span>
+          Market <small>Soon</small>
+        </span>
+      )}
+      <L onPick={close} href={routes.section("rewards")} icon="🎁">
+        Rewards
+      </L>
+      <L onPick={close} href={routes.section("how")} icon="🧭">
+        How it works
+      </L>
+      <L onPick={close} href={routes.section("faq")} icon="❓">
+        FAQ
+      </L>
+      <h3 className="sm-h">My stuff</h3>
+      {ctx.signed ? (
+        <L onPick={close} href={routes.account()} icon="📦">
+          My orders
+        </L>
+      ) : null}
+      <L onPick={close} href={routes.track()} icon="🔎">
+        Track order
+      </L>
+      {ctx.staff || ctx.booster ? (
+        <>
+          <h3 className="sm-h">Work</h3>
+          {ctx.staff ? (
+            <>
+              <L onPick={close} href={routes.dashboard()} icon="📋">
+                Orders desk
+              </L>
+              <L onPick={close} href={routes.hub()} icon="👥">
+                Team hub
+              </L>
+            </>
+          ) : null}
+          {ctx.booster ? (
+            <L onPick={close} href={routes.myProfile()} icon="🪪">
+              My public profile
+            </L>
+          ) : null}
+        </>
+      ) : null}
+      {ctx.platform || ctx.support || ctx.roles ? (
+        <>
+          <h3 className="sm-h">Run the shop</h3>
+          {ctx.platform ? (
+            <L onPick={close} href={routes.admin()} icon="🛠️">
+              Admin
+            </L>
+          ) : null}
+          {ctx.support ? (
+            <L onPick={close} href={routes.support()} icon="💬">
+              Support inbox
+            </L>
+          ) : null}
+          {ctx.roles ? (
+            <L onPick={close} href={routes.roles()} icon="🔑">
+              Team &amp; roles
+            </L>
+          ) : null}
+        </>
+      ) : null}
+      {!ctx.signed ? signIn : null}
+      {discord && (
+        <a href={discord} target="_blank" rel="noopener">
+          <span className="sm-ic" aria-hidden="true">
+            <Icon name="chat" />
+          </span>
+          Join our Discord
+        </a>
+      )}
+    </nav>
+  );
+  const settings = (
+    <div className="sheet-links">
       {curs.length > 1 && (
         <label className="cur-sel wide">
           Show prices in{" "}
@@ -82,6 +182,94 @@ export function MobileSheetMenu({
           </select>
         </label>
       )}
+      {ctx.signed ? (
+        <>
+          <h3 className="sm-h">My account</h3>
+          <L onPick={close} href={routes.account()} icon="👤">
+            Account and orders
+          </L>
+          <L onPick={close} href={routes.twoFactor()} icon="🔒">
+            Two-step sign-in
+          </L>
+          {ctx.booster ? (
+            <L onPick={close} href={routes.myProfile()} icon="🎮">
+              Booster profile and games
+            </L>
+          ) : null}
+          {ctx.admin ? (
+            <>
+              <h3 className="sm-h">Site settings</h3>
+              {/* close the panel first so the editor opens on its own */}
+              <span className="sm-adms" onClickCapture={close}>
+                <AdminButton action="edit-site" className="sm-adm">
+                  🎨 Brand, colours, payments and Discord
+                </AdminButton>
+                <AdminButton action="home-sections" className="sm-adm">
+                  🏠 Arrange homepage
+                </AdminButton>
+              </span>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="sm-out"
+            onClick={async () => {
+              close();
+              await signOut();
+              if (location.pathname.includes("/dashboard")) router.push(routes.home());
+              toast("Signed out");
+            }}
+          >
+            Sign out
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="muted">Sign in to see your account settings.</p>
+          {signIn}
+        </>
+      )}
+    </div>
+  );
+  return (
+    <Drawer open={open} onOpenChange={setOpen} title="Menu" className="site-menu">
+      {ctx.signed ? (
+        <div className="sm-me">
+          <i aria-hidden="true">{(ctx.initial || "U").slice(0, 1).toUpperCase()}</i>
+          <span>
+            <b>{ctx.initial.includes("@") ? ctx.initial.split("@")[0] : ctx.initial}</b>
+            <small>{roleName(ctx)}</small>
+          </span>
+        </div>
+      ) : null}
+      <GlobalSearch shell={shell} admin={ctx.admin} cur={cur} inSheet onPick={close} />
+      {/* two plain tabs (no tabs library: this panel is on every page) */}
+      <div className="k-tabs sm-tabs" role="tablist" aria-label="Menu sections">
+        {(["menu", "settings"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            id={`sm-tab-${k}`}
+            aria-controls={`sm-panel-${k}`}
+            aria-selected={tab === k}
+            data-state={tab === k ? "active" : "inactive"}
+            tabIndex={tab === k ? 0 : -1}
+            onClick={() => setTab(k)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              const next = tab === "menu" ? "settings" : "menu";
+              setTab(next);
+              document.getElementById(`sm-tab-${next}`)?.focus();
+            }}
+          >
+            {k === "menu" ? "Menu" : "Settings"}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel" id={`sm-panel-${tab}`} aria-labelledby={`sm-tab-${tab}`}>
+        {tab === "menu" ? menu : settings}
+      </div>
       <h3 className="mg-h">Popular games</h3>
       <div className="mg-pop sheet-pop">
         {popularGames(shell.games).map((g) => (

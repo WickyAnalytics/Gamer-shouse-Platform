@@ -2,17 +2,18 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
+// Redesign stage 1: primary = gold sticker button with a dark outline and hard shadow; ghost = slate.
 // Legacy .btn / .btn.primary / .btn.ghost / .sm / .big / .link-btn / .danger / .warn-b, as Tailwind.
 // "btn" + the variant name stay on the element as plain hook classes, so context rules in the carried-over
 // feature CSS (e.g. ".hero-pick .btn") still apply.
 export const buttonVariants = cva(
-  "btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-card border border-transparent font-body font-bold text-text no-underline transition-[background,border-color,color,filter,transform] duration-150 disabled:cursor-default disabled:opacity-50",
+  "btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill border-2 border-transparent font-display font-semibold text-text no-underline transition-[background,border-color,color,filter,transform] duration-150 disabled:cursor-default disabled:opacity-50",
   {
     variants: {
       variant: {
         primary:
-          "primary bg-linear-135 from-site to-[#7a4dff] text-white shadow-[0_8px_24px_-8px_rgba(168,85,255,.7)] hover:brightness-112 disabled:hover:brightness-100 motion-safe:hover:-translate-y-px",
-        ghost: "ghost border-line bg-white/3 hover:border-accent hover:text-accent",
+          "primary border-ink bg-gold text-ink shadow-[0_4px_0_var(--ink)] hover:brightness-105 disabled:hover:brightness-100 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0.5 active:shadow-[0_2px_0_var(--ink)]",
+        ghost: "ghost border-line bg-slate hover:border-accent hover:text-text",
         plain: "bg-transparent",
         danger: "danger border-danger bg-transparent text-[#ffb3b3]",
         warn: "warn-b border-gold bg-transparent text-gold",

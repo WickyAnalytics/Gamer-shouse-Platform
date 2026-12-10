@@ -7,8 +7,9 @@ import { CHAT_KEY, useChatUi } from "./state";
 const ChatPanel = dynamic(() => import("./ChatPanel").then((m) => m.ChatPanel), { ssr: false });
 
 /** The floating "Chat with us" button (legacy #chat-fab + app.chatLoad). The panel code loads on the first press,
- *  or quietly after load when this browser already has a conversation, to show replies that came in. */
-export function ChatFab() {
+ *  or quietly after load when this browser already has a conversation, to show replies that came in.
+ *  `icon` is the house mascot, rendered on the server by the root layout (keeps its code out of the bundle). */
+export function ChatFab({ icon }: { icon?: React.ReactNode }) {
   const loaded = useChatUi((s) => s.loaded);
   const open = useChatUi((s) => s.open);
   const unread = useChatUi((s) => s.unread);
@@ -57,13 +58,8 @@ export function ChatFab() {
           else s.openPanel();
         }}
       >
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-          />
-        </svg>
-        <span>Chat with us</span>
+        <i className="fab-ic">{icon}</i>
+        <span className="fab-tx">Chat with us</span>
         {n ? (
           <span className="chat-dot" aria-label={`${n} new`}>
             {n > 9 ? "9+" : n}
