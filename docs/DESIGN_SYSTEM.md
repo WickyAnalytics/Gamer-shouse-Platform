@@ -164,6 +164,6 @@ Each stage removes the legacy and `brand.css` rules it replaces, after checking 
 set; the live emblem is admin content (CNT-2). C-1, C-2, C-3, C-6 partly: the shared components are unified; the
 page-specific legacy rules (`.svc`, `.chip`, `.tag-chips`, `.ver-switch`, …) move with their pages. C-15 is Stage 6.
 
-**Not checked visually:** staff screens (dashboard, hub, admin, support, trust) need a signed-in staff session, which
+**Staff screens** (checked 2026-12-11 signed in as an admin against live data, screenshots kept private): 15 screens at 1440, 768 and 390 px, no serious or critical axe problems. Fixed in the shell: the header avatar sat in a box (`.acct` name clash) and the "Editing mode" bar used the old purple. Still old: "Board / List", "Active / Archive / All" toggles and the Team & roles tabs (Stage 6). Before this check: staff screens need a signed-in staff session, which
 the local static build can't make without the test database. They use the same `Button`, `Tabs` and `Dialog`, so they
 changed too: run `npx playwright test tests/a11y/staff.spec.ts` with the test database before merging.

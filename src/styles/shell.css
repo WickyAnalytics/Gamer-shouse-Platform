@@ -715,3 +715,25 @@ footer#footer::before {
 .gsearch.in-sheet .search {
   max-width: none;
 }
+
+/* the header's account wrapper shares the name .acct with the account settings fieldset: keep it bare */
+header.top .acct {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* ── staff bottom bar ("Editing mode"): a calm sticker panel ── */
+.admin-bar {
+  background: var(--surface-1);
+  border: var(--bw) solid var(--ink);
+  border-radius: calc(var(--r-card) + 4px);
+  box-shadow: var(--sh-sticker);
+  font-family: var(--ui);
+}
+.admin-bar .count {
+  background: var(--neon-magenta);
+  color: var(--ink);
+  font-weight: 700;
+}
