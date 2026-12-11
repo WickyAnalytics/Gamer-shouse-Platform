@@ -79,3 +79,7 @@ export const chatMyPrefs = async (db: DB, userId: string) => {
 export const chatKb = async (db: DB) => must(await db.from("chat_kb").select("*").order("sort_order").order("question")) ?? [];
 export const chatCanned = async (db: DB) => must(await db.from("chat_canned").select("*").order("title")) ?? [];
 export const trustSettings = async (db: DB) => must(await db.from("trust_settings").select("*"))?.[0] ?? {};
+
+/** Marketplace games and categories (22_seller_market.sql): visitors get the shown ones, Catalog admins every one. */
+export const marketGames = async (db: DB) => must(await db.from("market_games").select("*").order("sort").order("name")) ?? [];
+export const marketCategories = async (db: DB) => must(await db.from("market_categories").select("*").order("sort").order("name")) ?? [];

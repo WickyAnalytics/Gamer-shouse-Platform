@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -22,6 +23,15 @@ type App = {
   games: string[]; rank?: string; experience?: string; note?: string;
 };
 type Invite = { email: string; role: string; perms?: string[]; invited_at: string };
+// the Marketplace tab is opened by few admins: its code loads when the tab is opened
+const MarketAdmin = dynamic(() => import("./MarketAdmin").then((m) => m.MarketAdmin), {
+  ssr: false,
+  loading: () => (
+    <p className="muted" aria-busy="true">
+      Loading…
+    </p>
+  ),
+});
 const friendly = (e: unknown) => {
   const m = (e as Error).message || String(e);
   return /function|does not exist|schema cache|404/i.test(m) ? "Run supabase/10_roles.sql in Supabase → SQL Editor, then reload." : m;
@@ -43,11 +53,13 @@ export function RolesPage() {
   const auth = useAuth();
   const sp = useSearchParams();
   const canUsers = can(auth, "users"), canTeams = can(auth, "teams"), owner = !!a.owner;
+  const canMarket = owner || canUsers || can(auth, "catalog") || can(auth, "payouts") || can(auth, "settings");
   const tabs = (
     [
       canUsers && ["people", "Members"],
       canUsers && ["invites", "Invites"],
       (canTeams || a.team_leader) && ["apps", "Booster applications"],
+      canMarket && ["market", "Marketplace"],
       ["security", "Two-factor sign-in"],
       owner && ["audit", "Audit log"],
     ] as ([string, string] | false)[]
@@ -82,6 +94,7 @@ export function RolesPage() {
           {tab === "people" ? <Members owner={owner} /> : null}
           {tab === "invites" ? <Invites owner={owner} /> : null}
           {tab === "apps" ? <Apps canTeams={canTeams} /> : null}
+          {tab === "market" ? <MarketAdmin owner={owner} /> : null}
           {tab === "audit" ? <Audit /> : null}
           {tab === "security" ? <Security owner={owner} /> : null}
         </div>

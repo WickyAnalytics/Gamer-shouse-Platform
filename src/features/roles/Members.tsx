@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/store";
 import { supabase } from "@/lib/supabase/client";
 import { loadOrders } from "@/lib/supabase/table-reads";
 import * as R from "@/lib/supabase/rpc/roles";
+import { sellersAdmin } from "@/lib/supabase/rpc/market";
 import { itemsOf, type Order } from "@/features/orders/dashboard/lib";
 import { PAY, STATUS, fmt, type OrderStatus, type PayStatus } from "@/features/orders/types";
 import { openEditRole, openSuspend, openTransfer } from "./RoleDialogs";
@@ -47,15 +48,24 @@ export function Members({ owner }: { owner: boolean }) {
   const users = useQuery({
     queryKey: ["roles-users", q, filter],
     queryFn: () => R.adminUsers<Row>(q, filter),
-    enabled: kind !== "seller",
   });
+  // sellers come from the marketplace (22_seller_market.sql); before that file runs the list is simply empty
+  const sellers = useQuery({
+    queryKey: ["mk-sellers"],
+    queryFn: sellersAdmin,
+    enabled: kind === "seller",
+    retry: false,
+  });
+  const sellerIds = new Set((sellers.data ?? []).map((x) => x.user_id));
   // same cache as the orders dashboard: staff read every order there already
   const orders = useQuery({
     queryKey: ["orders", uid],
     queryFn: () => loadOrders(supabase()) as Promise<Order[]>,
     enabled: !!open,
   });
-  const list = (users.data ?? []).filter((u) => kind === "all" || kind === "seller" || kindOf(u) === kind);
+  const list = (users.data ?? []).filter(
+    (u) => kind === "all" || (kind === "seller" ? sellerIds.has(u.id) : kindOf(u) === kind),
+  );
   const reload = () => qc.refetchQueries({ queryKey: ["roles-users"] });
 
   return (
@@ -86,14 +96,15 @@ export function Members({ owner }: { owner: boolean }) {
         ))}
       </div>
       {users.error ? <p className="err">{(users.error as Error).message}</p> : null}
-      {kind === "seller" ? (
+      {kind === "seller" && sellers.isFetched && !sellerIds.size ? (
         <div className="mem-empty">
           <b>No sellers yet</b>
           <p className="muted">
-            Sellers arrive with the marketplace: they list their own offers, the house runs the games and categories.
+            Approve seller applications in the Marketplace tab. Sellers list their own offers; the house runs the games
+            and categories.
           </p>
         </div>
-      ) : !users.data ? (
+      ) : !users.data || (kind === "seller" && !sellers.isFetched) ? (
         <p className="muted" aria-busy="true">
           Loading…
         </p>

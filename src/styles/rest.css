@@ -432,3 +432,26 @@ p[aria-busy="true"]::before {
 .chat-panel #cp-form{flex:0 1 auto;min-height:0;overflow-y:auto}
 .chat-panel .cp-err{flex:none}
 .chat-panel .cp-start{gap:6px;padding:10px 12px}
+
+/* ── Members → Marketplace (seller marketplace admin) ── */
+.mk-admin{display:grid;gap:14px}
+.mk-admin > p{margin:0;max-width:72ch}
+.mk-cards{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mk-owed{margin:0 0 10px}
+.mk-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-card);background:var(--panel)}
+.mk-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.mk-table th,.mk-table td{padding:10px 12px;text-align:start;vertical-align:top;border-bottom:1px solid var(--line)}
+.mk-table thead th{font:700 var(--fs-xs)/1.2 var(--body);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.mk-table tbody tr:last-child > *{border-bottom:0}
+.mk-table tbody th{font-weight:400}
+.mk-table tbody th b,.mk-table small{display:block}
+.mk-acts{white-space:nowrap;text-align:end}
+.mk-acts .btn + .btn{margin-inline-start:6px}
+.mk-games-admin{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.mk-games-admin h3{margin:0}
+.mk-cat-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.mk-cat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:44px;padding:8px 12px;border-radius:var(--r-field);
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;cursor:pointer;text-align:start}
+.mk-cat:hover{border-color:var(--p2)}
+.mk-cat small{color:var(--mute);font-size:var(--fs-xs)}
+.mk-settings{max-width:520px}
