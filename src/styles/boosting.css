@@ -1,0 +1,342 @@
+/* Arcade House, Player 1 world: the game page (price list) and the service page (build your order).
+   Redesign Stage 4. Unlayered, loaded after the legacy files, brand.css, shell.css and pages.css, so these rules win
+   over the old looks they replace. Business logic is untouched: same buttons, same data attributes. */
+
+/* ── game page header ── */
+.game-page .g-head h1 {
+  font: 400 clamp(2rem, 5vw, 3.5rem) / 1 var(--title);
+  text-transform: none;
+  letter-spacing: 0;
+  color: #fff;
+}
+.game-page .g-head .lead {
+  color: var(--text-1);
+  max-width: 60ch;
+}
+
+/* ── the category rail: one sticky bar, the shared tab look, P1 when on ── */
+.game-page .toolbar {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  box-shadow: var(--sh-sticker-sm);
+  backdrop-filter: blur(8px);
+}
+.game-page .cat-tabs {
+  padding: 6px 2px 4px;
+}
+.game-page .cat-tabs button {
+  min-height: 44px;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-btn);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: 600 var(--fs-sm) / 1 var(--ui);
+  box-shadow: none;
+}
+.game-page .cat-tabs button:hover {
+  border-color: var(--p1-hi);
+  color: #fff;
+}
+.game-page .cat-tabs button.on {
+  background: var(--p1);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: var(--sh-key);
+}
+.game-page .tag-chips button {
+  min-height: 36px;
+}
+.game-page .tag-chips button.on,
+.game-page .tb-view button[aria-pressed="true"] {
+  background: var(--p1);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+/* ── category headings: title font with a small P1 diamond ── */
+.game-page .cat {
+  padding: 0;
+  margin-block: 26px 10px;
+}
+.game-page .cat-h h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 400 clamp(1.35rem, 2.6vw, 1.75rem) / 1.1 var(--title);
+  text-transform: none;
+  letter-spacing: 0;
+  color: #fff;
+}
+.game-page .cat-h h2::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  rotate: 45deg;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: 3px;
+  background: var(--p1);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+/* ── service cards: cabinet cards, no empty picture strip ── */
+.game-page .svc-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.game-page .svc {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--bezel-p1), var(--sh-sticker-sm);
+  overflow: visible;
+}
+.game-page .svc:hover {
+  transform: translate(-1px, -2px);
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+}
+.game-page .svc.hot {
+  box-shadow: var(--bezel-magenta), var(--sh-sticker-sm);
+}
+.game-page .svc.in-cart {
+  border-color: var(--ink);
+  background: var(--surface-1);
+  box-shadow: inset 0 0 0 2px var(--gold), var(--sh-sticker-sm);
+}
+.game-page .svc .s-art {
+  height: 72px;
+  border-start-start-radius: calc(var(--r-card) - 3px);
+  border-start-end-radius: calc(var(--r-card) - 3px);
+  border-block-end: var(--bw-sm) solid var(--ink);
+}
+.game-page .svc .bdg-flame {
+  position: absolute;
+  inset-block-start: -16px;
+  inset-inline-end: -8px;
+  z-index: 1;
+}
+.game-page .s-body {
+  padding: 16px 16px 6px;
+}
+.game-page .s-body .name {
+  font: 400 1.25rem / 1.15 var(--title);
+  color: #fff;
+  padding-inline-end: 28px;
+}
+.game-page .s-badge {
+  margin: 0;
+}
+.game-page .s-sum,
+.game-page .inc,
+.game-page .notes {
+  font-size: var(--fs-sm);
+}
+.game-page .s-buy {
+  padding: 10px 16px 14px;
+  border-block-start: var(--bw-sm) dashed var(--line);
+}
+.game-page .s-buy .l-p b {
+  font: 400 1.75rem / 1 var(--title);
+  color: var(--gold);
+}
+.game-page .svc.hot .l-p b {
+  color: var(--gold);
+}
+
+/* ── featured deals and quick start: plain panels ── */
+.game-page .deals,
+.game-page .q-card {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--sh-sticker-sm);
+}
+.game-page .deals h2 {
+  font: 400 1.4rem / 1 var(--title);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.game-page .deals li {
+  border: var(--bw-sm) solid var(--ink);
+  background: var(--surface-2);
+}
+.game-page .deals li.in-cart {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+
+/* ── the order bar at the bottom of the game page ── */
+.game-page .cart-bar {
+  border: var(--bw) solid var(--ink);
+  background: color-mix(in srgb, var(--surface-1) 96%, transparent);
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+}
+
+/* phones: short cards, so the price list is a list, not a wall */
+@media (max-width: 560px) {
+  .game-page .svc-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .game-page .svc .s-art {
+    display: none;
+  }
+  .game-page .s-body {
+    padding: 12px 14px 4px;
+    gap: 6px;
+  }
+  .game-page .s-body .name {
+    font-size: 1.125rem;
+  }
+  .game-page .inc li:nth-child(n + 3),
+  .game-page .s-tags span:nth-child(n + 3) {
+    display: none;
+  }
+  /* price and button sit beside the title instead of under it */
+  .game-page #svc-list .svc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  .game-page #svc-list .svc .adm-tools {
+    grid-column: 1 / -1;
+  }
+  .game-page .s-buy {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 14px 14px 12px 0;
+    border: 0;
+  }
+  .game-page .s-buy .l-p {
+    text-align: end;
+  }
+  .game-page .s-buy .btn {
+    min-width: 0;
+    padding-inline: 14px;
+  }
+  /* the filter bar stays in the page instead of covering a quarter of the screen */
+  .game-page .toolbar {
+    position: static;
+  }
+  /* featured deals repeat the list below: show the top three */
+  .game-page .deals li:nth-child(n + 4) {
+    display: none;
+  }
+  .game-page .s-buy .l-p b {
+    font-size: 1.5rem;
+  }
+  .game-page .svc .bdg-flame svg {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* ── service page ── */
+.svc-page .sp-sec {
+  padding: 0;
+  margin-block-start: 28px;
+}
+.svc-page .sp-game {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.svc-page .sp-main h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  font: 400 clamp(2rem, 4.4vw, 3rem) / 1.05 var(--title);
+  color: #fff;
+  margin: 0 0 10px;
+}
+.svc-page .sp-ico {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  font-size: 2.25rem;
+}
+.svc-page .sp-gal {
+  margin-block-end: 20px;
+}
+.svc-page .sp-hero {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  box-shadow: var(--sh-sticker);
+}
+.svc-page .sp-sec h2 {
+  font: 400 1.5rem / 1.1 var(--title);
+  color: #fff;
+}
+.svc-page .sp-sec .ticks li {
+  font-size: var(--fs-md);
+}
+.svc-page .sp-steps li::before {
+  border: var(--bw-sm) solid var(--ink);
+  background: var(--p1);
+  color: #fff;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+.svc-page .sp-relc {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--bezel-p1), var(--sh-sticker-sm);
+}
+.svc-page .sp-relc:hover,
+.svc-page .sp-relc:focus-visible {
+  border-color: var(--ink);
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+}
+
+/* the build box: a cabinet with a P1 marquee title, sticky beside the text on wide screens */
+.svc-page .build {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+  top: calc(var(--hdr-h, 72px) + 24px);
+  padding: 0 20px 20px;
+  overflow: hidden;
+}
+.svc-page .build h2 {
+  margin: 0 -20px;
+  padding: 14px 20px;
+  border-block-end: var(--bw) solid var(--ink);
+  background: linear-gradient(90deg, var(--p1-deep), var(--p1));
+  font: 400 1.4rem / 1 var(--title);
+  color: #fff;
+}
+.svc-page .bb-total b {
+  font: 400 2.25rem / 1 var(--title);
+  color: var(--gold);
+}
+.svc-page .seg-o span {
+  min-height: 44px;
+  justify-content: center;
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-field);
+}
+.svc-page .seg-o input:checked + span {
+  border-color: var(--ink);
+  background: var(--p1);
+  color: #fff;
+  box-shadow: var(--sh-key);
+}
+.svc-page .seg-o input:checked + span small {
+  color: #fff;
+}
+.svc-page .seg-o input:focus-visible + span {
+  outline: 3px solid var(--neon-cyan);
+}
+.svc-page .bb-mini {
+  border-block-start: var(--bw) solid var(--ink);
+  background: color-mix(in srgb, var(--surface-1) 97%, transparent);
+}
+.svc-page .bb-mini b {
+  font-family: var(--title);
+  font-weight: 400;
+  color: var(--gold);
+}

@@ -31,7 +31,7 @@ that overrides parts of the other two, often with `!important`.
 | C-10 | **Two logos.** The new house mark in the header, an old purple raster "GAMER'S HOUSE STORE" badge in the footer. | footer emblem URL is set in admin (Site settings), not in code | footer on every page |
 | C-11 | **Page background has a hard edge.** The background glow stops in a straight line part-way down the service page. | `.hero-stage` / page art | `service-1440` at about 870 px |
 | C-12 | **Spacing has no rhythm.** Service page sections are separated by very large empty gaps; the art placeholder is a huge empty box with two letters. | `80-product.css` | `service-1440` |
-| C-13 | **Game page is a wall** on phones: 25,500 px tall at 390 px, every service a full card, no category rail. Structure fix in Stage 4. | `game-390` | `game-390` |
+| C-13 | **(FIXED Stage 4)** **Game page is a wall** on phones: 25,500 px tall at 390 px, every service a full card, no category rail. Structure fix in Stage 4. | `game-390` | `game-390` |
 | C-14 | **Override war.** 41 `!important` across the CSS; `brand.css` restyles legacy class names instead of the components owning their look. | grep | — |
 | C-15 | **Login card touches the header** on phones (no top space). | `login-390` | `login-390` |
 
@@ -188,3 +188,20 @@ The owner asked for a simpler home, separate Boosting and Marketplace pages, and
 - Checks: typecheck, lint, 132 unit tests, build + check-build pass; axe (wcag2a/aa, 2.1aa) 0 serious/critical on
   `/`, `/boosting/`, `/games/`, `/marketplace/` at desktop and Pixel 7. Screenshots in `docs/design/shots/stage-3/`.
 - Left for later: delete dead home CSS in `brand.css` (`hero-v2`, `.was`, `.h1-punch`, `HeroStage` styles).
+
+### Stage 4: Boosting world, game and service pages (2026-12-11, branch `design/stage-4-boosting`)
+
+- **Game page** (fixes C-13): service cards are P1 cabinet cards (ink outline, violet bezel, magenta bezel when hot,
+  gold ring when in the cart). The two-letter placeholder strip is gone; the picture strip only shows when the admin
+  set an icon. On phones the price and button sit beside the title, at most two "includes" lines show, featured deals
+  show the top three, and the filter bar no longer sticks over a quarter of the screen. Category tabs use the shared
+  key look (P1 when on); category headings get a small P1 diamond.
+  Height: 26,104 → 14,608 px at 390; 11,830 → 8,856 px at 1440.
+- **Service page**: no empty placeholder picture; game and category tags above the title; the 68 px legacy
+  `section` padding no longer applies to `.sp-sec` (it caused the big gaps). Build box is a cabinet with a P1 title
+  bar and gold total; option buttons turn P1 when picked. Height at 1440: 3,118 → ~2,030 px.
+- Styles in `src/styles/boosting.css`. Markup changes only in `ServiceList.tsx` (`ServiceCard`) and `ServicePage.tsx`;
+  data attributes, buttons and cart/pricing calls unchanged.
+- Checks: typecheck, lint, 132 unit tests, build pass; axe 0 serious/critical on `/game/aion-2/`, a service page,
+  `/boosting/`, `/game/world-of-warcraft/` at desktop and Pixel 7. Shots in `docs/design/shots/stage-4/`
+  (before: `stage-2/game-*`, `stage-2/service-*`).

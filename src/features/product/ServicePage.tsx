@@ -112,12 +112,13 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="sp-hero ph" aria-hidden="true">
-                  {d.icon ? <AdminIcon value={d.icon} className="s-ico big" /> : <span className="mono">{(d.title || "?").slice(0, 2)}</span>}
-                </div>
-              )}
+              ) : null}
+              <p className="sp-game">
+                <span className="ah-px is-p1">{g.data.name}</span>
+                {d.category ? <span className="ah-px">{d.category}</span> : null}
+              </p>
               <h1>
+                {d.icon && !gallery.length ? <AdminIcon value={d.icon} className="sp-ico" /> : null}
                 {d.title} {d.badge ? <Badge tone="hot">{d.badge}</Badge> : null}
               </h1>
               <p className="sp-meta">

@@ -100,7 +100,8 @@ export function ServiceList({ st, ctx, g, view, cart, picks, cur }: { st: Pick<C
   );
 }
 
-/** One service card (legacy render.svcRow). The price is a preview; the database prices the order again. */
+/** One service card (legacy render.svcRow). Redesign Stage 4: a cabinet card; the picture strip only shows when the
+ *  admin set an icon (the two-letter placeholder made the game page a wall on phones). The price is a preview; the database prices the order again. */
 export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: ServiceRow; first: boolean; last: boolean; canMove: boolean; cart: CartOps; picks: PickOps; cur: Currency }) {
   const d = r.data,
     pk = picks.of(r.id),
@@ -110,16 +111,16 @@ export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: 
     qty = cart.qty(r.id);
   return (
     <article className={["svc", d.hot ? "hot" : "", r.visible ? "" : "is-hidden", qty ? "in-cart" : ""].filter(Boolean).join(" ")} data-id={r.id}>
-      <div className="s-art" aria-hidden="true">
-        {d.icon ? <AdminIcon value={d.icon} className="s-ico big" /> : <span className="mono">{(d.title || "?").slice(0, 2)}</span>}
-        {d.hot ? (
-          <em className="bdg-flame">
-            <HotFlame size={54} label="Hot, popular pick" />
-          </em>
-        ) : d.badge ? (
-          <em className="bdg">{d.badge}</em>
-        ) : null}
-      </div>
+      {d.icon ? (
+        <div className="s-art" aria-hidden="true">
+          <AdminIcon value={d.icon} className="s-ico big" />
+        </div>
+      ) : null}
+      {d.hot ? (
+        <em className="bdg-flame">
+          <HotFlame size={48} label="Hot, popular pick" />
+        </em>
+      ) : null}
       <div className="s-body">
         <h3 className="name">
           <Link className="s-link" href={routes.service(r.id)}>
@@ -127,7 +128,11 @@ export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: 
           </Link>{" "}
           <HiddenBadge row={r} />
         </h3>
-        {d.badge && d.hot ? <p className="s-badge">{d.badge}</p> : null}
+        {d.badge ? (
+          <p className="s-badge">
+            <Badge tone="hot">{d.badge}</Badge>
+          </p>
+        ) : null}
         {d.summary ? <p className="s-sum">{d.summary}</p> : null}
         {(d.tags || []).length ? (
           <p className="s-tags">

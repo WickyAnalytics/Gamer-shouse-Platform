@@ -122,5 +122,6 @@
 /* Arcade House site shell: header, side tabs, menu panel, footer, cart drawer (Stage 2) */
 @import "./shell.css";
 @import "./pages.css";
+@import "./boosting.css";
 /* Arcade House: the one design system (docs/DESIGN_SYSTEM.md). Loaded last; "ah-" classes only. */
 @import "./arcade.css";
