@@ -20,7 +20,6 @@
 .plain-list{list-style:none;padding:0;margin:8px 0}.plain-list li{padding:8px 0;border-bottom:1px solid var(--line)}
 .audit-t .mono{font-family:ui-monospace,Consolas,monospace;word-break:break-word}
 .apply-card{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px;margin:14px 0}
-.roles-dlg{max-width:680px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:700px){.roles-t thead{display:none}.roles-t tr{display:block;border-bottom:1px solid var(--line);padding:10px 0}.roles-t td{display:block;border:0;padding:3px 0}.roles-act{justify-content:flex-start}}
 .roles-search{display:flex!important;flex-wrap:wrap;align-items:center}.roles-search select{width:auto;flex:0 0 auto}

@@ -10,8 +10,6 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @keyframes ambient{from{transform:translate3d(-2%,-1%,0) scale(1)}to{transform:translate3d(3%,2%,0) scale(1.08)}}
 /* pictures, GIFs, videos in any stage */
 .m-vid,.g-img{display:block;width:100%;height:100%;object-fit:cover}
-.hs-media{width:100%;height:100%;object-fit:cover}
-.hero-stage.has-media .hs-slides{transform:none}
 .g-bg .m-vid{position:absolute;inset:0}
 /* games ticker */
 .marquee{padding:0;border-block:1px solid var(--line);background:rgba(10,7,22,.55);overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}

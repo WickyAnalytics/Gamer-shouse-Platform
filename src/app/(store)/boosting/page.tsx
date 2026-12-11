@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getBuildStore } from "@/features/catalog/server";
 import { homeSeed } from "@/features/catalog/slices";
-import { BoostingPage } from "@/features/homepage/HomePage";
+import { BoostingPage } from "@/features/homepage/BoostingPage";
 
 export const metadata: Metadata = {
   title: "Boosting",

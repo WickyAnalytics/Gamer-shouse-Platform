@@ -12,8 +12,8 @@ header.top{padding:12px 0;background:none!important;border:0!important;backdrop-
 header.top .bar{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:18px;padding:8px 14px;box-shadow:0 12px 40px -18px #000}
 .brand{font:700 25px var(--disp);color:var(--text);letter-spacing:.03em}
 .brand span{background:linear-gradient(90deg,#fff,#d6b6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.nav a:not(.btn),.nav .nav-link{border-radius:10px;color:var(--mute);font-weight:600}
-.nav a:not(.btn):hover,.nav .nav-link:hover{background:rgba(168,85,255,.12);color:var(--text)}
+.nav a:not(.btn){border-radius:10px;color:var(--mute);font-weight:600}
+.nav a:not(.btn):hover{background:rgba(168,85,255,.12);color:var(--text)}
 .acct-pill{display:inline-flex;align-items:center;gap:8px;color:var(--text)!important;background:rgba(168,85,255,.14)}
 .acct-pill i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--site);color:#fff;font:700 13px var(--body)}
 .sign-btn{margin-inline-start:6px}
@@ -37,9 +37,6 @@ header.top .bar{background:var(--glass);backdrop-filter:blur(16px);border:1px so
 .hero .lead{max-width:48ch;color:#cdc5e8}
 .pill{background:var(--glass);border:1px solid var(--line);border-radius:99px}
 .rate{display:inline-flex;margin:20px 0 6px;padding:8px 16px;background:var(--glass);border:1px solid var(--line);border-radius:99px}
-.ledger-mini{padding:26px;border-radius:20px;box-shadow:var(--glow)}
-.ledger-mini h2{display:flex;align-items:center;gap:8px;color:var(--text)}
-.ledger-mini h2 .ic{color:var(--hot)}
 .strip{background:rgba(18,12,38,.6)}
 /* values */
 .v-card{position:relative;text-align:center;border-radius:20px;border:1px solid var(--line);border-top:1px solid var(--line);background:var(--glass);padding:30px 24px}
@@ -52,14 +49,6 @@ header.top .bar{background:var(--glass);backdrop-filter:blur(16px);border:1px so
 .cover{height:190px}
 .gbadge{top:14px;inset-inline-end:14px}
 /* steps strip */
-.stepbar{list-style:none;margin:0;padding:0;display:grid;gap:0;background:var(--glass);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.stepbar li{position:relative;padding:22px 22px 26px}
-.stepbar li+li{border-inline-start:1px solid var(--line)}
-.sb-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(168,85,255,.2);color:#e6d3ff;font:700 15px var(--disp);margin-bottom:10px}
-.stepbar h3{font-size:22px;text-transform:uppercase;letter-spacing:.05em}
-.stepbar p{color:var(--mute);font-size:15px;margin-top:6px}
-.sb-bar{position:absolute;inset-inline-start:22px;inset-inline-end:22px;bottom:0;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--site),var(--blue));opacity:.55}
-.stepbar li:first-child .sb-bar{opacity:1}
 /* rewards ladder + recruit ticker */
 .ladder li{border-radius:16px;background:var(--glass)}
 .ladder li b{font-size:2rem}
@@ -169,12 +158,10 @@ dialog.modal::backdrop{background:rgba(4,2,12,.8);backdrop-filter:blur(5px)}
 @layer base{
 footer{background:rgba(7,5,15,.6)}}
 @media(max-width:900px){.board{grid-template-columns:repeat(4,82vw)}header.top .bar{border-radius:16px}.rail-wrap{padding-top:74px}.toolbar{top:70px}}
-.how-grid{display:grid!important;grid-template-columns:1fr!important;gap:22px}
 .feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .feats>div{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 .feats h3{font-size:20px;margin-bottom:4px}
 .feats p{color:var(--mute);font-size:.95rem}
-.stepbar{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .d-t{min-width:0}
 .d-t b,.d-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g-head::before{inset:-190px 0 -30px}

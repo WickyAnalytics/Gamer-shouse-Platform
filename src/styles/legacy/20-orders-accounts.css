@@ -102,14 +102,8 @@ img.ico{width:1em;height:1em;border-radius:.2em}
 .tc-logo,.tp-logo{width:64px;height:64px;flex:none;border-radius:14px;font-size:44px;display:grid;place-items:center;background:var(--bg2);border:1.5px solid var(--line);overflow:hidden}
 .tc-logo.ph,.tp-logo.ph{border-radius:14px;font:700 34px var(--disp);color:var(--site)}
 img.tc-logo,img.tp-logo{width:64px;height:64px;font-size:inherit}
-.tp-title{display:flex;gap:22px;align-items:center;margin-top:8px}
 .tp-logo{width:96px;height:96px;font-size:68px}
 img.tp-logo{width:96px;height:96px}
-.tp-title h1{font-size:clamp(44px,7vw,84px);font-weight:700;line-height:.95;color:var(--site)}
-.tp-about{max-width:70ch;margin:18px 0 0;color:var(--text);white-space:pre-line}
-.team-page .cta{margin-top:22px}
-.team-page .lead{margin:10px 0 0}
-.team-page .adm-tools.static{position:static;margin-top:16px;width:fit-content}
 .badge.team{color:#c9a8ff;border-color:color-mix(in srgb,#b26bff 55%,transparent)}
 .chip-stat.t-none b{color:#ff9d5c}
 .pass-sel{width:auto;padding:6px 10px;font-size:14px;border-radius:var(--r)}
@@ -122,8 +116,6 @@ img.tp-logo{width:96px;height:96px}
 label small{color:var(--mute);font-size:13px}}
 .admin-bar{width:max-content}
 /* accounts */
-.nav .nav-link{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;opacity:.85}
-.nav .nav-link:hover{opacity:1;color:var(--accent,#b26bff)}
 .auth-tabs{margin-bottom:14px}
 .acct{border:1px solid var(--line,#2b2050);border-radius:10px;padding:10px 12px;margin:0 0 12px}
 .acct legend{padding:0 6px;font-size:.85rem;opacity:.8}

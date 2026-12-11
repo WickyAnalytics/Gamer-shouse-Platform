@@ -185,3 +185,50 @@
   flex: 1;
   justify-content: center;
 }
+
+/* ── loading: one arcade "Loading" look for every page and panel that is still fetching (Stage 7) ── */
+[aria-busy="true"]:empty {
+  display: grid;
+  place-items: center;
+  min-height: 40vh;
+  border: 0;
+  background: none;
+}
+[aria-busy="true"]:empty::before,
+p[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 10px;
+  vertical-align: -2px;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: 3px;
+  background: var(--gold);
+  box-shadow: 2px 2px 0 var(--ink);
+  animation: ah-load 0.9s var(--ease-bounce) infinite alternate;
+}
+[aria-busy="true"]:empty::before {
+  width: 22px;
+  height: 22px;
+}
+[aria-busy="true"]:empty::after {
+  content: "Loading";
+  margin-block-start: 14px;
+  font: 700 var(--fs-pixel) / 1 var(--pixel);
+  letter-spacing: var(--track-pixel);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+[aria-busy="true"]:empty {
+  grid-auto-flow: row;
+  align-content: center;
+}
+@keyframes ah-load {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+  to {
+    transform: translateY(-8px) rotate(45deg);
+  }
+}

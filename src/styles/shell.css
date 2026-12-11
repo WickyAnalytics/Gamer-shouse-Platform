@@ -522,10 +522,7 @@ a.sm-mode:hover {
   color: var(--text-3);
   margin: 14px 4px 4px;
 }
-.site-menu .sheet-links > a,
-.sm-soon,
-.sm-out,
-.sm-adm {
+.site-menu .sheet-links > a,.sm-out,.sm-adm {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -549,10 +546,6 @@ a.sm-mode:hover {
   width: 24px;
   display: inline-grid;
   place-items: center;
-}
-.sm-soon {
-  color: var(--text-2);
-  cursor: default;
 }
 .sm-adms {
   display: grid;
@@ -626,10 +619,6 @@ footer#footer::before {
 }
 .foot-bottom {
   border-top: var(--bw-sm) dashed var(--line);
-}
-.foot-modes {
-  display: inline-flex;
-  gap: 6px;
 }
 
 /* ── cart drawer ── */

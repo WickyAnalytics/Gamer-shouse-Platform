@@ -11,14 +11,10 @@ header.top.scrolled{background:rgba(10,7,19,.92);backdrop-filter:blur(10px);bord
 #menu-btn span{height:2.5px;background:var(--site);border-radius:2px}
 /* hero */
 .hero{isolation:isolate}
-.hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:56px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;font-size:14px;color:var(--mute);margin-bottom:20px}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .hero h1{font-weight:700;letter-spacing:-.005em}
 .lead{color:var(--mute);font-size:19px;max-width:54ch;margin:22px 0 30px}
-.cta{display:flex;flex-wrap:wrap;gap:12px}
-.ledger-mini{background:var(--panel);border:1px solid var(--line)}
-.ledger-mini h2{font-size:24px;margin-bottom:12px}
 /* the ledger: dotted leaders between name and price */
 .ledger{list-style:none;margin:0;padding:0}
 .ledger li{display:flex;align-items:baseline;gap:10px}
@@ -26,12 +22,6 @@ header.top.scrolled{background:rgba(10,7,19,.92);backdrop-filter:blur(10px);bord
 .l-p{font-family:var(--disp);font-weight:700;font-size:28px;line-height:1;white-space:nowrap}
 .l-p small{font:500 14px var(--body);color:var(--mute);margin-inline-start:4px}
 .l-p .q{font-size:20px;color:var(--mute);font-weight:600}
-.ledger-mini li{padding:9px 0}
-.ledger-mini li a{display:flex;align-items:baseline;gap:10px;width:100%;text-decoration:none}
-.ledger-mini .l-t{font-weight:500}
-.ledger-mini small{display:block;color:var(--mute);font-size:13px}
-.ledger-mini a:hover .l-t{color:var(--site)}
-.ledger-mini .l-p{color:var(--site)}
 .strip{padding:0;border-block:1px solid var(--line)}
 .stats{display:flex;flex-wrap:wrap;gap:12px 56px;padding:26px 0}
 .stats b{font:700 40px var(--disp);color:var(--site);margin-inline-end:10px}
@@ -102,12 +92,6 @@ input.clr{height:44px;padding:4px}
 .err{color:var(--danger);min-height:1.2em;font-size:14px}
 @layer base{
 footer{border-top:1px solid var(--line);padding:36px 0 110px}}
-.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:start}
-.foot b{font:700 24px var(--disp);color:var(--site)}
-.foot p{font-size:14px;max-width:60ch;margin-top:4px}
-.foot .links{display:flex;gap:18px}
-.foot a{color:var(--mute);text-decoration:none}
-.foot a:hover{color:var(--text)}
 .quiet{opacity:.45}
 /* game page */
 .back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;margin-bottom:20px}
@@ -131,10 +115,8 @@ footer{border-top:1px solid var(--line);padding:36px 0 110px}}
 .cat-h h2{font-weight:700}
 .ledger.big li.svc{position:relative;display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .ledger.big .l-d{align-self:flex-start;margin-top:22px;transform:none}
-.s-main{max-width:60%}
 .name{font:600 24px/1.15 var(--disp);letter-spacing:.01em}
 .tag{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;font:600 12.5px var(--body);padding:2px 8px;border-radius:6px;background:var(--bg2);border:1px solid var(--line);vertical-align:3px}
-.hot-tag{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 50%,transparent)}
 .inc li::before{color:var(--acc);margin-inline-end:8px}
 .notes{margin-top:6px;white-space:pre-line}
 .eta{margin-top:6px}
@@ -185,13 +167,7 @@ dialog.modal{border:0;padding:0;background:none;color:var(--text);max-width:100v
 .req{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--bg);display:grid;gap:8px}
 .req.st-new{border-color:var(--acc)}
 .req.st-done{opacity:.6}
-.req-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.req-top select{margin-inline-start:auto;width:auto;padding:5px 10px}
-.req-meta{display:flex;gap:6px;flex-wrap:wrap}
-.req-meta span{font-size:13px;padding:2px 10px;border-radius:6px;background:var(--bg2);color:var(--mute)}
-.req-items{margin:0;padding-inline-start:20px;font-size:15px}
 .req-msg{white-space:pre-wrap;color:#d6d8e2}
-.req-act{display:flex;gap:8px}
 .danger-b:hover{border-color:var(--danger);color:var(--danger)}
 /* admin chrome */
 .adm-tools{display:none}
@@ -216,10 +192,9 @@ body.is-admin .cart-bar{bottom:64px}
   /* section{padding:58px 0} dropped: in the old site 30-storefront.css set 68px for every width after this, and the
      CSS bundler would otherwise move that rule ahead of this one (both in @layer base). */
   .hero{padding-top:112px}
-  .hero-grid,.how-grid,.contact-grid{grid-template-columns:1fr;gap:34px}.feats{border-inline-start:0;padding-inline-start:0}
-  #menu-btn{display:flex}.nav{position:fixed;inset:68px 0 auto;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 20px 20px;transform:translateY(-130%);transition:transform .2s}
-  body.nav-open .nav{transform:none}.nav a:not(.btn){padding:12px 0;font-size:18px}.nav .btn{margin-top:8px}
-  .ledger.big li.svc{flex-wrap:wrap}.ledger.big .l-d{display:none}.s-main{max-width:none;flex:1 1 100%}.s-buy{width:100%;justify-content:space-between;margin:0}.s-buy .l-p{text-align:start}
+  .contact-grid{grid-template-columns:1fr;gap:34px}.feats{border-inline-start:0;padding-inline-start:0}
+  #menu-btn{display:flex}.nav{position:fixed;inset:68px 0 auto;flex-direction:column;align-items:stretch;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 20px 20px;transform:translateY(-130%);transition:transform .2s}.nav a:not(.btn){padding:12px 0;font-size:18px}.nav .btn{margin-top:8px}
+  .ledger.big li.svc{flex-wrap:wrap}.ledger.big .l-d{display:none}.s-buy{width:100%;justify-content:space-between;margin:0}.s-buy .l-p{text-align:start}
   .two{grid-template-columns:1fr}.toolbar{top:68px}
 }
 [hidden]{display:none!important}

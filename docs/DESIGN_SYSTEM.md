@@ -224,3 +224,22 @@ CSS only (`src/styles/rest.css`), plus checkout/team/pages states in `tools/desi
   Shots: before `docs/design/shots/stage-6-before/` (and `stage-2/`), after `docs/design/shots/stage-6/`.
 - Not checked signed in: the staff screens (needs a staff session). The `.seg` change is CSS only; check Board/List,
   Active/Archive/All and Team & roles once signed in.
+
+### Stage 7: polish (2026-12-11, branch `design/stage-7-polish`)
+
+- **Dead CSS removed**: 133 selectors (about 8 KB) for things no component renders any more: the old home hero
+  (`hero-v2`, `hero-stage`, `hs-*`, `h1-punch`, "What are you after?" tiles, old popular row, 3-tap picker "needs"),
+  old nav/step bars, old design-page swatches, `foot-modes`, `sm-soon` and others. Found with a script that lists CSS
+  classes no `.ts/.tsx` file names; pruned with postcss so everything else stays byte for byte. Kept: classes built
+  at runtime (`st-${status}`, `p-${payment}`, `pst-${status}`, `role-${role}`).
+- **Bundle budget** (public JS ≤ ~366 KB gzip): home was 367.1 KB because home, Boosting and All games shared one
+  module that imported every section. Split into `HomePage.tsx`, `BoostingPage.tsx`, `GamesPage.tsx` with a shared
+  `hub.tsx`; the runs schedule (off by default) on Boosting is its own chunk. Now: home 363.2, Boosting 365.0,
+  game 362.6, service 360.4, track 359.6 KB gzip.
+- **Loading states**: every `aria-busy` panel/page shows one arcade "Loading" (a bouncing gold pixel block + pixel
+  label) instead of an empty box; stops under reduced motion like all motion.
+- Checks: lint, 132 unit tests, build pass; axe 0 serious/critical on 12 pages (home, Boosting, All games,
+  Marketplace, game, service, track, login, account, team, 404, design) at desktop and Pixel 7.
+  Final screenshot set: `docs/design/shots/stage-7/`.
+- Still open: staff screens to be checked signed in; content items CNT-1 ("Pay before or after" text on the
+  Boosting page's "Safe and transparent" card) and CNT-2 (old raster footer emblem) are admin content.
