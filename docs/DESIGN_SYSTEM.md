@@ -33,7 +33,7 @@ that overrides parts of the other two, often with `!important`.
 | C-12 | **Spacing has no rhythm.** Service page sections are separated by very large empty gaps; the art placeholder is a huge empty box with two letters. | `80-product.css` | `service-1440` |
 | C-13 | **(FIXED Stage 4)** **Game page is a wall** on phones: 25,500 px tall at 390 px, every service a full card, no category rail. Structure fix in Stage 4. | `game-390` | `game-390` |
 | C-14 | **Override war.** 41 `!important` across the CSS; `brand.css` restyles legacy class names instead of the components owning their look. | grep | — |
-| C-15 | **Login card touches the header** on phones (no top space). | `login-390` | `login-390` |
+| C-15 | **(FIXED Stage 6)** **Login card touches the header** on phones (no top space). | `login-390` | `login-390` |
 
 ### Content conflicts found during the audit (owner fixes in admin, not code)
 
@@ -205,3 +205,22 @@ The owner asked for a simpler home, separate Boosting and Marketplace pages, and
 - Checks: typecheck, lint, 132 unit tests, build pass; axe 0 serious/critical on `/game/aion-2/`, a service page,
   `/boosting/`, `/game/world-of-warcraft/` at desktop and Pixel 7. Shots in `docs/design/shots/stage-4/`
   (before: `stage-2/game-*`, `stage-2/service-*`).
+
+### Stage 6: every other page (2026-12-11, branch `design/stage-6-rest`)
+
+CSS only (`src/styles/rest.css`), plus checkout/team/pages states in `tools/design-shots.mjs`. No component logic changed.
+
+- **One segmented toggle** (`.seg`): staff Board/List, Active/Archive/All, Team & roles tabs and the Sign in /
+  Create account switch all use the shared key look (P1 when on). Removes the last old purple toggles (TD-10 note).
+- **Dialogs and forms** (`.dlg-form`): the old purple gradient is gone; plain panel on its own page, no second frame
+  inside a dialog. Checkout total and every `.o-total` are gold; step progress is cyan for the current step.
+- **Sign in / Create account**: room under the header on phones (C-15 fixed), 520 px card with P1 bezel.
+- **Track**: title font instead of the all-caps heading, the form sits in a cabinet panel.
+- **Empty, signed-out and 404 pages** (`.page-nf`): one dashed panel. **Short pages** keep the footer at the bottom.
+- **Team and booster profiles**: stat tiles are sticker panels with pixel labels; the 68 px legacy section padding
+  no longer applies to `.tr-sec`.
+- Checks: lint, 132 unit tests, build pass; axe 0 serious/critical on `/login/`, `/signup/`, `/track/`, `/account/`,
+  `/team/gamers-house/`, `/pages/`, the 404 page and the checkout dialog, at desktop and Pixel 7.
+  Shots: before `docs/design/shots/stage-6-before/` (and `stage-2/`), after `docs/design/shots/stage-6/`.
+- Not checked signed in: the staff screens (needs a staff session). The `.seg` change is CSS only; check Board/List,
+  Active/Archive/All and Team & roles once signed in.

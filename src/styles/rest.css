@@ -1,0 +1,187 @@
+/* Arcade House: every other page (Redesign Stage 6). Sign-in, track, account, checkout, team and booster profiles,
+   empty/404 pages, and the staff screens' toggles. Unlayered, loaded last of the page files, so it wins over the
+   legacy rules it replaces. Visual only. */
+
+/* ── short pages: the footer stays at the bottom of the screen ── */
+#page {
+  min-height: calc(100vh - 120px);
+  min-height: calc(100dvh - 120px);
+}
+
+/* ── one segmented toggle for the whole site (staff Board/List, Active/Archive/All, Team & roles tabs) ── */
+.seg,
+.seg.roles-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-block: 12px;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--surface-2);
+  overflow: visible;
+}
+.seg button,
+.seg a,
+.seg.roles-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: var(--bw-sm) solid transparent;
+  border-radius: calc(var(--r-field) - 4px);
+  background: none;
+  color: var(--text-2);
+  font: 600 var(--fs-sm) / 1 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.seg button:hover,
+.seg a:hover,
+.seg.roles-tabs a:hover {
+  color: #fff;
+  background: color-mix(in srgb, var(--p1) 18%, transparent);
+  border-color: transparent;
+}
+.seg button.on,
+.seg a.on,
+.seg.roles-tabs a.on {
+  background: var(--p1);
+  border-color: var(--ink);
+  color: #fff;
+  box-shadow: var(--sh-key);
+}
+.seg button:focus-visible,
+.seg a:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+
+/* ── step progress (checkout, order status): cyan for "you are here" ── */
+.k-progress li.cur::before {
+  background: var(--neon-cyan);
+}
+.k-progress li.done::before {
+  background: var(--p1-hi);
+}
+
+/* ── totals are gold everywhere ── */
+.o-total b {
+  font: 400 2rem / 1 var(--title);
+  color: var(--gold);
+}
+
+/* ── sign in / create account (C-15: room under the header on phones) ── */
+.auth-page {
+  max-width: 520px;
+  padding-block: 40px 64px;
+}
+@media (max-width: 560px) {
+  .auth-page {
+    padding-block: 24px 48px;
+  }
+}
+
+/* ── track your order and the account page ── */
+.track {
+  padding-top: 48px;
+  padding-bottom: 64px;
+}
+.track h1 {
+  font: 400 clamp(2.25rem, 5vw, 3.5rem) / 1.05 var(--title);
+  text-transform: none;
+  letter-spacing: 0;
+  color: #fff;
+}
+.track-form {
+  flex-wrap: wrap;
+  padding: 16px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--bezel-cyan), var(--sh-sticker);
+  max-width: 560px;
+}
+.track-form input {
+  flex: 1 1 220px;
+  max-width: none;
+}
+
+/* ── empty, signed-out and not-found pages: one framed panel ── */
+.page-nf {
+  max-width: 640px;
+  margin: 56px auto;
+  padding: 36px 28px;
+  border: var(--bw-sm) dashed var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg2);
+  text-align: center;
+}
+.page-nf h1,
+.page-nf h2 {
+  font: 400 clamp(1.75rem, 4vw, 2.5rem) / 1.1 var(--title);
+  color: #fff;
+}
+
+/* ── team and booster profiles ── */
+.tr-page section.tr-sec,
+.tr-sec {
+  padding: 0;
+  margin-block: 36px;
+}
+.tr-sec > h2 {
+  font: 400 1.6rem / 1.1 var(--title);
+  color: #fff;
+}
+.tr-stats > div {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--sh-sticker-sm);
+}
+.tr-stats dt {
+  font: 700 var(--fs-pixel) / 1.2 var(--pixel);
+  text-transform: uppercase;
+  letter-spacing: var(--track-pixel);
+  color: var(--text-2);
+}
+.tr-stats dd {
+  font: 400 1.5rem / 1.1 var(--title);
+  color: #fff;
+}
+.tr-head h1 {
+  font-family: var(--title);
+  font-weight: 400;
+}
+
+/* ── forms in dialogs and on their own page: the plain panel, not the old purple gradient ── */
+.dlg-form {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--sh-sticker);
+}
+.ah-sheet .dlg-form,
+.ah-drawer .dlg-form {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.dlg-form > h3 {
+  font: 400 1.5rem / 1.1 var(--title);
+  color: #fff;
+  margin: 0;
+}
+.auth-page .dlg-form {
+  width: 100%;
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+}
+.seg.auth-tabs {
+  display: flex;
+  margin: 0;
+}
+.seg.auth-tabs button {
+  flex: 1;
+  justify-content: center;
+}

@@ -28,8 +28,11 @@ const PAGES = {
   // open states, shot on the Aion 2 page: the menu panel, and the cart drawer with one item in it
   menu: "game/aion-2/#menu",
   cart: "game/aion-2/#cart",
+  checkout: "game/aion-2/#checkout",
+  team: "team/gamers-house/",
+  pages: "pages/",
 };
-const STATES = new Set(["menu", "cart"]);
+const STATES = new Set(["menu", "cart", "checkout"]);
 const WIDTHS = [390, 768, 1440];
 const names = only.length ? only : Object.keys(PAGES);
 mkdirSync(out, { recursive: true });
@@ -53,14 +56,18 @@ for (const w of WIDTHS) {
     await page.addStyleTag({ content: "#cookie-bar{display:none!important}" }).catch(() => {});
     await page.waitForTimeout(600);
     if (n === "menu") await page.locator("#menu-btn").click();
-    if (n === "cart") {
+    if (n === "cart" || n === "checkout") {
       await page.locator(".svc .btn.primary").first().click();
       await page.locator(".hdr-cart").click();
+    }
+    if (n === "checkout") {
+      await page.waitForTimeout(500);
+      await page.locator(".cd .btn.primary").first().click();
     }
     if (STATES.has(n)) await page.waitForTimeout(700);
     const file = join(out, `${n}-${w}.jpg`);
     await page.screenshot({ path: file, fullPage: !STATES.has(n), type: "jpeg", quality: 72 });
-    if (n === "cart") await page.evaluate(() => localStorage.clear());
+    if (n === "cart" || n === "checkout") await page.evaluate(() => localStorage.clear());
     console.log(file);
   }
   await ctx.close();
