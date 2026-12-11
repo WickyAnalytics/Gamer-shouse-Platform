@@ -9,15 +9,20 @@ import type { PageSeed } from "@/features/catalog/use-view";
 import { MOVED } from "./lib/sections";
 import { HubSections, useHub } from "./hub";
 import { Hero, Promo } from "./sections/Hero";
-import { How } from "./sections/Lists";
+import { How, Protection, Values } from "./sections/Lists";
+import { rowsOf } from "@/features/catalog/lib/catalog";
 import { Faq, Reviews } from "./sections/People";
 
 /** The home page's own sections. Everything else lives on the Boosting and All games pages. */
 function useHomeSections(seed: PageSeed, mark?: React.ReactNode) {
-  const { v, ctx, st, s, games, cur, discord } = useHub(seed);
+  const { v, ctx, st, s, discord } = useHub(seed);
   const map: Record<string, () => React.ReactNode> = {
     promo: () => <Promo s={s} />,
-    hero: () => <Hero st={st} s={s} games={games} cur={cur} mark={mark} />,
+    hero: () => <Hero s={s} mark={mark} />,
+    values: () => <Values s={s} />,
+    protection: () => (
+      <Protection s={s} guaranteePage={rowsOf(st, "page").some((r) => r.visible && r.data.slug === "guarantee")} />
+    ),
     how: () => <How s={s} />,
     reviews: () => <Reviews st={st} ctx={ctx} reviews={v.reviews} s={s} />,
     faq: () => <Faq st={st} ctx={ctx} />,

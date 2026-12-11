@@ -12,7 +12,7 @@ const ARC = "M18 80 C18 40 38 16 64 16 C90 16 110 40 110 80";
 const CORD = "M110 97 Q110 115 88 116";
 const line = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-function HouseSvg({ size }: { size: number }) {
+function HouseSvg({ size, play = false }: { size: number; play?: boolean }) {
   const raw = useId().replace(/[^a-zA-Z0-9]/g, "");
   const g = `hm${raw}g`;
   const h = `hm${raw}h`;
@@ -108,6 +108,12 @@ function HouseSvg({ size }: { size: number }) {
             <path d="M59.5 85 Q64 82.5 68.5 85 Q64 89 59.5 85Z" fill="#FF6F91" />
             <path d="M58 78.6 H70 V80.4 Q64 81.4 58 80.4Z" fill="#fff" />
           </g>
+          {play ? (
+            <g className="hm-wow">
+              <ellipse cx="64" cy="83" rx="5.5" ry="7" fill="#3A1030" stroke={OUT} strokeWidth="2.4" />
+              <ellipse cx="64" cy="86" rx="3" ry="2.6" fill="#FF6F91" />
+            </g>
+          ) : null}
         </g>
       </g>
     </svg>
@@ -143,6 +149,16 @@ export function MorphMark({ size = 56, className }: { size?: number; className?:
       aria-hidden="true"
     >
       <HouseSvg size={size} />
+    </span>
+  );
+}
+
+/** The house in the middle of "Select your mode" (home): no idle loop; the page moves its eyes to follow the mouse,
+ *  gives it a :O face over Boosting or Marketplace and rolls it on click (Hero.tsx sets the classes and CSS variables). */
+export function PlayMark({ size = 56, className }: { size?: number; className?: string }) {
+  return (
+    <span className={`hm-play${className ? ` ${className}` : ""}`} style={{ width: size, height: size }} aria-hidden="true">
+      <HouseSvg size={size} play />
     </span>
   );
 }

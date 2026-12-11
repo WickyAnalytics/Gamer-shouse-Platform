@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { btn } from "@/components/ui/Button";
 import { routes } from "@/lib/routes";
 import { bump } from "@/lib/motion";
@@ -17,6 +17,9 @@ import { useAuth } from "@/features/auth/store";
 import { useChatUi } from "./state";
 import * as M from "./chat-model";
 import type { Card, Msg } from "./chat-model";
+import { HelpHome, HelpSearch, HelpTabs, type Go, type View } from "./HelpDesk";
+
+const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 const when = (t?: string) => {
   try {
@@ -95,6 +98,9 @@ export function ChatPanel() {
   const log = useRef<HTMLOListElement>(null);
   const near = useRef(true);
   const storeRef = useRef(store);
+  // which screen shows: the help-center Home and Help, or the conversation (Messages)
+  const [pick, setPick] = useState<View | null>(null);
+  const view: View = pick ?? (s.thread ? "chat" : "home");
 
   // what the chat needs from the rest of the site (legacy chatHost)
   useEffect(() => {
@@ -139,7 +145,7 @@ export function ChatPanel() {
   // a problem report on an order opened a chat for this browser
   useEffect(() => {
     const a = useChatUi.getState().takeAttach();
-    if (a) void M.attach(a.thread, a.token);
+    if (a) void M.attach(a.thread, a.token).then(() => setPick("chat"));
   }, [attachReq]);
 
   // open / close
@@ -153,6 +159,12 @@ export function ChatPanel() {
       await M.loadCfg();
       if (M.useChat.getState().thread) await M.poll();
       if (!live) return;
+      // "Ask for a price" and "Talk to a human" links go straight to the conversation
+      if (focusHuman || useChatUi.getState().draft) {
+        setPick("chat");
+        await frames();
+        if (!live) return;
+      }
       const p = panel.current;
       const draft = useChatUi.getState().takeDraft();
       const box = p?.querySelector<HTMLTextAreaElement>("#cp-text");
@@ -191,6 +203,10 @@ export function ChatPanel() {
     });
   }, []);
 
+  useEffect(() => {
+    if (view === "chat" && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [view]);
+
   const close = () => {
     useChatUi.getState().setOpen(false);
     // the button is hidden while the panel is open; show it now so focus can go back to it
@@ -202,6 +218,22 @@ export function ChatPanel() {
   const pageOrder = open ? pageCtx(store).order : "";
   const av = String(cfg.avatar || "").trim();
   const showRate = s.rate;
+
+  const go: Go = {
+    close,
+    toChat: (ask) => {
+      setPick("chat");
+      void frames().then(() => {
+        const box = panel.current?.querySelector<HTMLTextAreaElement>("#cp-text");
+        if (ask && box && !box.value.trim()) box.value = ask;
+        (panel.current?.querySelector<HTMLElement>("#cp-name") ?? box)?.focus();
+      });
+    },
+    toAgent: () => {
+      setPick("chat");
+      void frames().then(() => M.human(() => panel.current?.querySelector<HTMLElement>("#cp-name")?.focus()));
+    },
+  };
 
   const onCardAdd = (m: Msg, ci: number) => {
     const c = m.meta?.cards?.[ci] as (Card & { line?: unknown; discount?: unknown }) | undefined;
@@ -250,147 +282,156 @@ export function ChatPanel() {
               ×
             </button>
           </div>
-          <div className="cp-bar">
-            <button
-              type="button"
-              className={btn("ghost sm") + " cp-human"}
-              data-chat="human"
-              disabled={s.status === "waiting" || s.status === "assigned"}
-              onClick={() => void M.human(() => panel.current?.querySelector<HTMLElement>("#cp-name")?.focus())}
-            >
-              Talk to a human
-            </button>
-            {s.order || pageOrder ? (
-              <span className="muted">
-                About order <b>{s.order || pageOrder}</b>
-              </span>
-            ) : null}
-          </div>
-          <ol
-            ref={log}
-            className="cp-log"
-            id="cp-log"
-            tabIndex={0}
-            aria-live="polite"
-            aria-label="Conversation"
-            onScroll={(e) => {
-              const l = e.currentTarget;
-              near.current = l.scrollHeight - l.scrollTop - l.clientHeight < 80;
-            }}
-          >
-            <li className="cp-msg bot">
-              <span className="cp-who">{cfg.agent_name || "Assistant"}</span>
-              <p dir="auto">{cfg.welcome || "Hi! How can we help?"}</p>
-            </li>
-            {s.msgs.map((m, idx) => (
-              <MsgItem key={m.id ?? `l${m.lk}`} m={m} idx={idx} s={s} onAdd={onCardAdd} close={close} />
-            ))}
-            {s.offerLeave && !s.left ? <LeaveForm email={M.getHost().email()} /> : null}
-            {showRate ? <RateForm /> : null}
-            {s.thanks ? (
-              <li className="cp-sys">
-                Thanks for your feedback!{" "}
+          {view === "home" ? (
+            <HelpHome signedIn={signed} go={go} toHelp={() => setPick("help")} />
+          ) : view === "help" ? (
+            <HelpSearch store={store} signedIn={signed} go={go} />
+          ) : (
+            <>
+              <div className="cp-bar">
                 <button
                   type="button"
-                  className="linkish"
-                  data-chat="new"
-                  onClick={() => {
-                    M.newChat();
-                    requestAnimationFrame(() =>
-                      panel.current?.querySelector<HTMLElement>("#cp-text, #cp-name")?.focus(),
-                    );
-                  }}
+                  className={btn("ghost sm") + " cp-human"}
+                  data-chat="human"
+                  disabled={s.status === "waiting" || s.status === "assigned"}
+                  onClick={() => void M.human(() => panel.current?.querySelector<HTMLElement>("#cp-name")?.focus())}
                 >
-                  Start a new chat
+                  Talk to a human
                 </button>
-              </li>
-            ) : null}
-          </ol>
-          <p className="cp-err err" id="cp-err" role="alert">
-            {s.err}
-          </p>
-          <div id="cp-form" key={s.paintN}>
-            {!s.thread && !signed ? (
-              <form
-                id="cp-start"
-                className="cp-start"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = e.currentTarget;
-                  void M.submitText(f, f.querySelector<HTMLTextAreaElement>("#cp-text")?.value || "", () => {});
+                {s.order || pageOrder ? (
+                  <span className="muted">
+                    About order <b>{s.order || pageOrder}</b>
+                  </span>
+                ) : null}
+              </div>
+              <ol
+                ref={log}
+                className="cp-log"
+                id="cp-log"
+                tabIndex={0}
+                aria-live="polite"
+                aria-label="Conversation"
+                onScroll={(e) => {
+                  const l = e.currentTarget;
+                  near.current = l.scrollHeight - l.scrollTop - l.clientHeight < 80;
                 }}
               >
-                <p className="muted">Tell us who you are so we can reply if you leave.</p>
-                <div className="two">
-                  <label>
-                    Name
-                    <input id="cp-name" name="name" required maxLength={80} autoComplete="name" />
-                  </label>
-                  <label>
-                    E-mail
-                    <input name="email" type="email" required maxLength={160} autoComplete="email" />
-                  </label>
-                </div>
-                {pageOrder ? null : (
-                  <label>
-                    Order code (optional)
-                    <input name="order" maxLength={40} placeholder="e.g. GH-3F9A27C1" autoComplete="off" />
-                  </label>
-                )}
-                <label>
-                  Message
-                  <textarea
-                    id="cp-text"
-                    name="text"
-                    rows={2}
-                    maxLength={2000}
-                    required
-                    dir="auto"
-                    placeholder="Ask about a service, a price or your order"
-                  />
-                </label>
-                <button className={btn("primary")} type="submit">
-                  Start chat
-                </button>
-              </form>
-            ) : (
-              <form
-                id="cp-send"
-                className="cp-send"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const f = e.currentTarget,
-                    t = f.querySelector<HTMLTextAreaElement>("#cp-text");
-                  void M.submitText(f, t?.value || "", () => {
-                    if (t) t.value = "";
-                  });
-                }}
-              >
-                <label className="sr-only" htmlFor="cp-text">
-                  Your message
-                </label>
-                <textarea
-                  id="cp-text"
-                  name="text"
-                  rows={1}
-                  maxLength={2000}
-                  dir="auto"
-                  placeholder="Type a message…"
-                  disabled={s.busy}
-                  onKeyDown={(e) => {
-                    // Enter sends, Shift+Enter makes a new line
-                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                <li className="cp-msg bot">
+                  <span className="cp-who">{cfg.agent_name || "Assistant"}</span>
+                  <p dir="auto">{cfg.welcome || "Hi! How can we help?"}</p>
+                </li>
+                {s.msgs.map((m, idx) => (
+                  <MsgItem key={m.id ?? `l${m.lk}`} m={m} idx={idx} s={s} onAdd={onCardAdd} close={close} />
+                ))}
+                {s.offerLeave && !s.left ? <LeaveForm email={M.getHost().email()} /> : null}
+                {showRate ? <RateForm /> : null}
+                {s.thanks ? (
+                  <li className="cp-sys">
+                    Thanks for your feedback!{" "}
+                    <button
+                      type="button"
+                      className="linkish"
+                      data-chat="new"
+                      onClick={() => {
+                        M.newChat();
+                        requestAnimationFrame(() =>
+                          panel.current?.querySelector<HTMLElement>("#cp-text, #cp-name")?.focus(),
+                        );
+                      }}
+                    >
+                      Start a new chat
+                    </button>
+                  </li>
+                ) : null}
+              </ol>
+              <p className="cp-err err" id="cp-err" role="alert">
+                {s.err}
+              </p>
+              <div id="cp-form" key={s.paintN}>
+                {!s.thread && !signed ? (
+                  <form
+                    id="cp-start"
+                    className="cp-start"
+                    onSubmit={(e) => {
                       e.preventDefault();
-                      e.currentTarget.form?.requestSubmit();
-                    }
-                  }}
-                />
-                <button className={btn("primary")} type="submit" disabled={s.busy} aria-label="Send">
-                  Send
-                </button>
-              </form>
-            )}
-          </div>
+                      const f = e.currentTarget;
+                      void M.submitText(f, f.querySelector<HTMLTextAreaElement>("#cp-text")?.value || "", () => {});
+                    }}
+                  >
+                    <p className="muted">Tell us who you are so we can reply if you leave.</p>
+                    <div className="two">
+                      <label>
+                        Name
+                        <input id="cp-name" name="name" required maxLength={80} autoComplete="name" />
+                      </label>
+                      <label>
+                        E-mail
+                        <input name="email" type="email" required maxLength={160} autoComplete="email" />
+                      </label>
+                    </div>
+                    {pageOrder ? null : (
+                      <label>
+                        Order code (optional)
+                        <input name="order" maxLength={40} placeholder="e.g. GH-3F9A27C1" autoComplete="off" />
+                      </label>
+                    )}
+                    <label>
+                      Message
+                      <textarea
+                        id="cp-text"
+                        name="text"
+                        rows={2}
+                        maxLength={2000}
+                        required
+                        dir="auto"
+                        placeholder="Ask about a service, a price or your order"
+                      />
+                    </label>
+                    <button className={btn("primary")} type="submit">
+                      Start chat
+                    </button>
+                  </form>
+                ) : (
+                  <form
+                    id="cp-send"
+                    className="cp-send"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const f = e.currentTarget,
+                        t = f.querySelector<HTMLTextAreaElement>("#cp-text");
+                      void M.submitText(f, t?.value || "", () => {
+                        if (t) t.value = "";
+                      });
+                    }}
+                  >
+                    <label className="sr-only" htmlFor="cp-text">
+                      Your message
+                    </label>
+                    <textarea
+                      id="cp-text"
+                      name="text"
+                      rows={1}
+                      maxLength={2000}
+                      dir="auto"
+                      placeholder="Type a message…"
+                      disabled={s.busy}
+                      onKeyDown={(e) => {
+                        // Enter sends, Shift+Enter makes a new line
+                        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          e.currentTarget.form?.requestSubmit();
+                        }
+                      }}
+                    />
+                    <button className={btn("primary")} type="submit" disabled={s.busy} aria-label="Send">
+                      Send
+                    </button>
+                  </form>
+                )}
+              </div>
+            </>
+          )}
+          <HelpTabs view={view} set={setPick} unread={!!s.thread && s.status !== "resolved"} />
         </>
       ) : null}
     </section>

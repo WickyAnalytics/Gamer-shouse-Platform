@@ -61,33 +61,6 @@ a.ah-mode-side .ah-btn {
   margin: 22px auto 0;
   font-family: var(--ui);
 }
-.home-hero .pick3 {
-  max-width: 980px;
-  margin: 28px auto 0;
-  display: grid;
-  grid-template-columns: auto 1fr 1fr auto;
-  align-items: end;
-  gap: 14px 18px;
-}
-.home-hero .pick3 .p3-step {
-  margin: 0;
-}
-.p3-title {
-  margin: 0;
-  align-self: center;
-}
-.home-hero .p3-foot {
-  margin: 0;
-  gap: 14px;
-}
-.home-hero .p3-all {
-  grid-column: 1 / -1;
-  justify-self: center;
-}
-.hh-pop {
-  max-width: 980px;
-  margin: 40px auto 0;
-}
 .hh-pops {
   list-style: none;
   margin: 0;
@@ -116,13 +89,6 @@ a.ah-mode-side .ah-btn {
   inset-inline-end: -10px;
 }
 @media (max-width: 900px) {
-  .home-hero .pick3 {
-    grid-template-columns: 1fr 1fr;
-  }
-  .p3-title,
-  .home-hero .p3-foot {
-    grid-column: 1 / -1;
-  }
   .hh-pops {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -130,9 +96,6 @@ a.ah-mode-side .ah-btn {
 @media (max-width: 560px) {
   .home-hero {
     padding-top: 24px;
-  }
-  .home-hero .pick3 {
-    grid-template-columns: 1fr;
   }
   .ah-mode-side p {
     font-size: var(--fs-sm);
@@ -193,29 +156,6 @@ a.ah-mode-side .ah-btn {
 }
 
 /* ── marketplace (coming soon) ── */
-.mk-kinds {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 16px;
-}
-.mk-kinds li {
-  justify-items: start;
-}
-.mk-ic {
-  font-size: 2rem;
-  line-height: 1;
-}
-.mk-kinds b {
-  font: 400 1.375rem / 1 var(--title);
-  color: #fff;
-}
-.mk-kinds small {
-  color: var(--text-2);
-  font: 500 var(--fs-sm) / 1.4 var(--ui);
-}
 .mk-steps {
   list-style: none;
   margin: 0;
@@ -236,5 +176,412 @@ a.ah-mode-side .ah-btn {
 @media (max-width: 760px) {
   .mk-steps {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ── the playful house in "Select your mode" (owner feedback, 11 Dec 2026) ── */
+.hh-house {
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.hh-house:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 4px;
+}
+.hm-play {
+  display: inline-block;
+  flex: none;
+}
+.hm-play .hm-svg * {
+  animation: none;
+}
+/* pupils follow the mouse (Hero.tsx sets --px and --py in drawing units) */
+.hm-play .hm-pup {
+  transform: translate(calc(var(--px, 0) * 1px), calc(var(--py, 0) * 1px));
+  transition: transform 0.08s linear;
+}
+.hm-play .hm-wow {
+  display: none;
+}
+/* :O while the mouse is over Boosting or Marketplace: eyes open wide, mouth round, brows up */
+.hh-house.is-wow .hm-mouth {
+  display: none;
+}
+.hh-house.is-wow .hm-wow {
+  display: inline;
+}
+.hh-house.is-wow .hm-eye {
+  transform: scale(1.12);
+}
+.hh-house.is-wow .hm-brow {
+  transform: translateY(-3px);
+}
+.hm-play .hm-eye,
+.hm-play .hm-brow {
+  transition: transform 0.15s var(--ease-bounce);
+}
+/* click: roll to the Boosting wall, squash on the hit, roll back to the middle */
+.hh-house.is-rolling {
+  animation: hh-roll 1.6s var(--ease-squash, ease-in-out) both;
+}
+@keyframes hh-roll {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  42% {
+    transform: translateX(var(--rx, -120px)) rotate(var(--rr, -360deg));
+  }
+  48% {
+    transform: translateX(var(--rx, -120px)) rotate(var(--rr, -360deg)) scale(0.82, 1.12);
+  }
+  56% {
+    transform: translateX(calc(var(--rx, -120px) * 0.94)) rotate(var(--rr, -360deg)) scale(1.06, 0.95);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ── All games: pick a mode first ── */
+.games-mode {
+  margin-block-start: 4px;
+}
+.games-mode .ah-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.games-mode .ah-tab[aria-current="page"] {
+  background: var(--p1);
+  color: #fff;
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.hh-pop {
+  max-width: none;
+  margin: 0;
+  padding: 32px 0 0;
+}
+.hh-pop .hh-pops {
+  max-width: none;
+}
+
+/* ── Boosting hero: game art behind, popular offers beside ── */
+.bh {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 44px 0 40px;
+  border-block-end: var(--bw) solid var(--ink);
+}
+.bh-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 70%, transparent 100%);
+}
+.bh-art .g-img,
+.bh-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bh::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--bg) 20%, color-mix(in srgb, var(--bg) 55%, transparent) 60%, var(--bg) 100%);
+}
+.bh-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  gap: 32px;
+  align-items: center;
+}
+.bh-copy {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.bh-copy h1 {
+  margin: 0;
+  font-size: clamp(2.75rem, 7vw, 5rem);
+}
+.bh-copy .ah-lead {
+  max-width: 48ch;
+  margin: 0;
+}
+.bh-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 4px 0 0;
+  font-family: var(--ui);
+}
+.bh-offers {
+  display: grid;
+  gap: 12px;
+  background: color-mix(in srgb, var(--surface-1) 92%, transparent);
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+  backdrop-filter: blur(6px);
+}
+.bh-offers h2 {
+  margin: 0;
+}
+.bh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.bh-list li {
+  display: grid;
+}
+.bh-card {
+  align-content: start;
+  padding: 14px;
+  min-height: 150px;
+}
+.bh-card b {
+  font: 600 var(--fs-sm) / 1.25 var(--ui);
+  color: #fff;
+}
+.bh-card .ah-caps {
+  color: var(--text-2);
+}
+.bh-card .ah-price {
+  margin-block-start: auto;
+  font-size: 1.5rem;
+}
+.bh-eta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-xs, 0.75rem);
+}
+.bh-how {
+  padding-bottom: 8px;
+}
+@media (max-width: 960px) {
+  .bh-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .bh {
+    padding: 28px 0 28px;
+  }
+  .bh-list {
+    grid-template-columns: 1fr;
+  }
+  .bh-card {
+    min-height: 0;
+  }
+}
+
+/* ── marketplace, laid out like a market (owner feedback 11 Dec 2026): categories, games, filters, offers ── */
+.mk-head .wrap {
+  gap: 10px;
+}
+.mk-head .crumbs {
+  margin: 0;
+}
+.mk-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+.mk-kinds .ah-chip {
+  min-height: 44px;
+  text-decoration: none;
+}
+.mk-kinds .ah-chip[aria-pressed="true"] {
+  background: var(--p2);
+  color: #fff;
+  border-color: var(--ink);
+}
+.mk-games-sec {
+  padding: 22px 0 0;
+}
+.mk-games-sec h2 {
+  margin: 0 0 10px;
+  color: var(--text-2);
+}
+.mk-games {
+  list-style: none;
+  margin: 0;
+  padding: 2px 2px 8px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.mk-game {
+  position: relative;
+  display: grid;
+  align-items: end;
+  width: 168px;
+  height: 64px;
+  padding: 0 12px 8px;
+  overflow: hidden;
+  isolation: isolate;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-field);
+  background: var(--surface-2);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: var(--sh-sticker-sm);
+}
+.mk-game-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.6;
+}
+.mk-game-art .g-img,
+.mk-game-art svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mk-game::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, rgba(11, 13, 20, 0.92), rgba(11, 13, 20, 0.2));
+}
+.mk-game b {
+  font: 600 var(--fs-sm) / 1.15 var(--ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mk-game[aria-pressed="true"] {
+  border-color: var(--p2-hi);
+  box-shadow: inset 0 0 0 2px var(--p2-hi), var(--sh-sticker-sm);
+}
+.mk-game:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+.mk-body {
+  padding-top: 24px;
+}
+.mk-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.mk-filter {
+  display: grid;
+  gap: 14px;
+  position: sticky;
+  top: calc(var(--hdr-h, 72px) + 16px);
+}
+.mk-filter h2 {
+  margin: 0;
+}
+.mk-filter fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-block-start: var(--bw-sm) dashed var(--line);
+  min-width: 0;
+}
+.mk-filter legend {
+  float: left;
+  width: 100%;
+  margin-block-end: 6px;
+  font: 700 var(--fs-pixel) / 1.2 var(--pixel);
+  letter-spacing: var(--track-pixel);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.mk-filter .chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: var(--fs-sm);
+}
+.mk-filter fieldset:disabled {
+  opacity: 0.75;
+}
+.mk-f-note {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+.mk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mk-bar .search {
+  flex: 1 1 260px;
+  max-width: none;
+}
+.mk-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.mk-count {
+  margin: 12px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.mk-count b {
+  color: #fff;
+}
+.mk-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 44px 24px;
+  border: var(--bw-sm) dashed var(--line);
+  border-radius: var(--r-card);
+  background: var(--bg2);
+  text-align: center;
+}
+.mk-empty h3,
+.mk-empty p {
+  margin: 0;
+}
+.mk-empty p {
+  max-width: 52ch;
+}
+.mk-empty .hub-cta {
+  justify-content: center;
+}
+.mk-empty-ic {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+@media (max-width: 860px) {
+  .mk-grid {
+    grid-template-columns: 1fr;
+  }
+  .mk-filter {
+    position: static;
   }
 }

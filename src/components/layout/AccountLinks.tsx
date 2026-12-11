@@ -41,7 +41,7 @@ export function AccountLinks({ ctx, onPick }: { ctx: Ctx; onPick?: () => void })
       )}
       {ctx.roles && (
         <Link href={routes.roles()} onClick={onPick}>
-          Team &amp; roles
+          Members
         </Link>
       )}
       <button

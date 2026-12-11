@@ -243,3 +243,30 @@ CSS only (`src/styles/rest.css`), plus checkout/team/pages states in `tools/desi
   Final screenshot set: `docs/design/shots/stage-7/`.
 - Still open: staff screens to be checked signed in; content items CNT-1 ("Pay before or after" text on the
   Boosting page's "Safe and transparent" card) and CNT-2 (old raster footer emblem) are admin content.
+
+### Stage 8: owner feedback (2026-12-11, branch `design/stage-8-feedback`)
+
+- **Home**: Quick order removed. "Popular right now" moved to All games, under a Boosting / Marketplace (soon) switch
+  so the client picks a side first. "Why us" cards and House Guarantee moved back to Home (`MOVED` in
+  `homepage/lib/sections.ts`; keys unchanged). The middle house (`PlayMark`) follows the pointer with its eyes, makes
+  an "O" face while Boosting or Marketplace is hovered or focused, and on click rolls to the left wall and bounces
+  back (`hh-roll`); no motion under reduced motion.
+- **Boosting**: new hero (`sections/BoostHero.tsx`) with the top game's art, "Popular offers" by category tabs, and a
+  three-step "How it works" (Pick your boost / Pay first / We play, you track). "Choose a team" and "Our boosters"
+  are no longer shown to clients (section `teams` is staff-only; staff see people in Members).
+- **Marketplace**: G2G-style shell: game picker, category chips (Accounts, Coins, Items, Top-ups), filters and sort
+  (disabled until offers exist), an honest "No offers yet" result and "How it will work". No listings, no fake data.
+- **Members** (was "Team & roles"): `/roles/` tab and every menu link renamed. Search plus filters Everyone / Clients /
+  Boosters / Admins & support / Sellers. Each row opens a details dialog: the person's facts, orders placed (with the
+  booster who did each), jobs done as a booster, and the existing role / suspend / owner actions. Sellers is empty
+  until the seller system exists. Uses the existing `admin_users` RPC and staff order list; no new queries.
+- **Support chat**: help-center front with Home / Help / Messages tabs (`chat/widget/HelpDesk.tsx`). Home: greeting,
+  "Talk to a live agent", search, topics Boosting / Marketplace / My orders, each with short answers and links. Help:
+  searchable answers plus the site FAQ. Messages: the unchanged private conversation; "Live agent" uses the existing
+  human handoff, so it lands in the Support inbox. Chat logic and RPCs untouched.
+- Checks: lint, typecheck, 132 unit tests, build pass; axe 0 serious/critical on home, Boosting, All games,
+  Marketplace (desktop and Pixel 7) and on every chat screen. Bundle: home 361.1, Boosting 363.7, game 361.2,
+  service 359.0, track 358.2 KB gzip. Screenshots: `docs/design/shots/stage-8/`.
+- **Not built (needs the database, separate project)**: sellers listing their own offers and prices on the
+  marketplace (seller role, listings, admin-managed games and categories); categories unified across all games for
+  boosting (catalog restructure). Booster pay stays out of prices: boosters work under agreements with the owners.

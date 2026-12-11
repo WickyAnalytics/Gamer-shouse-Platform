@@ -158,7 +158,7 @@ export function MobileSheetMenu({
           ) : null}
           {ctx.roles ? (
             <L onPick={close} href={routes.roles()} icon="🔑">
-              Team &amp; roles
+              Members
             </L>
           ) : null}
         </>

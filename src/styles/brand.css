@@ -417,94 +417,7 @@ html {
   pointer-events: none;
 }
 
-/* ── quick order (home) ── */
-.pick3 {
-  background: var(--panel);
-  border: 2.5px solid var(--ink);
-  box-shadow: 6px 6px 0 var(--ink);
-  border-radius: 24px;
-  padding: 22px;
-  display: grid;
-  gap: 16px;
-}
-.p3-step {
-  display: grid;
-  gap: 10px;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-.p3-step legend,
-.p3-lg {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  margin-bottom: 10px;
-  color: #fff;
-  font: 600 17px var(--ui);
-}
-.p3-lg {
-  margin: 0;
-}
-.p3-step legend b,
-.p3-lg b {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #fff;
-  color: var(--ink);
-  font: 700 15px var(--ui);
-  border: 2.5px solid var(--ink);
-}
-.pick3 select {
-  width: 100%;
-  min-height: 50px;
-  border-radius: 14px;
-  background: var(--panel2);
-  color: var(--text);
-  border: 2.5px solid var(--line);
-  padding: 0 14px;
-  font: 500 16px var(--ui);
-}
-.p3-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  border-top: 2px dashed var(--line);
-  padding-top: 14px;
-}
-.p3-price {
-  display: block;
-  font: 400 34px/1 var(--title);
-  color: #fff;
-}
-.p3-price small {
-  font: 600 14px var(--ui);
-  color: var(--mute);
-}
-.p3-eta {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--mute);
-  font: 600 13px var(--ui);
-}
-.p3-foot .btn {
-  min-height: 52px;
-  font-size: 18px;
-}
-.p3-all {
-  justify-self: start;
-  color: var(--gold);
-  font: 600 14px var(--ui);
-  text-underline-offset: 3px;
-}
+
 
 /* popular row */
 .popc-hot {
@@ -514,11 +427,6 @@ html {
 }
 
 /* what are you after? */
-@media (max-width: 560px) {
-  .pick3 {
-    padding: 16px;
-  }
-}
 
 /* ── the rest of the home page in the same sticker style ── */
 .sec-head h2,

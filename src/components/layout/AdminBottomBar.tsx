@@ -121,7 +121,7 @@ export function AdminBottomBar() {
       )}
       {c.roles && (
         <Link className={ghost} href={routes.roles()}>
-          Team &amp; roles
+          Members
         </Link>
       )}
       {needsMfa(a) && (

@@ -9,14 +9,14 @@ export const HOME_SECTIONS = [
   ["hot", "Top services (Boosting page)"],
   ["runs", "Upcoming runs schedule (Boosting page)"],
   ["games", "All games grid (All games page)"],
-  ["values", "Why us cards (Boosting page)"],
+  ["values", "Why us cards"],
   ["stats", "Numbers strip (Boosting page)"],
   ["ticker", "Games ticker (All games page)"],
   ["how", "How it works"],
-  ["protection", "Buyer protection (Boosting page)"],
+  ["protection", "House Guarantee"],
   ["reviews", "Reviews wall"],
   ["rewards", "VIP ladder, rewards (Boosting page)"],
-  ["teams", "Teams and boosters (Boosting page)"],
+  ["teams", "Teams and boosters (hidden from clients: see Members)"],
   ["faq", "FAQ"],
   ["contact", "Talk to us + custom request (Boosting page)"],
   ["recruit", "Booster recruitment (Boosting page)"],
@@ -24,16 +24,15 @@ export const HOME_SECTIONS = [
 ] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number][0];
 
-/** Where a section lives since the simpler home page (Stage 3). Anything not listed shows on the home page. */
-export const MOVED: Partial<Record<HomeSection, "boosting" | "games">> = {
+/** Where a section lives since the simpler home page (Stage 3; owner feedback 11 Dec 2026: why-us and the House
+ *  Guarantee back on home, teams and boosters never shown to clients). Anything not listed shows on the home page. */
+export const MOVED: Partial<Record<HomeSection, "boosting" | "games" | "none">> = {
   popular: "boosting",
   hot: "boosting",
   runs: "boosting",
-  values: "boosting",
   stats: "boosting",
-  protection: "boosting",
   rewards: "boosting",
-  teams: "boosting",
+  teams: "none",
   contact: "boosting",
   recruit: "boosting",
   games: "games",

@@ -160,7 +160,7 @@ function Admin() {
       {ts ? <TsForm ts={ts} run={run} /> : <p className="muted">Run <code>supabase/08_turnstile.sql</code> in Supabase → SQL Editor, then reload this page.</p>}
       <h2 className="sec-h">Platform admins</h2>
       <p className="muted">
-        {(o.admins ?? []).join(", ") || "none"}. Add, change or remove admins on <Link href={routes.roles()}>Team &amp; roles</Link>.
+        {(o.admins ?? []).join(", ") || "none"}. Add, change or remove admins on <Link href={routes.roles()}>Members</Link>.
       </p>
     </section>
   );

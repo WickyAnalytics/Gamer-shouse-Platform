@@ -37,6 +37,9 @@ Password reset; refunds initiated by admin; financial ledger; booster payout req
 job eligibility matching and offer/accept flow; assignment history; in-app and email notifications; dispute evidence uploads;
 server-side quote; 11-stage order status; platform-wide coupons; redesign stages 3–6 (game/service pages, cart/checkout/
 track/account, marketplace behind the flag, polish) and the desks List/Table switch.
+Owner direction from 2026-12-11, not built yet (needs DB work): sellers list their own offers and prices on the
+marketplace while admins manage games and categories (seller role, listings tables, permissions; the Members "Sellers"
+filter is empty until then); boosting categories unified across all games (catalog restructure).
 
 ## 4. Technical debt
 
@@ -77,5 +80,5 @@ track/account, marketplace behind the flag, polish) and the desks List/Table swi
 
 | ID | Issue | Fix |
 |---|---|---|
-| CNT-1 | Home "Why us" card "Safe and transparent" says "Pay before or after, your choice." on the live site. This breaks the pay-first rule. The text is homepage content in the database. | Admin → Homepage: change it, e.g. "Pay first, then chat with your booster inside the order and follow every step." |
+| CNT-1 | Home "Why us" card (shown on Home again since Stage 8) "Safe and transparent" says "Pay before or after, your choice." on the live site. This breaks the pay-first rule. The text is homepage content in the database. | Admin → Homepage: change it, e.g. "Pay first, then chat with your booster inside the order and follow every step." |
 | CNT-2 | Footer shows the old purple raster emblem (Site settings → footer emblem). | Remove it or upload the new house mark; Stage 2 draws the house mark when no emblem is set. |

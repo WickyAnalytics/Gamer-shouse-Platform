@@ -13,8 +13,9 @@ import { allTeams, auditLog, listPlatformInvites } from "@/lib/supabase/table-re
 import * as R from "@/lib/supabase/rpc/roles";
 import { routes } from "@/lib/routes";
 import { download } from "@/features/hub/lib";
-import { PermBoxes, RoleOptions, openEditRole, openSuspend, openTransfer } from "./RoleDialogs";
-import { auditCsv, diff, presetName, ROLE_NAME, whenFmt, type AuditRow, type UserRow } from "./lib";
+import { Members } from "./Members";
+import { PermBoxes, RoleOptions } from "./RoleDialogs";
+import { auditCsv, diff, ROLE_NAME, whenFmt, type AuditRow } from "./lib";
 
 type App = {
   id: string; name?: string; email: string; discord?: string; created_at: string; mode: string; team_name?: string; team_id?: string;
@@ -36,7 +37,7 @@ async function run<T>(fn: () => Promise<T>, ok?: string): Promise<{ ok: true; v:
   }
 }
 
-/** Admin → Team & roles (legacy roles.js, tabs by ?tab=). The database checks every action again. */
+/** Admin → Members (was Team & roles) (legacy roles.js, tabs by ?tab=). The database checks every action again. */
 export function RolesPage() {
   const a = useAuth((s) => s.access);
   const auth = useAuth();
@@ -44,7 +45,7 @@ export function RolesPage() {
   const canUsers = can(auth, "users"), canTeams = can(auth, "teams"), owner = !!a.owner;
   const tabs = (
     [
-      canUsers && ["people", "People"],
+      canUsers && ["people", "Members"],
       canUsers && ["invites", "Invites"],
       (canTeams || a.team_leader) && ["apps", "Booster applications"],
       ["security", "Two-factor sign-in"],
@@ -54,11 +55,11 @@ export function RolesPage() {
   const want = sp.get("tab") ?? "";
   const tab = tabs.some((t) => t[0] === want) ? want : tabs[0]![0];
   return (
-    <StaffGate ok={auth.ready && !!auth.session} title="Team & roles" signedOutText="Sign in first." text="Sign in first.">
+    <StaffGate ok={auth.ready && !!auth.session} title="Members" signedOutText="Sign in first." text="Sign in first.">
       <section className="wrap hub roles" aria-labelledby="roles-h">
         <div className="hub-head">
           <div>
-            <h1 id="roles-h">Team &amp; roles</h1>
+            <h1 id="roles-h">Members</h1>
             <p className="muted">
               You are <b>{ROLE_NAME[a.role ?? ""] || (a.team_leader ? "a team leader" : "signed in")}</b>
               {a.role === "admin" ? ` with ${a.perms?.length || 0} permissions` : ""}.{" "}
@@ -78,7 +79,7 @@ export function RolesPage() {
           ))}
         </div>
         <div id="roles-body">
-          {tab === "people" ? <People owner={owner} /> : null}
+          {tab === "people" ? <Members owner={owner} /> : null}
           {tab === "invites" ? <Invites owner={owner} /> : null}
           {tab === "apps" ? <Apps canTeams={canTeams} /> : null}
           {tab === "audit" ? <Audit /> : null}
@@ -86,107 +87,6 @@ export function RolesPage() {
         </div>
       </section>
     </StaffGate>
-  );
-}
-
-function People({ owner }: { owner: boolean }) {
-  const qc = useQueryClient();
-  const [f, setF] = useState({ q: "", filter: "all" });
-  const key = ["roles-users", f.q, f.filter];
-  const q = useQuery({ queryKey: key, queryFn: () => R.adminUsers<UserRow>(f.q, f.filter) });
-  const reload = () => qc.refetchQueries({ queryKey: ["roles-users"] });
-  const list = q.data;
-  return (
-    <>
-      {q.error ? <p className="err">{friendly(q.error)}</p> : null}
-      <form
-        id="ro-search"
-        className="row l roles-search"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const el = e.currentTarget.elements as unknown as Record<string, HTMLInputElement>;
-          setF({ q: el.q!.value.trim(), filter: el.filter!.value });
-        }}
-      >
-        <input name="q" defaultValue={f.q} placeholder="Search e-mail, name or Discord" aria-label="Search users" />
-        <select name="filter" defaultValue={f.filter} aria-label="Show">
-          {[["all", "Everyone"], ["staff", "Owner, admins, support"], ["boosters", "Boosters and teams"], ["suspended", "Suspended"]].map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <button className={btn("primary sm")}>Search</button>
-      </form>
-      {!list ? (
-        <p className="muted">Loading…</p>
-      ) : !list.length ? (
-        <p className="muted">Nobody found.</p>
-      ) : (
-        <div className="table-wrap">
-          <table className="ledger-t roles-t">
-            <thead><tr><th>Person</th><th>Role</th><th>Teams</th><th>2FA</th><th><span className="sr">Actions</span></th></tr></thead>
-            <tbody>
-              {list.map((u) => (
-                <tr key={u.id} data-user={u.id}>
-                  <td>
-                    <b>{u.name || u.email.split("@")[0]}</b>
-                    <br />
-                    <small className="muted">{u.email}{u.discord ? ` · ${u.discord}` : ""}{u.confirmed ? "" : " · e-mail not confirmed"}</small>
-                    {u.suspended ? <><br /><span className="badge s-cancelled">Suspended</span> <small className="muted">{u.suspended_reason || ""}</small></> : null}
-                  </td>
-                  <td>
-                    {u.role ? <span className={`badge role-${u.role}`}>{ROLE_NAME[u.role] || u.role}</span> : <span className="badge">Client</span>}
-                    {u.role === "admin" ? <><br /><small className="muted">{presetName(u)}</small></> : null}
-                  </td>
-                  <td>
-                    {u.teams.length ? (
-                      u.teams.map((t, i) => (
-                        <div key={i}>
-                          {t.name} <small className="muted">{t.type === "solo" ? "solo booster" : t.role === "booster" ? "booster" : "leader"}</small>
-                        </div>
-                      ))
-                    ) : (
-                      <small className="muted">{u.orders ? `${+u.orders} orders` : "none"}</small>
-                    )}
-                  </td>
-                  <td>{u.mfa ? <span title="Authenticator app set up">✓</span> : <small className="muted">no</small>}</td>
-                  <td className="roles-act">
-                    {u.role === "owner" ? null : (
-                      <>
-                        <button className={btn("ghost sm")} onClick={async () => (await openEditRole(u, owner)) && (await reload())}>Role</button>
-                        <button
-                          className={btn("ghost sm")}
-                          onClick={async () => {
-                            if (u.suspended) {
-                              if ((await run(() => R.setSuspended(u.id, false), "Account active again")).ok) await reload();
-                            } else if (await openSuspend(u)) await reload();
-                          }}
-                        >
-                          {u.suspended ? "Unsuspend" : "Suspend"}
-                        </button>
-                      </>
-                    )}{" "}
-                    {owner && u.role !== "owner" && u.confirmed && !u.suspended ? (
-                      <button
-                        className={btn("ghost sm") + " danger-b"}
-                        onClick={async () => {
-                          if (await openTransfer(u)) {
-                            await useAuth.getState().loadRole();
-                            location.reload();
-                          }
-                        }}
-                      >
-                        Make Owner…
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
   );
 }
 
