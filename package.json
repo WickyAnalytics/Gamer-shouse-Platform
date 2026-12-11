@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:sql": "bash supabase/tests/run.sh",
     "test:sql:lite": "node supabase/tests/run-pglite.mjs",
+    "gen:types": "node tools/gen-db-types.mjs --pglite",
     "test:e2e": "playwright test",
     "analyze": "ANALYZE=true next build --webpack"
   },
