@@ -50,6 +50,7 @@ filter is empty until then); boosting categories unified across all games (catal
 | TD-3 | LOW | Two booster tables: `boosters` (per-team payout list) and `booster_profiles` (per user). Not linked. |
 | TD-4 | LOW | Order status is split across `status`, `payment_status`, `payment_plan`, `assigned_to`, `archived`. |
 | TD-5 | LOW | Public JS 366.1 KB gzip vs about 363 KB budget. |
+| TD-7 | LOW | `supabase/tests/test_trust.sql` fails on the current migrations ("You need the Orders permission to change this order" at section 4): after `reset role` the test still carries the previous user's JWT claims when it updates an order. Test bug, not a schema bug; seen 2026-12-11 with a PGlite runner, before and after 22. |
 | TD-6 | LOW | Large carried-over CSS (`src/styles/legacy/*.css`, 1,519 lines) next to Tailwind and `brand.css` (1,253 lines); 41 `!important`. Three card looks, four tab and chip styles, 25 radii. Being replaced stage by stage by Arcade House (`docs/DESIGN_SYSTEM.md` §2, clashes C-1…C-15). |
 | TD-7 | LOW | Docs drift: `docs/SETUP.md` (says SQL 01–17, mentions `legacy/`), `docs/PROJECT_AUDIT.md` (mentions `ci.yml`), `next.config.ts` comment points to missing `docs/ARCHITECTURE.md`. |
 | TD-8 | FIXED 2026-12-11 (redesign Stage 2) | Default brand colour `--site #a855ff` had white text at 3.88:1. `--on-site` now follows the runtime contrast pick (default ink, 5:1). |
