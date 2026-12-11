@@ -13,5 +13,5 @@ const visitor = { admin: false } as Parameters<typeof gamesOf>[1];
 export default async function Page() {
   const st = (await getBuildStore()).catalog;
   const games = popularSort(st, groupLeads(st, visitor, gamesOf(st, visitor))).map((g) => g.data);
-  return <MarketplacePage games={games} discord={(await getBuildStore()).catalog.site.data.discord ?? ""} />;
+  return <MarketplacePage games={games} />;
 }

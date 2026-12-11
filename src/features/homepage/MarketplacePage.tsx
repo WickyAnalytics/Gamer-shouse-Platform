@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { routes } from "@/lib/routes";
 import { color } from "@/lib/color";
-import { safeUrl } from "@/lib/url";
 import { btn } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { features } from "@/lib/features";
@@ -26,12 +25,11 @@ const STEPS = [
 
 /** Marketplace (Player 2), laid out like a real market: categories, games, filters, offers. It is closed until real
  *  sellers and offers exist (features.marketplace), so the offer list says so plainly: no fake listings or prices. */
-export function MarketplacePage({ games, discord }: { games: GameData[]; discord?: string }) {
+export function MarketplacePage({ games }: { games: GameData[] }) {
   const [kind, setKind] = useState<(typeof KINDS)[number]["key"]>("accounts");
   const [game, setGame] = useState(games[0]?.slug ?? "");
   const g = games.find((x) => x.slug === game);
   const k = KINDS.find((x) => x.key === kind)!;
-  const dc = safeUrl(discord);
   const open = features.marketplace;
   return (
     <div className="mk">
@@ -147,11 +145,9 @@ export function MarketplacePage({ games, discord }: { games: GameData[]; discord
                 <Link className={btn("primary")} href={routes.boosting()}>
                   Go to Boosting <Icon name="arrow" size={16} />
                 </Link>
-                {dc ? (
-                  <a className={btn("ghost")} href={dc} target="_blank" rel="noopener">
-                    Want to sell? Ask on Discord
-                  </a>
-                ) : null}
+                <Link className={btn("ghost")} href={routes.sell()}>
+                  Want to sell? Apply here
+                </Link>
               </div>
             </div>
           </div>

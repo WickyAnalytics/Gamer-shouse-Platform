@@ -15,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     r.updated_at || r.created_at || b.builtAt;
   const games = gamesOf(st, visitor);
   const out: MetadataRoute.Sitemap = [{ url: base, lastModified: b.builtAt, changeFrequency: "daily", priority: 1 }];
-  for (const p of ["boosting/", "games/", "marketplace/"])
+  for (const p of ["boosting/", "games/", "marketplace/", "sell/"])
     out.push({ url: base + p, lastModified: b.builtAt, changeFrequency: "daily", priority: 0.9 });
   for (const g of games) {
     out.push({ url: `${base}game/${g.data.slug}/`, lastModified: at(g), changeFrequency: "weekly", priority: 0.8 });

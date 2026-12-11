@@ -455,3 +455,77 @@ p[aria-busy="true"]::before {
 .mk-cat:hover{border-color:var(--p2)}
 .mk-cat small{color:var(--mute);font-size:var(--fs-xs)}
 .mk-settings{max-width:520px}
+
+/* ── /sell/: the seller page (22_seller_market.sql) ── */
+.sell{padding-block:32px 64px;display:grid;gap:18px}
+.sell section{padding:0}
+.sell .sell-card{padding:20px}
+.sell-card > .btn,.sell-card > button{justify-self:start}
+.sell-head{display:grid;gap:8px;max-width:760px}
+.sell-head .ah-pixel{color:var(--p2-hi)}
+.sell-head h1{margin:0;font:800 var(--fs-3xl)/1.05 var(--disp)}
+.sell-head .lead{margin:0;color:var(--text-2,var(--mute))}
+.sell-soon{margin:4px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:var(--fs-sm)}
+.sell-card{display:grid;gap:12px;padding:20px;border-radius:var(--r-card);background:var(--panel);border:1px solid var(--line);max-width:860px}
+.sell-card h2{margin:0;font:700 var(--fs-xl)/1.2 var(--disp)}
+.sell-card p{margin:0}
+.sell-steps{margin-top:8px;padding-top:16px;border-top:1px dashed var(--line)}
+.sell-steps li b{font-weight:700}
+.sell-steps li span:last-child{color:var(--mute);font-size:var(--fs-sm)}
+.sell-form fieldset{border:1px solid var(--line);border-radius:var(--r-field);padding:10px 12px;display:grid;gap:10px;margin:0}
+.sell-form legend{padding:0 6px;font-weight:600}
+.sell-form textarea{resize:vertical}
+.stack-f.sell-form{border-bottom:0;padding-bottom:0}
+.sell-games{display:flex;flex-wrap:wrap;gap:6px 14px}
+.sell-top{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
+.sell-top h2{margin:0;font:800 var(--fs-2xl)/1.1 var(--disp)}
+.sell-top p{margin:4px 0 0}
+.sell-money{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+.sell-money div{padding:10px 14px;border-radius:var(--r-card);background:var(--panel);border:1px solid var(--line);min-width:120px}
+.sell-money dt{font-size:var(--fs-xs);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.sell-money dd{margin:2px 0 0;font:700 var(--fs-lg)/1.2 var(--body)}
+.sell-money div:nth-child(2){border-color:color-mix(in srgb,var(--p2) 60%,var(--line))}
+.sell-banner{margin:0;padding:10px 14px;border-radius:var(--r-field);border:1px solid var(--danger);background:color-mix(in srgb,var(--danger) 14%,var(--panel))}
+.sell-bar{gap:10px;flex-wrap:wrap;align-items:center}
+.sell-offers,.sell-sales{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.sell-offer{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r-card);background:var(--panel);border:1px solid var(--line)}
+.sell-offer-main{display:grid;gap:2px;min-width:0}
+.sell-offer-main b{overflow-wrap:anywhere}
+.sell-offer-price{display:grid;text-align:end}
+.sell-offer-price b{font-size:var(--fs-lg);color:var(--gold)}
+.sell-offer-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sell-gets{margin:0;padding:8px 12px;border-radius:var(--r-field);background:var(--panel2);font-size:var(--fs-sm)}
+.sell-sale{display:grid;gap:10px;padding:14px;border-radius:var(--r-card);background:var(--panel);border:1px solid var(--line)}
+.sell-sale-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sell-sale-head > div{display:grid;gap:2px;min-width:0}
+.sell-notes{margin:0;padding:8px 12px;border-radius:var(--r-field);background:var(--panel2);overflow-wrap:anywhere}
+.sell-sale-money{display:flex;gap:18px;margin:0;flex-wrap:wrap;font-size:var(--fs-sm)}
+.sell-sale-money dt{color:var(--mute);font-size:var(--fs-xs)}
+.sell-sale-money dd{margin:0}
+.sell-deliver{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.sell-deliver label{flex:1 1 260px}
+.sell-thread summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.sell-msgs{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px;max-height:280px;overflow-y:auto}
+.sell-msg{max-width:85%;padding:6px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.sell-msg.is-seller{justify-self:end;background:color-mix(in srgb,var(--p2) 20%,var(--panel))}
+.sell-msg small{color:var(--mute);font-size:var(--fs-xs)}
+.sell-msg p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sell-reply{display:flex;gap:8px}
+.sell-reply input{flex:1}
+.sell-shop{max-width:620px}
+.sell-foot{margin:8px 0 0}
+@media (max-width:720px){
+  .sell-offer{grid-template-columns:minmax(0,1fr) auto}
+  .sell-offer > .ah-px{justify-self:start}
+  .sell-offer-acts{grid-column:1/-1;justify-content:flex-start}
+}
+.sell .sell-bar{display:flex;gap:10px 14px}
+.sell-bar .ah-tabs{flex:none}
+@media (max-width:560px){
+  .sell-money{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .sell-money div{min-width:0;padding:8px 10px}
+  .sell-money dd{font-size:var(--fs-md)}
+}
+.sell-sale-head{flex-wrap:wrap}
+.sell-sale-head > div{flex:1 1 240px}
+.sell-sale-head > .ah-px{max-width:100%;white-space:normal}

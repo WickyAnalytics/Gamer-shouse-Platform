@@ -152,3 +152,106 @@ export const hideListing = (id: string, hide: boolean, reason?: string | null) =
   call("market_hide_listing", { p_id: id, p_hide: hide, p_reason: reason || null });
 export const adminComplete = (order: string, note?: string | null) =>
   call("market_admin_complete", { p_order: order, p_note: note || null });
+
+// ── the seller's own side ──
+export type MyListing = {
+  id: string;
+  category_id: string;
+  category: string;
+  game: string;
+  game_name: string;
+  unit: string | null;
+  title: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  min_qty: number;
+  max_qty: number | null;
+  delivery_minutes: number | null;
+  region: string | null;
+  status: "active" | "paused" | "hidden";
+  hidden_reason: string | null;
+  updated_at: string;
+};
+export type MySeller = {
+  application: { id: string; status: "pending" | "approved" | "rejected" | "withdrawn"; decision_note: string | null; created_at: string; decided_at: string | null } | null;
+  seller: {
+    display_name: string;
+    slug: string;
+    status: "active" | "suspended";
+    status_reason: string | null;
+    payout_method: string | null;
+    payout_details: string | null;
+    created_at: string;
+    commission_percent: number;
+  } | null;
+  protection_days: number;
+  listings: MyListing[];
+  balance: { pending: number; available: number; paid_out: number };
+};
+export type DealState = "awaiting_payment" | "paid" | "delivered" | "completed" | "refunded" | "cancelled";
+export type SellerSale = {
+  order: string;
+  code: string;
+  game_name: string | null;
+  items: { title: string; qty: number; price: number; unit?: string | null; category?: string }[];
+  notes: string | null;
+  buyer: string;
+  state: DealState;
+  qty: number;
+  unit_price: number;
+  gross: number;
+  commission: number;
+  seller_amount: number;
+  delivered_at: string | null;
+  delivery_note: string | null;
+  release_after: string | null;
+  completed_at: string | null;
+  paid_out: boolean;
+  created_at: string;
+  dispute: boolean;
+  messages: { sender: "client" | "team" | "seller"; name: string | null; body: string; at: string }[];
+};
+export type ListingInput = {
+  id?: string | null;
+  category: string;
+  title: string;
+  description?: string | null;
+  price: number;
+  stock: number;
+  min_qty: number;
+  max_qty?: number | null;
+  delivery_minutes?: number | null;
+  region?: string | null;
+  status: "active" | "paused";
+};
+
+export const applyAsSeller = (a: { games: string[]; sells: string; experience?: string | null; discord: string; note?: string | null }) =>
+  call("apply_as_seller", { p_games: a.games, p_sells: a.sells, p_experience: a.experience || null, p_discord: a.discord, p_note: a.note || null });
+export const withdrawSellerApplication = () => call("withdraw_seller_application");
+export const mySeller = () => call<"my_seller", MySeller>("my_seller");
+export const saveSellerProfile = (name: string, method: string, details: string) =>
+  call("seller_save_profile", { p_display_name: name, p_payout_method: method || null, p_payout_details: details || null });
+export const saveListing = (l: ListingInput) =>
+  call<"seller_save_listing", string>("seller_save_listing", {
+    p_id: l.id || null,
+    p_category: l.category,
+    p_title: l.title,
+    p_description: l.description || null,
+    p_price: l.price,
+    p_stock: l.stock,
+    p_min_qty: l.min_qty,
+    p_max_qty: l.max_qty ?? null,
+    p_delivery_minutes: l.delivery_minutes ?? null,
+    p_region: l.region || null,
+    p_status: l.status,
+  });
+export const removeListing = (id: string) => call("seller_remove_listing", { p_id: id });
+export const sellerSales = (state: "open" | "all" | DealState = "open") =>
+  call<"seller_orders", SellerSale[] | null>("seller_orders", { p_state: state }).then((r) => r ?? []);
+export const sellerMessage = (order: string, body: string) => call("seller_message", { p_order: order, p_body: body });
+export const sellerDeliver = (order: string, note?: string | null) => call("seller_deliver", { p_order: order, p_note: note || null });
+
+/** "30 min", "2 h", "3 days" for a delivery time in minutes. */
+export const deliveryText = (m: number | null | undefined) =>
+  !m ? "" : m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} day${m >= 2880 ? "s" : ""}`;

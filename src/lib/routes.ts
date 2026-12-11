@@ -8,6 +8,8 @@ export const routes = {
   games: () => "/games/",
   boosting: (id?: string) => (id ? `/boosting/#${id}` : "/boosting/"),
   marketplace: () => "/marketplace/",
+  /** Sellers: apply, list offers, deliver sales (22_seller_market.sql). */
+  sell: () => "/sell/",
   game: (slug: string) => `/game/${enc(slug)}/`,
   service: (id: string) => `/service/${enc(id)}/`,
   runs: () => "/runs/",

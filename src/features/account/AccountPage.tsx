@@ -116,6 +116,12 @@ export function AccountPage() {
           </div>
         </div>
       ) : null}
+      <div className="card apply-card">
+        <b>Sell on the marketplace?</b> <span className="muted">List coins, items or accounts at your own price.</span>{" "}
+        <Link className={btn("ghost sm")} href={routes.sell()}>
+          Sell on Gamer&apos;s House
+        </Link>
+      </div>
       <ApplyCard isBooster={auth.memberships.length > 0} app={auth.access?.application as Application | null | undefined} games={shell.games.map((g) => g.data.name ?? "")} />
       <Rewards site={shell.site} orders={orders} />
       {q.isError ? <p className="err">{(q.error as Error).message} (run supabase/04_accounts.sql if this keeps happening)</p> : null}
