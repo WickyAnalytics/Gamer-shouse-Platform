@@ -1,0 +1,135 @@
+# Arcade House: the Gamers House design system
+
+Living document. Stage 1 of the redesign (2026-12-11): audit of the current look and the proposed system.
+The style board is the `/design` page. Pictures: `docs/design/shots/before/` (live site, 2026-12-11) and
+`docs/design/shots/stage-1/` (the new `/design` board). File names are `<page>-<width>.jpg` at 390, 768 and 1440 px.
+Take new shots with `node tools/design-shots.mjs <site-url> <folder> [page …]`.
+
+## 1. The idea in one line
+
+**One house, two worlds.** Boosting is Player 1 on the **left** (violet). Marketplace is Player 2 on the **right**
+(blue). Home is the house in the middle, like an arcade "Select your mode" screen. Neon on dark, chunky cut-out
+stickers, a bit goofy, and always clear about price, payment and what happens next.
+
+## 2. Audit: where the old and new looks clash
+
+Today three layers paint the site: the old purple v8 look (`src/styles/legacy/10…95-*.css`, 1,519 lines), the
+Tailwind primitives (`src/components/ui/*`), and the "goofy" Stage 1–2 layer (`src/styles/brand.css`, 1,253 lines)
+that overrides parts of the other two, often with `!important`.
+
+| # | Clash | Evidence | Where to see it |
+|---|---|---|---|
+| C-1 | **Three card looks.** Sticker cards (2.5 px ink outline + hard shadow) on home; glass cards (1 px line, soft blur shadow) on service page, related services, "Build your order", `Card`; gradient monogram tiles on game pages. | `brand.css` forces the sticker look on `.hot-card, .game, .v-card …` with `!important`; `Card.tsx` = `border-line bg-glass shadow-1`; `.svc` in `30-storefront.css` | `home-1440`, `service-1440`, `game-1440` |
+| C-2 | **Borders disagree.** 145 rules use `1px solid var(--line)`; the new layer uses `2.5px solid var(--ink)`. | grep of `src/styles` | every page |
+| C-3 | **Shadows disagree.** Soft blur shadows and coloured glows (`--sh-1`, `--sh-2`, `--glow`, 14 one-off glows) next to hard offset sticker shadows (`5px 5px 0 var(--ink)`). | `10-base`, `30-storefront`, `40-hub-art` vs `brand.css` | `service-1440` sidebar vs home cards |
+| C-4 | **25 different corner radii** (3, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22 px, `99px`, `999px`, `50%`, tokens…). | grep of `border-radius` | — |
+| C-5 | **Tabs have four active colours**: gold (menu panel), purple brand fill (login "Sign in / Create account"), 30 % accent mix (`Tabs.tsx`), translucent purple (`.roles-tabs`). | `brand.css` `.site-menu .k-tabs`, `Tabs.tsx`, `60-v8.css` | `login-390`, `design-1440` |
+| C-6 | **Four chip styles**: `Chip` (`k-chip`), `.chip`, `.tag-chips button`, `.ver-switch a`. | `Chip.tsx`, `60-v8.css` | game page filters |
+| C-7 | **Old purple is still hard-coded** 43 times (`rgba(168,85,255,…)`, `#a855ff`, `#b26bff`) plus the old v8 base colours `#0a0713`, `#12081f`, `rgba(7,5,15,…)`. | 6 legacy files | focus rings, roles tabs, hub, chat |
+| C-8 | **Brand colour contrast risk.** The default brand colour `--site #a855ff` carries white text (`--on-site: #fff`) at **3.88:1**, under 4.5:1 for normal text. Live it may be different (Site settings set it at runtime), but the default must pass. | `tokens.css` | login tabs |
+| C-9 | **Heading voices disagree.** Lilita One on `h1` and section titles, but an all-caps tracked heading ("OPTIMIZE YOUR TIME WITH GAMER'S HOUSE") and the old `--disp` 700 style in legacy rules (68 uses of `--disp`). The `/design` page still said "Display · Rajdhani". | `brand.css`, legacy CSS, old `DesignPage.tsx` | `home-1440` |
+| C-10 | **Two logos.** The new house mark in the header, an old purple raster "GAMER'S HOUSE STORE" badge in the footer. | footer emblem URL is set in admin (Site settings), not in code | footer on every page |
+| C-11 | **Page background has a hard edge.** The background glow stops in a straight line part-way down the service page. | `.hero-stage` / page art | `service-1440` at about 870 px |
+| C-12 | **Spacing has no rhythm.** Service page sections are separated by very large empty gaps; the art placeholder is a huge empty box with two letters. | `80-product.css` | `service-1440` |
+| C-13 | **Game page is a wall** on phones: 25,500 px tall at 390 px, every service a full card, no category rail. Structure fix in Stage 4. | `game-390` | `game-390` |
+| C-14 | **Override war.** 41 `!important` across the CSS; `brand.css` restyles legacy class names instead of the components owning their look. | grep | — |
+| C-15 | **Login card touches the header** on phones (no top space). | `login-390` | `login-390` |
+
+### Content conflicts found during the audit (owner fixes in admin, not code)
+
+| # | Issue | Fix |
+|---|---|---|
+| K-1 | The home "Why us" card **"Safe and transparent"** says *"Pay before or after, your choice."* on the live site. This breaks the pay-first rule (2026-12-10). The text comes from the database (homepage content), not from code. | Admin → Homepage → edit that card, e.g. *"Pay first, then chat with your booster inside the order and follow every step."* |
+| K-2 | The footer shows the old purple raster emblem. | Admin → Site settings → footer emblem: remove it or upload the new house mark. Stage 2 will draw the house mark in the footer when no emblem is set. |
+| K-3 | The `/design` page showed a live **countdown** with an invented end time. | Removed from the board. `Countdown` stays only for real promo end dates set in admin. |
+
+## 3. The system (tokens)
+
+All values live in `src/styles/tokens.css`. Stage 1 **adds** the Arcade House names next to the old ones without
+changing old values, so no page moves until it is switched over in its own stage. Tailwind names are in brackets.
+
+### Colour (contrast measured on the panel colour `#171a29` unless named)
+
+| Role | Token | Value | Use and contrast |
+|---|---|---|---|
+| Player 1 · Boosting | `--p1` (`bg-p1`) | `#7a4bc8` | fills; white text 5.73:1 |
+| | `--p1-deep` | `#5b2ba0` | pressed, gradient end; white 9.14:1 |
+| | `--p1-hi` | `#b79bf3` | violet text and lines on dark, 7.40:1 |
+| Player 2 · Market | `--p2` (`bg-p2`) | `#3a6cc4` | fills; white text 5.09:1 |
+| | `--p2-deep` | `#2a57a8` | white 6.94:1 |
+| | `--p2-hi` | `#8fb0f5` | blue text and lines on dark, 7.97:1 |
+| Main action | `--cta` (`bg-cta`) | `#ffd23f` gold | the **one** most important button per screen; ink text 13.44:1 |
+| Secondary | `--slate` | `#232836` | secondary buttons; text 12.48:1 |
+| Neon cyan | `--neon-cyan` (`text-cyan`) | `#2ee6ff` | focus rings, NEW, bezels; 11.41:1; ink text on it |
+| Neon magenta | `--neon-magenta` (`text-magenta`) | `#ff3d9a` | HOT, SALE; 5.25:1; **ink text on it, never white (3.29:1)** |
+| Surfaces | `--surface-0/1/2/3` | `#0b0d14` / `#171a29` / `#22263a` / `#232836` | page / cards / inputs / slate |
+| Text | `--text-1/2/3` | `#edebf7` / `#b9bdd0` / `#9fa4bd` | 14.66 / 9.25 / 7.00 :1 |
+| Outline | `--ink` | `#0b0d14` | sticker outlines, hard shadows |
+| Status | `--ok`, `--s-pending`, `--s-progress`, `--danger` | unchanged | |
+
+Neon colours are for outlines and small moments only, never large areas.
+
+### Type
+
+| Face | Token | Use |
+|---|---|---|
+| Lilita One | `--title` | page titles, section titles, prices, the wordmark (one weight, never faux-bold) |
+| Fredoka 500–700 | `--ui` | buttons, labels, card titles, leads |
+| DM Sans 400–700 | `--body` | body text, descriptions, FAQ answers |
+| Silkscreen (pixel) | `--pixel` | **tiny labels only**: P1, P2, HOT, NEW, LV, SOON, scoreboard prices. Never body text or buttons. Loaded with `next/font`, `preload: false`, so a page only downloads it when it shows a pixel label |
+
+Scale: `--fs-pixel` 11 px · `--fs-xs` 12 · `sm` 14 · `md` 16 · `lg` 18 · `xl` 22 · `2xl` 28 · `3xl` 36 ·
+`4xl` clamp 38–58 · `5xl` clamp 45–76 (hero words). **Speed stripes** (`.ah-stripes`) go on one or two big display
+words per page only.
+
+### Shape, depth, texture, motion
+
+- Outline `--bw` 2.5 px ink (`--bw-sm` 2 px for inputs and chips). Radii: tags 6 · fields 14 · cards 20 · buttons,
+  tabs and chips pill.
+- Shadows are hard and offset, never blurred: `--sh-key` (buttons), `--sh-sticker-sm` (panels), `--sh-sticker`
+  (cards), `--sh-sticker-lg` (hover, hero). Cabinet bezel: `--bezel-cyan / -p1 / -p2 / -magenta`.
+- Screen texture `.ah-screen`: scanlines + dot grid at 2.5–2.8 % opacity, hero areas only.
+- Motion: `--ease-bounce`, `--ease-squash`; squash on button press, wobble on sticker hover, coin pop on add to cart,
+  a "Press start" blink that stops after 4 blinks (WCAG 2.2.2). Everything stops under `prefers-reduced-motion`.
+
+## 4. Components (one of each)
+
+Defined in `src/styles/arcade.css` (`ah-` classes) and shown on `/design`.
+
+| Component | Class | Notes |
+|---|---|---|
+| Button | `.ah-btn` + `is-cta` / `is-p1` / `is-p2` / `is-soon` / `is-sm` / `is-lg` | min 48 px (44 px small); cyan focus ring; squash press. `is-soon` = honest "Coming soon", not a greyed-out broken button |
+| Cabinet card | `.ah-cab` + `is-p1` / `is-p2` / `is-hot`, `.ah-cab-top`, `.ah-cab-foot` | games, services, offers |
+| Panel | `.ah-panel` | forms, long text, staff screens (calmer) |
+| Pixel tag | `.ah-px` + `is-hot` / `is-new` / `is-p1` / `is-p2` / `is-lv` | replaces `Badge` |
+| Scoreboard | `.ah-score` | real numbers only |
+| Diamond emblem | `.ah-diamond` + `is-p2` / `is-gold` / `is-cyan` / `is-lg`, `.ah-sec-head` | section headers, game monograms |
+| Tabs | `.ah-tabs` (+ `is-p1` / `is-p2`) and `.ah-tab[aria-selected]` | one look; active = white sticker, or the world colour inside a world |
+| Chip | `.ah-chip[aria-pressed]` | filters and options; replaces the four chip styles |
+| Field | `.ah-field`, `.ah-input` | |
+| Mode split | `.ah-mode`, `.ah-mode-side`, `.ah-mode-house` | stays two columns even at 390 px so left/right reads at a glance |
+| Motion | `.ah-wobble`, `.ah-coin.is-pop`, `.ah-blink` | |
+
+## 5. Rules
+
+- Gold is used once per screen, for the main action. Everything else is slate or a world colour.
+- Violet means boosting and blue means market, everywhere. Neutral things are neither.
+- Arcade words are welcome ("Select your mode", "Player 1: Boosting"), but the real action is always written plainly
+  next to them ("Pay now").
+- Payment comes before the service. No invented numbers, reviews, viewers, countdowns or live activity. No seller
+  flows: the house sells and prices everything.
+- All art is drawn here (SVG/CSS) or is the house mark. No real game or console logos, characters or controllers.
+- Logical CSS properties only (`inline-start`, `block-end`) so right-to-left works.
+
+## 6. Plan for the next stages
+
+| Stage | What moves to Arcade House |
+|---|---|
+| 2 Shell | `Button`, `Badge`, `Tabs`, `Chip`, `Card`, `Field` use the `ah-` styles; header, menu panel, footer (house mark), side tabs, chat button, cart drawer (coin pop). Old values in `tokens.css` become aliases; `--on-site` gets a contrast-safe default |
+| 3 Home | split "Select your mode" hero, then the existing sections (keys in `HOME_SECTIONS` unchanged) |
+| 4 Boosting | new `/boosting/` hub; game pages with a category rail; service page option builder and sticky summary |
+| 5 Marketplace | new `/marketplace/` (Coming soon while `features.marketplace` is false) |
+| 6 Everything else | cart, checkout, track, account, auth, profiles, help, staff screens |
+| 7 Polish | motion, empty/loading states, 404, performance and accessibility pass; delete legacy rules that nothing uses |
+
+Each stage removes the legacy and `brand.css` rules it replaces, after checking nothing else uses them.

@@ -47,8 +47,10 @@ track/account, marketplace behind the flag, polish) and the desks List/Table swi
 | TD-3 | LOW | Two booster tables: `boosters` (per-team payout list) and `booster_profiles` (per user). Not linked. |
 | TD-4 | LOW | Order status is split across `status`, `payment_status`, `payment_plan`, `assigned_to`, `archived`. |
 | TD-5 | LOW | Public JS 366.1 KB gzip vs about 363 KB budget. |
-| TD-6 | LOW | Large carried-over CSS (`src/styles/legacy/*.css`) next to Tailwind and `brand.css`. |
+| TD-6 | LOW | Large carried-over CSS (`src/styles/legacy/*.css`, 1,519 lines) next to Tailwind and `brand.css` (1,253 lines); 41 `!important`. Three card looks, four tab and chip styles, 25 radii. Being replaced stage by stage by Arcade House (`docs/DESIGN_SYSTEM.md` §2, clashes C-1…C-15). |
 | TD-7 | LOW | Docs drift: `docs/SETUP.md` (says SQL 01–17, mentions `legacy/`), `docs/PROJECT_AUDIT.md` (mentions `ci.yml`), `next.config.ts` comment points to missing `docs/ARCHITECTURE.md`. |
+| TD-8 | LOW | Default brand colour `--site #a855ff` with white text is 3.88:1 (below 4.5:1). Live Site settings may override it. Fix the default in redesign Stage 2. |
+| TD-9 | LOW | `scripts/check-build.mjs` and `tests/e2e/support/serve.mjs` built paths with `URL.pathname`, which breaks on Windows (`D:\D:\…`). Fixed 2026-12-11 with `fileURLToPath`. When running the test server from Git Bash, set `MSYS_NO_PATHCONV=1` or the base path argument is rewritten. |
 
 ## 5. Missing configuration
 
@@ -69,3 +71,10 @@ track/account, marketplace behind the flag, polish) and the desks List/Table swi
 - **Anthropic AI support replies**: optional; off by default (SQL menu bot in use).
 - **Supabase Realtime** publication on the live project.
 - **Live GitHub Pages deploy** of commit `d2f9d51`: the inspection sandbox could not reach the site or the Actions API.
+
+## 7. Content to fix in admin (found in the design audit, 2026-12-11)
+
+| ID | Issue | Fix |
+|---|---|---|
+| CNT-1 | Home "Why us" card "Safe and transparent" says "Pay before or after, your choice." on the live site. This breaks the pay-first rule. The text is homepage content in the database. | Admin → Homepage: change it, e.g. "Pay first, then chat with your booster inside the order and follow every step." |
+| CNT-2 | Footer shows the old purple raster emblem (Site settings → footer emblem). | Remove it or upload the new house mark; Stage 2 draws the house mark when no emblem is set. |

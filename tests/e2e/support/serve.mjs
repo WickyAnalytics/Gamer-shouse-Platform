@@ -3,8 +3,9 @@
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { join, extname } from "node:path";
+import { fileURLToPath } from "node:url";
 const base = (process.argv[2] || "").replace(/\/$/, "");
-const root = new URL("../../../out/", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../../out/", import.meta.url));
 const types = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",

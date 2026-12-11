@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Fredoka, Lilita_One } from "next/font/google";
+import { DM_Sans, Fredoka, Lilita_One, Silkscreen } from "next/font/google";
 import "@/styles/globals.css";
 import { env } from "@/lib/env";
 import { withBase } from "@/lib/url";
@@ -42,6 +42,16 @@ const body = DM_Sans({
   display: "swap",
 });
 
+// Pixel face for tiny arcade labels only (P1, P2, HOT, NEW, LV, scoreboard prices); never body text or buttons.
+// Not preloaded: a page downloads it only when a label on that page uses it.
+const pixel = Silkscreen({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-pixel",
+  display: "swap",
+  preload: false,
+});
+
 export async function generateMetadata(): Promise<Metadata> {
   const brand = (await getBuildStore()).catalog.site.data.brand || "Gamer's House Store";
   return {
@@ -58,7 +68,7 @@ export const viewport: Viewport = { themeColor: "#0b0d14", width: "device-width"
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const shell = shellOf((await getBuildStore()).catalog);
   return (
-    <html lang="en" dir="ltr" className={`${display.variable} ${title.variable} ${body.variable}`}>
+    <html lang="en" dir="ltr" className={`${display.variable} ${title.variable} ${body.variable} ${pixel.variable}`}>
       <body>
         <a className="skip" href="#page">
           Skip to content

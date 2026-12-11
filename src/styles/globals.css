@@ -121,3 +121,5 @@
 @import "./legacy/90-chat.css";
 @import "./legacy/95-trust.css";
 @import "./brand.css";
+/* Arcade House: the one design system (docs/DESIGN_SYSTEM.md). Loaded last; "ah-" classes only. */
+@import "./arcade.css";

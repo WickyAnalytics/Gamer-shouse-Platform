@@ -1,0 +1,788 @@
+/* Arcade House: the one design system for Gamers House (docs/DESIGN_SYSTEM.md).
+   Every value comes from tokens.css. Classes start with "ah-". Stage 1 only shows them on /design; later stages
+   point the shared components (Button, Card, Badge, Tabs, Chip, Field) at them and retire the legacy rules.
+   Logical properties only (RTL-ready). All motion stops under prefers-reduced-motion (globals.css + end of file). */
+
+/* ── type ── */
+.ah-display {
+  font: 400 var(--fs-5xl) / var(--lh-tight) var(--title);
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+.ah-h2 {
+  font: 400 var(--fs-3xl) / var(--lh-head) var(--title);
+  color: #fff;
+}
+.ah-h3 {
+  font: 700 var(--fs-xl) / var(--lh-head) var(--ui);
+  color: #fff;
+}
+.ah-lead {
+  font: 500 var(--fs-lg) / 1.5 var(--ui);
+  color: var(--text-1);
+}
+.ah-body {
+  font: 400 var(--fs-md) / var(--lh-body) var(--body);
+  color: var(--text-1);
+}
+.ah-caps {
+  font: 700 var(--fs-xs) / 1 var(--ui);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* speed stripes: horizontal bands cut through big display words (CSS only, falls back to plain gold) */
+.ah-stripes {
+  color: var(--gold);
+  font: 400 var(--fs-5xl) / var(--lh-tight) var(--title);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .ah-stripes {
+    color: transparent;
+    background: repeating-linear-gradient(
+      180deg,
+      #fff6c9 0 0.1em,
+      var(--gold) 0.1em 0.36em,
+      #ffb020 0.36em 0.5em,
+      transparent 0.5em 0.56em
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(3px 3px 0 var(--ink));
+  }
+  .ah-stripes.is-cyan {
+    background-image: repeating-linear-gradient(
+      180deg,
+      #d8fbff 0 0.1em,
+      var(--neon-cyan) 0.1em 0.36em,
+      #13b8d6 0.36em 0.5em,
+      transparent 0.5em 0.56em
+    );
+  }
+}
+
+/* ── pixel tags: tiny labels only (P1, P2, HOT, NEW, LV) ── */
+.ah-px {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 2px;
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-xs);
+  box-shadow: 2px 2px 0 var(--ink);
+  font: 400 var(--fs-pixel) / 1 var(--pixel);
+  letter-spacing: var(--track-pixel);
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--text-1);
+  color: var(--ink);
+}
+.ah-px.is-hot {
+  background: var(--neon-magenta);
+  color: var(--on-neon);
+}
+.ah-px.is-new {
+  background: var(--neon-cyan);
+  color: var(--on-neon);
+}
+.ah-px.is-p1 {
+  background: var(--p1);
+  color: #fff;
+}
+.ah-px.is-p2 {
+  background: var(--p2);
+  color: #fff;
+}
+.ah-px.is-lv {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* scoreboard number: prices and counters in the pixel face, on a dark LCD plate */
+.ah-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px 6px;
+  border: var(--bw) solid var(--ink);
+  border-radius: 10px;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gold) 35%, transparent);
+  font: 700 1.375rem / 1 var(--pixel);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.ah-score small {
+  font: 400 var(--fs-pixel) / 1 var(--pixel);
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+
+/* ── buttons: one shape, four colours. Gold = the ONE most important action on a screen ── */
+.ah-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-btn);
+  box-shadow: var(--sh-key);
+  background: var(--slate);
+  color: var(--text-1);
+  font: 600 var(--fs-md) / 1 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-squash),
+    box-shadow var(--dur-press) var(--ease-squash),
+    filter var(--dur) var(--ease);
+}
+.ah-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+/* squash and stretch: the key goes down and spreads, then springs back */
+.ah-btn:active {
+  transform: translateY(3px) scale(1.03, 0.94);
+  box-shadow: var(--sh-key-down);
+}
+.ah-btn:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 3px;
+}
+.ah-btn:disabled,
+.ah-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+  filter: none;
+}
+/* "Coming soon": not a broken button. Dashed outline, darkened fill, full-contrast text, no press. */
+.ah-btn.is-soon {
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  color: #fff;
+  border-style: dashed;
+  box-shadow: none;
+  cursor: default;
+}
+.ah-btn.is-soon:hover,
+.ah-btn.is-soon:active {
+  transform: none;
+  filter: none;
+}
+
+.ah-btn.is-cta {
+  background: var(--cta);
+  color: var(--on-cta);
+}
+.ah-btn.is-p1 {
+  background: var(--p1);
+  color: #fff;
+}
+.ah-btn.is-p2 {
+  background: var(--p2);
+  color: #fff;
+}
+.ah-btn.is-sm {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-sm);
+}
+.ah-btn.is-lg {
+  min-height: 56px;
+  padding: 0 28px;
+  font-size: var(--fs-lg);
+}
+.ah-btn .ah-px {
+  box-shadow: none;
+}
+
+/* ── arcade cabinet card: chunky outline, hard shadow, thin neon line inside like a screen bezel ── */
+.ah-cab {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  color: var(--text-1);
+  box-shadow: var(--bezel-cyan), var(--sh-sticker);
+}
+.ah-cab.is-p1 {
+  box-shadow: var(--bezel-p1), var(--sh-sticker);
+}
+.ah-cab.is-p2 {
+  box-shadow: var(--bezel-p2), var(--sh-sticker);
+}
+.ah-cab.is-hot {
+  box-shadow: var(--bezel-magenta), var(--sh-sticker);
+}
+a.ah-cab {
+  text-decoration: none;
+  transition: transform var(--dur) var(--ease-bounce);
+}
+a.ah-cab:hover {
+  transform: translate(-2px, -3px);
+  box-shadow: var(--bezel-cyan), var(--sh-sticker-lg);
+}
+a.ah-cab.is-p1:hover {
+  box-shadow: var(--bezel-p1), var(--sh-sticker-lg);
+}
+a.ah-cab.is-p2:hover {
+  box-shadow: var(--bezel-p2), var(--sh-sticker-lg);
+}
+a.ah-cab:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 4px;
+}
+/* the cabinet "marquee": a coloured header strip with the world colour */
+.ah-cab-top {
+  margin: -18px -18px 4px;
+  padding: 10px 18px;
+  border-block-end: var(--bw) solid var(--ink);
+  border-start-start-radius: calc(var(--r-card) - 3px);
+  border-start-end-radius: calc(var(--r-card) - 3px);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ah-cab.is-p1 .ah-cab-top {
+  background: linear-gradient(90deg, var(--p1-deep), var(--p1));
+}
+.ah-cab.is-p2 .ah-cab-top {
+  background: linear-gradient(90deg, var(--p2-deep), var(--p2));
+}
+.ah-cab-foot {
+  margin-block-start: auto;
+  padding-block-start: 10px;
+  border-block-start: var(--bw-sm) dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ah-price {
+  font: 400 1.75rem / 1 var(--title);
+  color: var(--gold);
+}
+.ah-price small {
+  font: 600 var(--fs-sm) / 1 var(--ui);
+  color: var(--text-2);
+  margin-inline-end: 4px;
+}
+
+/* plain panel: calmer surface for forms, staff screens and long text (same outline, no bezel) */
+.ah-panel {
+  padding: 20px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--sh-sticker-sm);
+}
+
+/* ── diamond emblem: rotated-square badge behind section icons and game monograms ── */
+.ah-diamond {
+  --d: 64px;
+  --dc: var(--p1);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--d);
+  height: var(--d);
+  flex: none;
+  color: #fff;
+  font: 400 calc(var(--d) * 0.36) / 1 var(--title);
+}
+.ah-diamond::before {
+  content: "";
+  position: absolute;
+  inset: 14.6%;
+  transform: rotate(45deg);
+  border: var(--bw) solid var(--ink);
+  border-radius: 8px;
+  background: var(--dc);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, #fff 18%, transparent),
+    4px 4px 0 var(--ink);
+}
+.ah-diamond > * {
+  position: relative;
+}
+.ah-diamond.is-p2 {
+  --dc: var(--p2);
+}
+.ah-diamond.is-gold {
+  --dc: var(--gold);
+  color: var(--ink);
+}
+.ah-diamond.is-cyan {
+  --dc: var(--neon-cyan);
+  color: var(--ink);
+}
+.ah-diamond.is-lg {
+  --d: 96px;
+}
+.ah-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-block-end: 18px;
+}
+
+/* ── tabs: one pill rail everywhere; the active tab is a white sticker (world colour inside a world) ── */
+.ah-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--bg2);
+}
+.ah-tabs::-webkit-scrollbar {
+  display: none;
+}
+.ah-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px;
+  border: var(--bw-sm) solid transparent;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--text-2);
+  font: 600 var(--fs-sm) / 1 var(--ui);
+  cursor: pointer;
+}
+.ah-tab:hover {
+  color: var(--text-1);
+}
+.ah-tab[aria-selected="true"] {
+  background: var(--text-1);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.ah-tabs.is-p1 .ah-tab[aria-selected="true"] {
+  background: var(--p1);
+  color: #fff;
+}
+.ah-tabs.is-p2 .ah-tab[aria-selected="true"] {
+  background: var(--p2);
+  color: #fff;
+}
+.ah-tab:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 1px;
+}
+
+/* ── chips (filters, options) ── */
+.ah-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  color: var(--text-1);
+  font: 600 var(--fs-sm) / 1 var(--ui);
+  cursor: pointer;
+}
+.ah-chip:hover {
+  border-color: var(--text-2);
+}
+.ah-chip[aria-pressed="true"] {
+  border-color: var(--neon-cyan);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--neon-cyan);
+}
+.ah-chip[aria-pressed="true"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--neon-cyan);
+  transform: rotate(45deg);
+}
+.ah-chip:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+
+/* ── fields ── */
+.ah-field {
+  display: grid;
+  gap: 6px;
+  font: 600 var(--fs-sm) / 1.3 var(--ui);
+  color: var(--text-1);
+}
+.ah-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-field);
+  background: var(--bg2);
+  color: var(--text-1);
+  font: 500 var(--fs-md) / 1 var(--ui);
+}
+.ah-input::placeholder {
+  color: var(--text-3);
+}
+.ah-input:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 1px;
+  border-color: var(--ink);
+}
+
+/* ── the two worlds: "Select your mode" split ── */
+.ah-mode {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--bw) solid var(--ink);
+  border-radius: calc(var(--r-card) + 6px);
+  overflow: hidden;
+  box-shadow: var(--sh-sticker-lg);
+}
+.ah-mode-side {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  padding: 28px 24px 26px;
+  min-width: 0;
+}
+.ah-mode-side.is-p1 {
+  background: linear-gradient(135deg, var(--p1-deep), color-mix(in srgb, var(--p1) 70%, var(--bg)));
+  padding-inline-end: 56px;
+}
+.ah-mode-side.is-p2 {
+  background: linear-gradient(225deg, var(--p2-deep), color-mix(in srgb, var(--p2) 70%, var(--bg)));
+  border-inline-start: var(--bw) solid var(--ink);
+  padding-inline-start: 56px;
+  justify-items: end;
+  text-align: end;
+}
+.ah-mode-side h3 {
+  font: 400 clamp(1.5rem, 3.6vw, 2.25rem) / 1 var(--title);
+  color: #fff;
+}
+.ah-mode-side p {
+  font: 500 var(--fs-md) / 1.4 var(--ui);
+  color: #fff;
+  max-width: 30ch;
+}
+.ah-mode-house {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: var(--bw) solid var(--ink);
+  background: var(--bg);
+  box-shadow: 0 0 0 4px var(--gold);
+  z-index: 1;
+}
+[dir="rtl"] .ah-mode-house {
+  translate: 50% -50%;
+}
+@media (max-width: 560px) {
+  .ah-mode-side {
+    padding: 64px 14px 18px;
+  }
+  .ah-mode-side.is-p1 {
+    padding-inline-end: 14px;
+  }
+  .ah-mode-side.is-p2 {
+    padding-inline-start: 14px;
+  }
+  .ah-mode-house {
+    inset-block-start: 8px;
+    translate: -50% 0;
+    width: 60px;
+    height: 60px;
+  }
+  [dir="rtl"] .ah-mode-house {
+    translate: 50% 0;
+  }
+}
+
+/* ── screen texture: faint CRT scanlines + dotted grid, hero areas only (under 3% opacity) ── */
+.ah-screen {
+  position: relative;
+  isolation: isolate;
+}
+.ah-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / var(--scanline-alpha)) 0 1px, transparent 1px 3px),
+    radial-gradient(circle, rgb(255 255 255 / var(--grid-dot-alpha)) 1px, transparent 1.5px) 0 0 / 16px 16px;
+}
+
+/* ── cartoon motion ── */
+/* wobble on hover for stickers */
+.ah-wobble:hover {
+  animation: ah-wobble var(--dur-wobble) var(--ease-bounce);
+}
+@keyframes ah-wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-4deg) scale(1.04);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: rotate(-1.5deg);
+  }
+}
+/* coin pop: played once when something lands in the cart (add the class, remove it on animationend) */
+.ah-coin {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: var(--bw-sm) solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff6c9, var(--gold) 55%, #d9a400);
+  color: var(--ink);
+  font: 700 var(--fs-pixel) / 1 var(--pixel);
+}
+.ah-coin.is-pop {
+  animation: ah-coin var(--dur-coin) var(--ease-bounce) both;
+}
+@keyframes ah-coin {
+  0% {
+    transform: translateY(8px) scale(0.4);
+    opacity: 0;
+  }
+  35% {
+    transform: translateY(-22px) scale(1.15) rotateY(180deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-14px) scale(1) rotateY(360deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-30px) scale(0.8) rotateY(360deg);
+    opacity: 0;
+  }
+}
+/* blinking "PRESS START" hint (decorative: the real instruction is always written next to it) */
+.ah-blink {
+  font: 400 var(--fs-pixel) / 1 var(--pixel);
+  letter-spacing: var(--track-pixel);
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  animation: ah-blink var(--dur-blink) steps(1, end) 4; /* stops within 5 s (WCAG 2.2.2) */
+}
+@keyframes ah-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah-btn:hover,
+  .ah-btn:active,
+  a.ah-cab:hover {
+    transform: none;
+  }
+}
+
+/* ── style board layout (/design only) ── */
+.ahb section {
+  margin: 56px 0 0;
+}
+.ahb .ah-h2 {
+  font: 400 var(--fs-3xl) / var(--lh-head) var(--title);
+  margin-block-end: 10px;
+}
+.ahb .ah-h3 {
+  margin: 18px 0 6px;
+}
+.ahb-hero {
+  display: grid;
+  gap: 14px;
+  padding: 34px 28px;
+  border: var(--bw) solid var(--ink);
+  border-radius: calc(var(--r-card) + 6px);
+  background:
+    radial-gradient(60% 120% at 0% 50%, var(--p1-glow), transparent 70%),
+    radial-gradient(60% 120% at 100% 50%, var(--p2-glow), transparent 70%), var(--surface-1);
+  box-shadow: var(--sh-sticker-lg);
+}
+.ahb-p1 {
+  color: var(--p1-hi);
+}
+.ahb-p2 {
+  color: var(--p2-hi);
+}
+.ahb-note {
+  color: var(--text-2);
+  max-width: 70ch;
+}
+.ahb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+}
+.ahb-group {
+  margin-block-start: 18px;
+}
+.ahb-sws {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.ahb-sws li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  font: 500 var(--fs-sm) / 1.35 var(--ui);
+}
+.ahb-sw {
+  grid-row: span 3;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: var(--bw) solid var(--ink);
+  box-shadow:
+    var(--sh-sticker-sm),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.ahb-sws b {
+  color: #fff;
+}
+.ahb-sws code {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.ahb-sws small {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.ahb-type {
+  display: grid;
+  gap: 10px;
+}
+.ahb-type .ah-stripes,
+.ahb-type .ah-display {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+.ahb-depth {
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  text-align: center;
+  width: 160px;
+  height: 92px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+}
+.ahb-depth code {
+  font-size: var(--fs-xs);
+  color: var(--text-1);
+}
+.ahb-depth small {
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.ahb-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 22px;
+  margin-block-start: 16px;
+}
+.ahb-game {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ahb-game .ah-h3 {
+  margin: 0 0 6px;
+}
+.ahb-game .ahb-row {
+  margin: 0;
+  gap: 6px;
+}
+.ahb-inline {
+  display: inline-block;
+}
+.ahb-fit {
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0;
+}
+.ahb-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  max-width: 620px;
+}
+.ahb-screen {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  min-height: 160px;
+  margin: 14px 0;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--bg2);
+  box-shadow: var(--bezel-cyan), var(--sh-sticker);
+}
+.ahb-coin {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+}
+.ahb-rules {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 20px;
+  max-width: 80ch;
+}
+.ahb-hr {
+  margin: 64px 0 0;
+  border: 0;
+  border-block-start: var(--bw-sm) dashed var(--line);
+}
+@media (max-width: 560px) {
+  .ahb-hero {
+    padding: 24px 16px;
+  }
+  .ahb-depth {
+    width: calc(50% - 7px);
+  }
+}

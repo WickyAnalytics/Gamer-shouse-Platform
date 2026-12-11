@@ -209,6 +209,22 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 T-05 job board without contacts → T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage →
 T-10 assignment → T-11 ledger. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 
+## 13a. Design system: Arcade House (redesign, from 2026-12-11)
+
+The site is being moved, stage by stage, to one design system called **Arcade House**: Boosting is Player 1 on the
+left (violet), Marketplace is Player 2 on the right (blue), home is the house in the middle. Read
+`docs/DESIGN_SYSTEM.md` before touching any styling.
+
+- Every colour, font, radius, shadow and motion value lives in `src/styles/tokens.css` (Arcade House names such as
+  `--p1`, `--p2`, `--cta`, `--neon-cyan`, `--sh-sticker`). Components are the `ah-` classes in
+  `src/styles/arcade.css`. The live style board is `/design`.
+- Gold (`--cta`) is for the one main button per screen. Neon cyan/magenta only for outlines and tiny labels. The pixel
+  font (Silkscreen, `--pixel`) only for tiny labels such as P1, HOT, NEW.
+- Stage plan: 1 audit + system (done 2026-12-11, `/design` only) → 2 shell → 3 home → 4 boosting → 5 marketplace
+  → 6 other pages → 7 polish. One branch and pull request per stage; the owner approves screenshots at 390, 768 and
+  1440 px before the next stage. Screenshots: `node tools/design-shots.mjs <url> <folder>`.
+- Visual work only: never change prices, order logic, payments, roles, SQL or RPCs as part of the redesign.
+
 ## 14. Continuation instructions
 
 Claude Code should continue development based on the actual implementation and the confirmed product decisions.

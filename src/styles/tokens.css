@@ -75,6 +75,72 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* full-height panels stay the right height under browser zoom */
   --zf: 1;
+
+  /* ═══ Arcade House: the one design system (docs/DESIGN_SYSTEM.md) ═══
+     Stage 1 adds these next to the values above without changing them, so no page moves yet. Later stages point
+     every component at these names, then the legacy names above become aliases of them. Contrast ratios in the
+     comments are measured on --panel (#171a29) unless another background is named. */
+  /* the two worlds: Boosting = Player 1 (left, violet), Market = Player 2 (right, blue) */
+  --p1: #7a4bc8; /* fills, white text 5.73 */
+  --p1-deep: #5b2ba0; /* pressed / gradient end, white text 9.14 */
+  --p1-hi: #b79bf3; /* violet text and outlines on dark, 7.40 */
+  --p1-glow: rgb(67 29 118 / 0.7);
+  --p2: #3a6cc4; /* fills, white text 5.09 */
+  --p2-deep: #2a57a8; /* white text 6.94 */
+  --p2-hi: #8fb0f5; /* blue text and outlines on dark, 7.97 */
+  --p2-glow: rgb(28 59 112 / 0.7);
+  /* neon accents: outlines, small highlights and NEW / SALE / HOT moments only, never big areas */
+  --neon-cyan: #2ee6ff; /* text 11.41; on cyan use --ink (12.83) */
+  --neon-magenta: #ff3d9a; /* text 5.25; on magenta use --ink (5.90), never white (3.29) */
+  --on-neon: var(--ink);
+  /* surfaces (same values as --bg … --line, named by role) */
+  --surface-0: var(--bg);
+  --surface-1: var(--panel);
+  --surface-2: var(--panel2);
+  --surface-3: var(--slate);
+  --text-1: var(--text); /* 14.66 */
+  --text-2: var(--mute); /* 9.25 */
+  --text-3: #9fa4bd; /* small caps labels, 7.00 */
+  --cta: var(--gold); /* the ONE most important button on a screen, text --ink 13.44 */
+  --on-cta: var(--ink);
+  /* type: three families + one pixel face for tiny labels only (P1, HOT, NEW, LV, scoreboard prices) */
+  --pixel: var(--font-pixel), "Silkscreen", ui-monospace, monospace;
+  --fs-pixel: 0.6875rem; /* 11px: the pixel face is drawn on an 8px grid and reads well at 11 / 16 / 22 */
+  --fs-5xl: clamp(2.8rem, 7vw, 4.75rem); /* hero display words */
+  --lh-tight: 1;
+  --lh-head: 1.1;
+  --lh-body: 1.6;
+  --track-pixel: 0.08em;
+  --track-caps: 0.08em;
+  /* shape: chunky sticker outlines */
+  --bw: 2.5px; /* sticker outline */
+  --bw-sm: 2px; /* inputs, small chips */
+  --r-xs: 6px; /* pixel tags */
+  --r-card: 20px; /* cards, panels, dialogs */
+  --r-btn: var(--r-pill);
+  --r-field: 14px;
+  /* depth: hard offset shadows (cut-out stickers). No soft blur shadows on the storefront */
+  --sh-sticker: 5px 5px 0 var(--ink);
+  --sh-sticker-lg: 7px 7px 0 var(--ink);
+  --sh-sticker-sm: 3px 3px 0 var(--ink);
+  --sh-key: 0 4px 0 var(--ink); /* buttons: a key that goes down when pressed */
+  --sh-key-down: 0 1px 0 var(--ink);
+  --bezel-cyan:
+    inset 0 0 0 3px var(--surface-1), inset 0 0 0 4.5px color-mix(in srgb, var(--neon-cyan) 55%, transparent);
+  --bezel-p1: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4.5px color-mix(in srgb, var(--p1-hi) 60%, transparent);
+  --bezel-p2: inset 0 0 0 3px var(--surface-1), inset 0 0 0 4.5px color-mix(in srgb, var(--p2-hi) 60%, transparent);
+  --bezel-magenta:
+    inset 0 0 0 3px var(--surface-1), inset 0 0 0 4.5px color-mix(in srgb, var(--neon-magenta) 60%, transparent);
+  /* screen texture for hero areas only: kept under 3% opacity */
+  --scanline-alpha: 0.025;
+  --grid-dot-alpha: 0.028;
+  /* motion: cartoon timing. Everything stops under prefers-reduced-motion (globals.css) */
+  --ease-bounce: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-squash: cubic-bezier(0.5, 0, 0.25, 1);
+  --dur-press: 0.09s;
+  --dur-wobble: 0.5s;
+  --dur-coin: 0.7s;
+  --dur-blink: 1.1s;
 }
 
 @theme inline {
@@ -132,6 +198,28 @@
   --duration-base: var(--dur);
   --duration-slow: var(--dur-slow);
   --ease-site: var(--ease);
+
+  /* Arcade House */
+  --color-p1: var(--p1);
+  --color-p1-deep: var(--p1-deep);
+  --color-p1-hi: var(--p1-hi);
+  --color-p2: var(--p2);
+  --color-p2-deep: var(--p2-deep);
+  --color-p2-hi: var(--p2-hi);
+  --color-cyan: var(--neon-cyan);
+  --color-magenta: var(--neon-magenta);
+  --color-cta: var(--cta);
+  --color-on-cta: var(--on-cta);
+  --font-pixel: var(--pixel);
+  --text-pixel: var(--fs-pixel);
+  --text-5xl: var(--fs-5xl);
+  --radius-card-v2: var(--r-card);
+  --radius-field: var(--r-field);
+  --shadow-sticker: var(--sh-sticker);
+  --shadow-sticker-lg: var(--sh-sticker-lg);
+  --shadow-sticker-sm: var(--sh-sticker-sm);
+  --shadow-key: var(--sh-key);
+  --ease-bounce: var(--ease-bounce);
 }
 
 @theme {

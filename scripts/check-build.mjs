@@ -5,8 +5,9 @@
 //  4. Order history (buyer data) in the HTML, as v7 once shipped.
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url)); // fileURLToPath: also right on Windows (D:\…)
 const skip = new Set(["node_modules", ".git", ".next", "legacy"]);
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); if (skip.has(f)) return []; return statSync(p).isDirectory() ? walk(p) : [p]; });
 const fail = [];

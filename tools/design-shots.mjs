@@ -1,0 +1,53 @@
+// Screenshots for design reviews: every page in the list at 390, 768 and 1440 px wide.
+//   node tools/design-shots.mjs <base-url> <out-folder> [page-name ...]
+// e.g. node tools/design-shots.mjs https://wickyanalytics.github.io/Gamer-shouse-Platform/ docs/design/shots/before
+//      node tools/design-shots.mjs http://127.0.0.1:4173/Gamer-shouse-Platform/ docs/design/shots/stage-1 design
+// Pictures are JPEG (quality 72) to keep the repo small. Animations are frozen so the shots are stable.
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+const [base, out, ...only] = process.argv.slice(2);
+if (!base || !out) {
+  console.error("usage: node tools/design-shots.mjs <base-url> <out-folder> [page-name ...]");
+  process.exit(1);
+}
+const PAGES = {
+  home: "./",
+  game: "game/aion-2/",
+  service: "service/a07f7f57-aa8e-401e-aed1-4108908ce561/",
+  track: "track/",
+  login: "login/",
+  signup: "signup/",
+  account: "account/",
+  design: "design/",
+  notfound: "this-page-does-not-exist/",
+};
+const WIDTHS = [390, 768, 1440];
+const names = only.length ? only : Object.keys(PAGES);
+mkdirSync(out, { recursive: true });
+
+const browser = await chromium.launch();
+for (const w of WIDTHS) {
+  const ctx = await browser.newContext({
+    viewport: { width: w, height: w < 600 ? 844 : 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage();
+  for (const n of names) {
+    const url = new URL(PAGES[n] ?? n, base).href;
+    try {
+      await page.goto(url, { waitUntil: "networkidle", timeout: 45000 });
+    } catch {
+      await page.goto(url, { waitUntil: "load", timeout: 45000 }).catch(() => {});
+    }
+    // hide the cookie bar so it does not cover the page
+    await page.addStyleTag({ content: "#cookie-bar{display:none!important}" }).catch(() => {});
+    await page.waitForTimeout(600);
+    const file = join(out, `${n}-${w}.jpg`);
+    await page.screenshot({ path: file, fullPage: true, type: "jpeg", quality: 72 });
+    console.log(file);
+  }
+  await ctx.close();
+}
+await browser.close();

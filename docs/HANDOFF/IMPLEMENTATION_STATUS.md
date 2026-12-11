@@ -82,6 +82,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Feature | Status | Evidence | Missing work | Priority |
 |---|---|---|---|---|
 | Public homepage | IMPLEMENTED | `src/features/homepage`, HOME_SECTIONS; redesign Stage 2 (`Hero.tsx`, `brand.css`) is live in the repo | Owner is "50% happy" with the redesign; further stages paused | P3 |
+| Design system (Arcade House) | PARTIALLY IMPLEMENTED | Stage 1 (2026-12-11): tokens in `src/styles/tokens.css`, components in `src/styles/arcade.css` (`ah-` classes), style board on `/design`, audit in `docs/DESIGN_SYSTEM.md` | Stages 2–7: switch shell, home, boosting, marketplace and all other pages to it, then delete the legacy CSS it replaces | P3 |
 | Games browsing | IMPLEMENTED | `/game/[slug]`, `src/features/game` | – | – |
 | Service browsing | IMPLEMENTED | `ServiceList.tsx`, sort/filters | – | – |
 | Service configuration | IMPLEMENTED | Build box in `src/features/product` | – | – |
