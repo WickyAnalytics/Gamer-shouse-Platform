@@ -125,7 +125,7 @@ Defined in `src/styles/arcade.css` (`ah-` classes) and shown on `/design`.
 
 | Stage | What moves to Arcade House |
 |---|---|
-| 2 Shell | `Button`, `Badge`, `Tabs`, `Chip`, `Card`, `Field` use the `ah-` styles; header, menu panel, footer (house mark), side tabs, chat button, cart drawer (coin pop). Old values in `tokens.css` become aliases; `--on-site` gets a contrast-safe default |
+| 2 Shell (done 2026-12-11) | shared components and the shell, see §7 |
 | 3 Home | split "Select your mode" hero, then the existing sections (keys in `HOME_SECTIONS` unchanged) |
 | 4 Boosting | new `/boosting/` hub; game pages with a category rail; service page option builder and sticky summary |
 | 5 Marketplace | new `/marketplace/` (Coming soon while `features.marketplace` is false) |
@@ -133,3 +133,37 @@ Defined in `src/styles/arcade.css` (`ah-` classes) and shown on `/design`.
 | 7 Polish | motion, empty/loading states, 404, performance and accessibility pass; delete legacy rules that nothing uses |
 
 Each stage removes the legacy and `brand.css` rules it replaces, after checking nothing else uses them.
+
+## 7. Stage log
+
+### Stage 2: shell (2026-12-11, branch `design/stage-2-shell`)
+
+**Shared components now render Arcade House** (so every page picks it up):
+- `Button` / `btn()` → `.ah-btn` (primary = gold, ghost = slate, new `p1` / `p2`; danger and warn outlined).
+  Small buttons are now 44 px tall (tap targets). The hook classes `btn primary ghost sm big` stay for context rules.
+- `Card` → `.ah-panel`; prices (`PriceBox`) in Lilita gold. `Badge` → pixel tags (`.ah-px`).
+  `Tabs` / `TabBar` → `.ah-tabs`. `Chip` → `.ah-chip`. `EmptyState` → dashed Lilita panel.
+- `Dialog` frame → `.ah-sheet`; `Drawer` → `.ah-drawer`; every × close button (`.x`) → the 44 px round key `.ah-x`.
+- Fields: every input, select and textarea gets a 2 px line, 14 px radius, 44 px height and a cyan focus ring.
+- Focus ring everywhere: 3 px neon cyan. `--on-site` now follows the runtime contrast pick (default ink, 5:1): fixes C-8.
+- Arcade component rules live in `@layer components`, so utility classes passed to a component and the carried-over
+  context rules still win, exactly as with the old Tailwind-only components.
+
+**Shell** (new `src/styles/shell.css`; the shell rules left `brand.css`):
+- Header: slate sticker keys; the cart count is a gold pixel coin that pops when something is added (CSS on the
+  existing `bump` class, no new JavaScript); wordmark in P1 / P2 light; popovers (search, account, games) are stickers.
+- Side tabs: P1 BOOSTING / P2 MARKET with pixel tags and a neon inner line; shown from 1300 px (was 1380).
+- Menu panel: "Select your mode" cards (P1 Boosting, P2 Market · Coming soon) on top; tabs use the shared look.
+- Footer: a P1 | P2 stripe on top, Lilita brand name, caps column labels; the house mark (still) when Site settings
+  has no footer emblem.
+- Chat button: P1 → P2 bubble; unread dot in magenta with ink text.
+- Cart drawer: cabinet card per game, Lilita gold prices, 44 px + / − keys.
+- Cookie bar: sticker panel. Drawers slide in without fading, so text has full contrast from the first frame.
+
+**Audit items:** C-5 (tabs) and C-8 (brand on-colour) resolved. C-10 partly: the house mark shows when no emblem is
+set; the live emblem is admin content (CNT-2). C-1, C-2, C-3, C-6 partly: the shared components are unified; the
+page-specific legacy rules (`.svc`, `.chip`, `.tag-chips`, `.ver-switch`, …) move with their pages. C-15 is Stage 6.
+
+**Not checked visually:** staff screens (dashboard, hub, admin, support, trust) need a signed-in staff session, which
+the local static build can't make without the test database. They use the same `Button`, `Tabs` and `Dialog`, so they
+changed too: run `npx playwright test tests/a11y/staff.spec.ts` with the test database before merging.

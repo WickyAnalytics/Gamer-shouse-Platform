@@ -19,24 +19,34 @@ const HIDE = [
   "/two-factor",
 ];
 
-/** The two worlds as tabs on the screen edges: BOOSTING (left, violet) and MARKET (right, blue).
- *  They slide in when a page opens. MARKET stays a "Soon" label until the marketplace is switched on. */
+/** The two worlds as tabs on the screen edges: Player 1 BOOSTING (start edge, violet) and Player 2 MARKET (end edge,
+ *  blue). They slide in when a page opens. MARKET stays a "Soon" label until the marketplace is switched on.
+ *  Below 1300 px the same two worlds are the mode cards at the top of the menu panel. */
 export function SideTabs() {
   const path = usePathname() || "/";
   if (HIDE.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   return (
     <nav className="side-tabs" aria-label="Shop sections">
       <Link className="side-tab side-boost" href={routes.section("games")}>
+        <span className="ah-px is-p1" aria-hidden="true">
+          P1
+        </span>
         <span className="side-tx">Boosting</span>
       </Link>
       {features.marketplace ? (
         <Link className="side-tab side-market" href={routes.home()}>
+          <span className="ah-px is-p2" aria-hidden="true">
+            P2
+          </span>
           <span className="side-tx">Market</span>
         </Link>
       ) : (
         <span className="side-tab side-market is-soon" aria-disabled="true">
+          <span className="ah-px is-p2" aria-hidden="true">
+            P2
+          </span>
           <span className="side-tx">Market</span>
-          <small>Soon</small>
+          <small className="ah-px">Soon</small>
         </span>
       )}
     </nav>

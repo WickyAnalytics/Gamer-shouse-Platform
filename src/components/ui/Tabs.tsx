@@ -2,10 +2,9 @@
 import * as T from "@radix-ui/react-tabs";
 import { cn } from "@/lib/cn";
 
-const list =
-  "k-tabs flex gap-1 overflow-x-auto rounded-card border border-line bg-white/3 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-const tab =
-  "min-h-9 flex-none cursor-pointer rounded-sm border-0 bg-transparent px-3 py-1 font-body text-sm font-semibold text-mute aria-selected:bg-[color-mix(in_srgb,var(--acc)_30%,var(--panel))] aria-selected:text-white data-[state=active]:bg-[color-mix(in_srgb,var(--acc)_30%,var(--panel))] data-[state=active]:text-white";
+// Arcade House tabs (styles/arcade.css): a pill rail, the active tab is a white sticker.
+const list = "k-tabs ah-tabs";
+const tab = "ah-tab";
 
 /** Tabs with panels (Radix: arrow keys, roving focus). */
 export function Tabs({

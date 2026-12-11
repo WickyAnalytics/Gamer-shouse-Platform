@@ -220,7 +220,7 @@ left (violet), Marketplace is Player 2 on the right (blue), home is the house in
   `src/styles/arcade.css`. The live style board is `/design`.
 - Gold (`--cta`) is for the one main button per screen. Neon cyan/magenta only for outlines and tiny labels. The pixel
   font (Silkscreen, `--pixel`) only for tiny labels such as P1, HOT, NEW.
-- Stage plan: 1 audit + system (done 2026-12-11, `/design` only) → 2 shell → 3 home → 4 boosting → 5 marketplace
+- Stage plan: 1 audit + system (done 2026-12-11, `/design` only) → 2 shell (done 2026-12-11: shared components + `src/styles/shell.css`) → 3 home → 4 boosting → 5 marketplace
   → 6 other pages → 7 polish. One branch and pull request per stage; the owner approves screenshots at 390, 768 and
   1440 px before the next stage. Screenshots: `node tools/design-shots.mjs <url> <folder>`.
 - Visual work only: never change prices, order logic, payments, roles, SQL or RPCs as part of the redesign.

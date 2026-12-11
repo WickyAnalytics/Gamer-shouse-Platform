@@ -9,7 +9,8 @@
   --site: #a855ff;
   --accent2: #ff4fa3; /* second accent: HOT, sale and discount labels */
   --on-accent2: #1a0010; /* text on --accent2, picked at runtime for contrast */
-  --on-site: #fff;
+  /* text on the brand colour: SiteTheme picks it for contrast at runtime; the default (ink) is 5:1 on #a855ff */
+  --on-site: var(--on-site-auto, var(--ink));
   --danger: #ff6b6b;
   --s-pending: #f5a524;
   --s-progress: #4d9bff;
@@ -235,16 +236,15 @@
       background-position: -100% 0;
     }
   }
+  /* drawers slide in without fading: text keeps full contrast from the first frame */
   @keyframes k-up {
     from {
       transform: translateY(40px);
-      opacity: 0;
     }
   }
   @keyframes k-in {
     from {
       transform: translateX(40px);
-      opacity: 0;
     }
   }
 }

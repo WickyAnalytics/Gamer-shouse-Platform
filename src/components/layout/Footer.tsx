@@ -27,8 +27,9 @@ function Links({ list }: { list: string[] | undefined }) {
   });
 }
 
-/** Site footer (legacy render.renderFooter). */
-export function Footer() {
+/** Site footer (legacy render.renderFooter). `mark` is the house mark, drawn on the server by the root layout (keeps its
+ *  code out of the bundle); it shows when Site settings has no footer emblem. */
+export function Footer({ mark }: { mark?: React.ReactNode }) {
   const shell = useShell();
   const payConfig = useStore().data?.payConfig;
   const s = shell.site;
@@ -40,7 +41,7 @@ export function Footer() {
     <footer id="footer">
       <div className="wrap foot-cols">
         <div className="foot-brand">
-          {em ? <img className="foot-emblem" src={em} alt={s.brand ?? ""} loading="lazy" /> : null}
+          {em ? <img className="foot-emblem" src={em} alt={s.brand ?? ""} loading="lazy" /> : mark}
           <div>
             <b>{s.brand}</b>
             <p className="muted">{s.disclaimer}</p>

@@ -1,0 +1,717 @@
+/* Arcade House, Stage 2: the site shell (docs/DESIGN_SYSTEM.md). Page background, header, games and account
+   popovers, BOOSTING / MARKET side tabs, chat button, menu panel, footer, cart drawer and cookie bar.
+   Unlayered on purpose: it restyles markup that the carried-over feature CSS (also unlayered) draws, and is loaded
+   after it. Every value comes from tokens.css. Logical properties only. Motion stops under reduced motion. */
+
+/* ── page: obsidian base, Player 1 glow on the start side (violet), Player 2 on the end side (blue) ── */
+body {
+  background:
+    radial-gradient(42% 75% at 0% 50%, var(--p1-glow), transparent 75%) fixed,
+    radial-gradient(42% 75% at 100% 50%, var(--p2-glow), transparent 75%) fixed,
+    var(--bg);
+}
+[dir="rtl"] body {
+  background:
+    radial-gradient(42% 75% at 100% 50%, var(--p1-glow), transparent 75%) fixed,
+    radial-gradient(42% 75% at 0% 50%, var(--p2-glow), transparent 75%) fixed,
+    var(--bg);
+}
+h1,
+.sec-head h2,
+#contact h2 {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* ── header bar: one chunky sticker pill ── */
+header.top.scrolled {
+  background: rgb(11 13 20 / 0.92);
+}
+header.top .bar {
+  background: rgb(23 26 41 / 0.9);
+  border: var(--bw) solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  border-radius: var(--r-pill);
+  padding: 6px 8px 6px 14px;
+}
+header.top .brand {
+  gap: 10px;
+  font: 400 26px/1 var(--title);
+  letter-spacing: 0.01em;
+}
+header.top .brand .bw1 {
+  color: var(--p1-hi);
+}
+header.top .brand .bw2 {
+  color: var(--p2-hi);
+}
+header.top .brand > span:not(.hm-jelly) {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: inherit;
+}
+@media (max-width: 1260px) {
+  header.top .brand {
+    font-size: 22px;
+  }
+}
+@media (max-width: 860px) {
+  header.top .bar {
+    padding: 6px 6px 6px 10px;
+  }
+  header.top .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  header.top .brand .hm-jelly {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  header.top .brand .hm-svg {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 480px) {
+  header.top .brand {
+    font-size: 17px;
+  }
+}
+
+/* header keys: Games, Track order, cart, profile, menu. All slate keys with an ink outline (gold stays free for
+   the page's own main button) */
+.hdr-games,
+.hdr-track,
+.hdr-cart,
+.hdr-cart.has {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--slate);
+  border: var(--bw-sm) solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--text-1) !important;
+  font: 600 15px/1 var(--ui) !important;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-squash),
+    box-shadow var(--dur-press) var(--ease-squash),
+    filter var(--dur) var(--ease);
+}
+.hdr-games:hover,
+.hdr-track:hover,
+.hdr-cart:hover {
+  filter: brightness(1.15);
+}
+.hdr-games:active,
+.hdr-track:active,
+.hdr-cart:active {
+  transform: translateY(2px);
+  box-shadow: var(--sh-key-down);
+}
+/* the games menu belongs to Player 1 (boosting) while it is open */
+.hdr-games[aria-expanded="true"] {
+  background: var(--p1);
+  color: #fff !important;
+}
+/* cart: the count is a gold coin; adding something pops it (bump() in lib/motion.ts adds .bump) */
+.hdr-cart {
+  position: relative;
+  padding: 0 14px;
+}
+.hdr-cart .cnt {
+  position: absolute;
+  top: -9px;
+  inset-inline-start: auto;
+  inset-inline-end: -7px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  border: var(--bw-sm) solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff6c9, var(--gold) 55%, #d9a400);
+  color: var(--ink);
+  font: 700 var(--fs-pixel) / 1 var(--pixel);
+}
+.hdr-cart .tot {
+  color: var(--text-1);
+  font-weight: 700;
+}
+.hdr-cart.bump {
+  animation: shell-squash 0.42s var(--ease-bounce);
+}
+.hdr-cart.bump .cnt {
+  animation: shell-coin var(--dur-coin) var(--ease-bounce);
+}
+@keyframes shell-squash {
+  30% {
+    transform: scale(1.12, 0.88);
+  }
+  60% {
+    transform: scale(0.95, 1.06);
+  }
+}
+@keyframes shell-coin {
+  0% {
+    transform: translateY(10px) scale(0.3) rotateY(0);
+  }
+  45% {
+    transform: translateY(-10px) scale(1.35) rotateY(360deg);
+  }
+  100% {
+    transform: translateY(0) scale(1) rotateY(360deg);
+  }
+}
+@media (max-width: 1100px) {
+  .hdr-cart .tot {
+    display: none;
+  }
+}
+
+/* round keys: profile, sign in, menu */
+.acct-pill,
+.hdr-ic,
+#menu-btn {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--slate);
+  border: var(--bw-sm) solid var(--ink) !important;
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--text-1);
+  cursor: pointer;
+}
+.acct-pill {
+  background: linear-gradient(135deg, var(--p1), var(--p2));
+}
+.acct-pill i {
+  width: auto;
+  height: auto;
+  background: none;
+  font: 400 20px/1 var(--title);
+  color: #fff;
+}
+#menu-btn {
+  display: inline-grid;
+}
+
+/* search pill (header and menu panel) */
+.search {
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--bg2);
+  color: var(--text-2);
+}
+.search:focus-within {
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 0 1px var(--neon-cyan);
+}
+.search input,
+.search input:focus {
+  min-height: 40px;
+  box-shadow: none;
+}
+
+/* popovers: search results, account menu, games menu */
+.gs-res,
+.acct-menu,
+.mega-in {
+  background: var(--surface-1) !important;
+  border: var(--bw) solid var(--ink) !important;
+  box-shadow: var(--sh-sticker) !important;
+  border-radius: var(--r-card) !important;
+}
+.gs-item:hover,
+.gs-item:focus-visible,
+.acct-menu a:hover,
+.acct-menu button:hover {
+  background: var(--surface-2);
+}
+.acct-menu a,
+.acct-menu button {
+  min-height: 44px;
+  font-family: var(--ui);
+}
+.gs-res h4,
+.mg-h {
+  font: 700 var(--fs-xs) / 1 var(--ui);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.gs-ico,
+.gs-mono,
+.mg-ico,
+.mg-mono {
+  border: var(--bw-sm) solid var(--ink);
+  font-family: var(--title);
+  font-weight: 400;
+}
+.mg-group {
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-field);
+  background: var(--bg2);
+}
+.mg-group > b {
+  font: 400 var(--fs-lg) var(--title);
+}
+.mg-tile {
+  border-radius: var(--r-field);
+}
+.mg-pop .mg-tile {
+  border: var(--bw-sm) solid var(--ink);
+  background: var(--surface-2);
+  box-shadow: 0 3px 0 var(--ink);
+}
+.mg-tile:hover,
+.mg-tile:focus-visible {
+  background: color-mix(in srgb, var(--p1) 35%, var(--surface-2));
+  border-color: var(--ink);
+}
+
+/* ── BOOSTING / MARKET edge tabs: Player 1 on the start edge, Player 2 on the end edge ── */
+.side-tabs {
+  display: none;
+}
+@media (min-width: 1300px) {
+  .side-tabs {
+    display: block;
+  }
+}
+.side-tab {
+  position: fixed;
+  top: 50%;
+  z-index: 40;
+  width: 52px;
+  min-height: 250px;
+  margin-top: -125px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 0;
+  border: var(--bw) solid var(--ink);
+  color: #fff;
+  text-decoration: none;
+  font: 400 20px/1 var(--title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: side-in-l 0.7s var(--ease-bounce) both;
+  transition:
+    width var(--dur) var(--ease),
+    filter var(--dur) var(--ease);
+}
+.side-tx {
+  writing-mode: vertical-rl;
+}
+.side-tab .ah-px {
+  writing-mode: horizontal-tb;
+  letter-spacing: 0.04em;
+  padding-inline: 4px;
+}
+.side-boost {
+  inset-inline-start: 0;
+  border-inline-start: 0;
+  border-start-end-radius: 22px;
+  border-end-end-radius: 22px;
+  background: linear-gradient(180deg, var(--p1), var(--p1-deep));
+  box-shadow:
+    inset -3px 0 0 color-mix(in srgb, var(--p1-hi) 60%, transparent),
+    5px 5px 0 var(--ink);
+}
+.side-boost .side-tx {
+  transform: rotate(180deg);
+}
+.side-market {
+  inset-inline-end: 0;
+  border-inline-end: 0;
+  border-start-start-radius: 22px;
+  border-end-start-radius: 22px;
+  background: linear-gradient(180deg, var(--p2), var(--p2-deep));
+  box-shadow:
+    inset 3px 0 0 color-mix(in srgb, var(--p2-hi) 60%, transparent),
+    -5px 5px 0 var(--ink);
+  animation-name: side-in-r;
+  animation-delay: 0.08s;
+}
+a.side-tab:hover {
+  width: 58px;
+  filter: brightness(1.12);
+}
+.side-tab.is-soon {
+  cursor: default;
+}
+a.side-tab:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 3px;
+}
+@keyframes side-in-l {
+  from {
+    transform: translateX(-110%);
+  }
+}
+@keyframes side-in-r {
+  from {
+    transform: translateX(110%);
+  }
+}
+[dir="rtl"] .side-boost {
+  animation-name: side-in-r;
+}
+[dir="rtl"] .side-market {
+  animation-name: side-in-l;
+}
+
+/* ── chat button: the mascot in a Player 1 → Player 2 bubble on a white sticker pill ── */
+.chat-fab {
+  min-height: 64px;
+  gap: 10px;
+  padding: 4px 22px 4px 5px;
+  background: #fff;
+  color: var(--ink);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--sh-sticker);
+  font: 400 20px/1 var(--title);
+  letter-spacing: 0.01em;
+}
+.chat-fab .fab-ic {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 35% 30%, var(--p1), var(--p2-deep));
+  border: var(--bw) solid var(--ink);
+}
+.chat-fab:hover {
+  transform: translateY(-2px) rotate(-1deg);
+}
+.chat-fab:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: 3px;
+  box-shadow: var(--sh-sticker);
+}
+.chat-fab .chat-dot {
+  top: -6px;
+  inset-inline-start: 40px;
+  inset-inline-end: auto;
+  border: var(--bw-sm) solid var(--ink);
+  background: var(--neon-magenta);
+  color: var(--ink);
+  font-weight: 700;
+}
+@media (max-width: 560px) {
+  .chat-fab {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--p1), var(--p2-deep));
+  }
+  .chat-fab .fab-ic {
+    border: 0;
+    background: none;
+  }
+  .chat-fab .chat-dot {
+    inset-inline-start: auto;
+    inset-inline-end: -4px;
+  }
+}
+
+/* ── the menu icon's side panel ── */
+.site-menu .k-drawer-b {
+  gap: 14px;
+}
+.sm-me {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: var(--bw-sm) dashed var(--line);
+}
+.sm-me i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 400 22px/1 var(--title);
+  font-style: normal;
+  color: #fff;
+  background: linear-gradient(135deg, var(--p1), var(--p2));
+  border: var(--bw) solid var(--ink);
+}
+.sm-me b {
+  display: block;
+  font: 600 17px var(--ui);
+}
+.sm-me small {
+  color: var(--text-2);
+  font: 600 13px var(--ui);
+}
+.site-menu .sm-tabs {
+  width: 100%;
+}
+.site-menu .sm-tabs .ah-tab {
+  flex: 1;
+}
+/* Select your mode: Player 1 (boosting) and Player 2 (market) as two cards */
+.sm-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+.sm-mode,
+.sheet-links .sm-mode {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 6px;
+  min-height: 96px;
+  padding: 12px;
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-field);
+  box-shadow: var(--sh-sticker-sm);
+  color: #fff;
+  text-decoration: none;
+  font: inherit;
+}
+.sm-mode b {
+  font: 400 var(--fs-xl) / 1 var(--title);
+}
+.sm-mode small {
+  font: 500 var(--fs-xs) / 1.3 var(--ui);
+}
+.sm-mode.is-p1 {
+  background: linear-gradient(135deg, var(--p1-deep), var(--p1));
+}
+.sm-mode.is-p2 {
+  background: linear-gradient(225deg, var(--p2-deep), var(--p2));
+  justify-items: end;
+  text-align: end;
+}
+.sm-mode.is-soon {
+  border-style: dashed;
+  box-shadow: none;
+}
+a.sm-mode:hover {
+  filter: brightness(1.1);
+}
+.site-menu .sheet-links {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.sm-h {
+  font: 700 var(--fs-xs) / 1 var(--ui);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 14px 4px 4px;
+}
+.site-menu .sheet-links > a,
+.sm-soon,
+.sm-out,
+.sm-adm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: var(--r-field);
+  color: var(--text-1);
+  text-decoration: none;
+  font: 500 16px var(--ui);
+  background: none;
+  border: 0;
+  text-align: start;
+  cursor: pointer;
+  width: 100%;
+}
+.site-menu .sheet-links > a:hover,
+.sm-adm:hover {
+  background: var(--surface-2);
+}
+.sm-ic {
+  width: 24px;
+  display: inline-grid;
+  place-items: center;
+}
+.sm-soon {
+  color: var(--text-2);
+  cursor: default;
+}
+.sm-adms {
+  display: grid;
+}
+.sm-out {
+  justify-content: center;
+  margin-top: 14px;
+  background: var(--slate);
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-pill);
+  box-shadow: 0 3px 0 var(--ink);
+  font-weight: 600;
+}
+
+/* ── footer: a Player 1 | Player 2 stripe on top, the house mark, calm columns ── */
+footer#footer {
+  position: relative;
+  background: var(--bg2);
+  border-top: var(--bw) solid var(--ink);
+}
+footer#footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(-1 * var(--bw) - 6px);
+  height: 6px;
+  background: linear-gradient(90deg, var(--p1) 0 50%, var(--p2) 50% 100%);
+}
+[dir="rtl"] footer#footer::before {
+  background: linear-gradient(270deg, var(--p1) 0 50%, var(--p2) 50% 100%);
+}
+.foot-brand {
+  align-items: flex-start;
+}
+.foot-brand b {
+  font: 400 var(--fs-xl) / 1.1 var(--title);
+  color: #fff;
+}
+.foot-brand .muted {
+  font-size: var(--fs-sm);
+  max-width: 36ch;
+  margin-top: 6px;
+}
+.foot-emblem {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-field);
+  box-shadow: var(--sh-sticker-sm);
+}
+/* the house mark stands still in the footer */
+.foot-mark,
+.foot-mark * {
+  animation: none !important;
+}
+.foot-mark {
+  flex: none;
+}
+.foot-cols h3 {
+  font: 700 var(--fs-xs) / 1 var(--ui);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.foot-cols nav a {
+  display: inline-block;
+  padding-block: 4px;
+  color: var(--text-2);
+  font-family: var(--ui);
+}
+.foot-cols nav a:hover {
+  color: var(--text-1);
+}
+.foot-bottom {
+  border-top: var(--bw-sm) dashed var(--line);
+}
+.foot-modes {
+  display: inline-flex;
+  gap: 6px;
+}
+
+/* ── cart drawer ── */
+.cd {
+  display: grid;
+  gap: 14px;
+  padding: 0 18px 24px;
+}
+.cd .ed-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 -18px;
+  padding: 16px 18px;
+  background: var(--surface-1);
+  border-bottom: var(--bw-sm) dashed var(--line);
+}
+.cd .ed-head h2 {
+  font: 400 var(--fs-2xl) / 1 var(--title);
+  color: #fff;
+}
+.cd .ed-head h2 small {
+  font: 600 var(--fs-sm) var(--ui);
+}
+.cd-game {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  padding: 14px 16px;
+  background: var(--bg2);
+  box-shadow: var(--bezel-p1), var(--sh-sticker-sm);
+}
+.cd-game h3 {
+  font: 400 var(--fs-lg) / 1.1 var(--title);
+  color: #fff;
+}
+.cd-game .l-p {
+  font: 400 var(--fs-lg) / 1 var(--title);
+  color: var(--gold);
+}
+.cd .qty {
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--slate);
+}
+.cd .qty button {
+  width: 44px;
+  height: 44px;
+  font: 600 20px/1 var(--ui);
+}
+.cd .qty button:hover {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+.cd-foot {
+  border-top: var(--bw-sm) dashed var(--line);
+  padding-top: 12px;
+  font-family: var(--ui);
+}
+
+/* ── cookie bar ── */
+.cookie-bar {
+  border: var(--bw) solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  box-shadow: var(--sh-sticker);
+  font-family: var(--ui);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hdr-games:active,
+  .hdr-track:active,
+  .hdr-cart:active,
+  .chat-fab:hover {
+    transform: none;
+  }
+}
+
+/* the search in the menu panel uses the full panel width */
+.gsearch.in-sheet,
+.gsearch.in-sheet .search {
+  max-width: none;
+}

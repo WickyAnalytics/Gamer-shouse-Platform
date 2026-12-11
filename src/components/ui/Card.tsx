@@ -1,8 +1,9 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-export const cardClass = "k-card rounded-lg border border-line bg-glass p-5 shadow-1";
-export const priceClass = "k-price font-display text-2xl leading-[normal] font-bold text-text tabular-nums";
+// Arcade House panel: ink outline, small hard shadow (styles/arcade.css .ah-panel).
+export const cardClass = "k-card ah-panel";
+export const priceClass = "k-price font-title text-2xl leading-[normal] text-gold tabular-nums";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn(cardClass, className)} {...props} />;

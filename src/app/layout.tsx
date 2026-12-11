@@ -80,7 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Header logo={<JellyMark size={52} />} />
             <SideTabs />
             <main id="page">{children}</main>
-            <Footer />
+            <Footer mark={<JellyMark size={72} className="foot-mark" />} />
             <AdminBottomBar />
             <CookieBanner />
             <LoginDialog />

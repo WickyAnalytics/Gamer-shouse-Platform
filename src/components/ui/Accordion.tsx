@@ -7,9 +7,7 @@ export function Accordion({ items }: { items: Array<[question: string, answer: R
     <>
       {items.map(([q, a], i) => (
         <details key={i} className={accClass}>
-          <summary className={accSummaryClass}>
-            {q}
-          </summary>
+          <summary className={accSummaryClass}>{q}</summary>
           <p className="pb-4 text-mute">{a}</p>
         </details>
       ))}

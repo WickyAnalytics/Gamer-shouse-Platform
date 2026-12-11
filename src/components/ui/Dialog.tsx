@@ -30,17 +30,14 @@ export function Dialog({
         <D.Content
           aria-describedby={description ? undefined : undefined}
           className={cn(
-            "modal fixed start-1/2 top-1/2 z-[91] max-h-[calc(100dvh/var(--zf)-24px)] w-[min(720px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-line bg-bg-2 p-6 text-text shadow-2 rtl:translate-x-1/2",
+            "modal ah-sheet fixed start-1/2 top-1/2 z-[91] max-h-[calc(100dvh/var(--zf)-24px)] w-[min(720px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-auto p-6 text-text rtl:translate-x-1/2",
             small && "small w-[min(440px,calc(100vw-24px))]",
             className,
           )}
         >
           <div className="mb-4 flex items-start justify-between gap-3">
-            <D.Title className={cn("font-display text-2xl font-bold", hideTitle && "sr-only")}>{title}</D.Title>
-            <D.Close
-              className="x cursor-pointer rounded-sm border border-line bg-transparent p-1.5 text-text"
-              aria-label="Close"
-            >
+            <D.Title className={cn("ah-sheet-title", hideTitle && "sr-only")}>{title}</D.Title>
+            <D.Close className="x ah-x" aria-label="Close">
               <Icon name="x" />
             </D.Close>
           </div>
@@ -95,7 +92,7 @@ export function Modal({
 export const ModalTitle = D.Title;
 export function ModalClose({ label = "Close" }: { label?: string }) {
   return (
-    <D.Close className="x" aria-label={label}>
+    <D.Close className="x ah-x" aria-label={label}>
       ×
     </D.Close>
   );

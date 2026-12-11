@@ -80,25 +80,31 @@ export function MobileSheetMenu({
   );
   const menu = (
     <nav className="sheet-links" aria-label="Menu">
+      <h3 className="sm-h">Select your mode</h3>
+      <div className="sm-modes">
+        <Link className="sm-mode is-p1" href={routes.section("games")} onClick={close}>
+          <span className="ah-px is-p1">P1</span>
+          <b>Boosting</b>
+          <small>Real players level and rank for you</small>
+        </Link>
+        {features.marketplace ? (
+          <Link className="sm-mode is-p2" href={routes.home()} onClick={close}>
+            <span className="ah-px is-p2">P2</span>
+            <b>Market</b>
+            <small>Coins, items and accounts</small>
+          </Link>
+        ) : (
+          <span className="sm-mode is-p2 is-soon" aria-disabled="true">
+            <span className="ah-px is-p2">P2</span>
+            <b>Market</b>
+            <small>Coming soon</small>
+          </span>
+        )}
+      </div>
       <h3 className="sm-h">Shop</h3>
       <L onPick={close} href={routes.section("games")} icon="🎮">
         All games
       </L>
-      <L onPick={close} href={routes.section("games")} icon="⚔️">
-        Boosting
-      </L>
-      {features.marketplace ? (
-        <L onPick={close} href={routes.home()} icon="🪙">
-          Market
-        </L>
-      ) : (
-        <span className="sm-soon" aria-disabled="true">
-          <span className="sm-ic" aria-hidden="true">
-            🪙
-          </span>
-          Market <small>Soon</small>
-        </span>
-      )}
       <L onPick={close} href={routes.section("rewards")} icon="🎁">
         Rewards
       </L>
@@ -244,12 +250,13 @@ export function MobileSheetMenu({
       ) : null}
       <GlobalSearch shell={shell} admin={ctx.admin} cur={cur} inSheet onPick={close} />
       {/* two plain tabs (no tabs library: this panel is on every page) */}
-      <div className="k-tabs sm-tabs" role="tablist" aria-label="Menu sections">
+      <div className="k-tabs ah-tabs sm-tabs" role="tablist" aria-label="Menu sections">
         {(["menu", "settings"] as const).map((k) => (
           <button
             key={k}
             type="button"
             role="tab"
+            className="ah-tab"
             id={`sm-tab-${k}`}
             aria-controls={`sm-panel-${k}`}
             aria-selected={tab === k}

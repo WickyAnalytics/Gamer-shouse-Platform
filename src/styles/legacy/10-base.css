@@ -92,11 +92,11 @@ header.top.scrolled{background:rgba(10,7,19,.92);backdrop-filter:blur(10px);bord
 .form label,.dlg-form label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @layer base{
-input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:11px 13px;font:inherit;font-size:16px}}
+input,textarea,select{width:100%;background:var(--bg2);color:var(--text);border:var(--bw-sm) solid var(--line);border-radius:var(--r-field);padding:11px 13px;font:inherit;font-size:16px;min-height:44px}}
 @layer base{
-input:focus,textarea:focus,select:focus{outline:none;border-color:var(--acc)}}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--neon-cyan);box-shadow:0 0 0 1px var(--neon-cyan)}}
 @layer base{
-input[type=checkbox]{width:auto}}
+input[type=checkbox],input[type=radio]{width:auto;min-height:0}input[type=range],input[type=color],input[type=file]{min-height:0}}
 input.clr{height:44px;padding:4px}
 .hp{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;opacity:0}
 .err{color:var(--danger);min-height:1.2em;font-size:14px}
@@ -160,7 +160,7 @@ dialog.modal{border:0;padding:0;background:none;color:var(--text);max-width:100v
 .dlg-form.editor,.dlg-form.order{padding:0;max-height:calc(92vh / var(--zf));grid-template-rows:auto 1fr auto auto;gap:0}
 .ed-head{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid var(--line)}
 .ed-head h3{font-size:30px}
-.x{width:36px;height:36px;border-radius:50%;border:0;background:var(--bg2);color:var(--text);font-size:22px;cursor:pointer;line-height:1}
+/* .x (close ×) moved to styles/arcade.css .ah-x */
 .ed-body{padding:20px 24px;overflow:auto;display:grid;gap:16px;max-height:calc(64vh / var(--zf));align-content:start}
 .dlg-form.editor .err,.dlg-form.order .err{padding:0 24px}
 .dlg-form .row{display:flex;justify-content:flex-end;gap:10px}

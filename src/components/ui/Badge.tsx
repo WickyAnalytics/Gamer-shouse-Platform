@@ -1,20 +1,18 @@
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
-export const badge = cva(
-  "k-badge inline-flex items-center gap-1 rounded-pill border px-2 py-0.5 font-body text-xs/[1.5] font-bold tracking-[.06em] whitespace-nowrap uppercase",
-  {
-    variants: {
-      tone: {
-        neutral: "border-line bg-surface-2 text-text",
-        hot: "k-hot border-transparent bg-hot text-on-hot",
-        new: "k-new border-transparent bg-ok text-[#06231a]",
-        info: "k-info border-transparent bg-blue text-[#06112b]",
-      },
+// Arcade House pixel tag (styles/arcade.css .ah-px): HOT = magenta, NEW = cyan, info = the market blue.
+export const badge = cva("k-badge ah-px", {
+  variants: {
+    tone: {
+      neutral: "",
+      hot: "k-hot is-hot",
+      new: "k-new is-new",
+      info: "k-info is-p2",
     },
-    defaultVariants: { tone: "neutral" },
   },
-);
+  defaultVariants: { tone: "neutral" },
+});
 export type BadgeTone = "neutral" | "hot" | "new" | "info";
 
 export function Badge({
