@@ -4,6 +4,10 @@ const enc = encodeURIComponent;
 export const routes = {
   home: () => "/",
   section: (id: string) => `/#${id}`,
+  /** The three hubs: every game, Player 1 (boosting) and Player 2 (marketplace). */
+  games: () => "/games/",
+  boosting: (id?: string) => (id ? `/boosting/#${id}` : "/boosting/"),
+  marketplace: () => "/marketplace/",
   game: (slug: string) => `/game/${enc(slug)}/`,
   service: (id: string) => `/service/${enc(id)}/`,
   runs: () => "/runs/",
@@ -62,6 +66,9 @@ export function hashToPath(hash: string): string | null {
   if (p.startsWith("/admin")) return add(routes.admin());
   if (p.startsWith("/account")) return add(routes.account());
   if (p.startsWith("/design")) return add(routes.design());
+  if (p.startsWith("/games")) return add(routes.games());
+  if (p.startsWith("/boosting")) return add(routes.boosting());
+  if (p.startsWith("/marketplace") || p.startsWith("/market")) return add(routes.marketplace());
   if ((m = p.match(/^\/roles(?:\/([a-z]+))?/))) return add(routes.roles(m[1]));
   if ((m = p.match(/^\/support(?:\/([a-z]+))?(?:\/([0-9a-f-]{36}))?/))) return add(routes.support(m[1], m[2]));
   return add(routes.home());

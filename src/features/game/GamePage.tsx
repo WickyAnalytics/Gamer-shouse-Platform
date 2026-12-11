@@ -89,7 +89,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
             <StageArt d={d} />
           </div>
           <div className="wrap">
-            <Link className="back" href={routes.section("games")}>
+            <Link className="back" href={routes.games()}>
               <Icon name="back" size={16} /> All games
             </Link>
             <div className="g-title">

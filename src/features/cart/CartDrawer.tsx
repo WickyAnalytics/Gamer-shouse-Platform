@@ -142,7 +142,7 @@ export function CartDrawer() {
             title="Your cart is empty"
             text="Pick a game and add a service or a seat on a run."
             action={
-              <Link className={btn("primary")} href={routes.section("games")} onClick={close}>
+              <Link className={btn("primary")} href={routes.games()} onClick={close}>
                 Browse games
               </Link>
             }

@@ -89,7 +89,7 @@ export function GlobalSearch({
             {!n ? (
               <p className="gs-none">
                 Nothing found. Try another word, or{" "}
-                <Link href={routes.section("contact")} onClick={pick}>
+                <Link href={routes.boosting("contact")} onClick={pick}>
                   ask us
                 </Link>
                 .

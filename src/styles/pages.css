@@ -1,0 +1,240 @@
+/* Arcade House: page-level styles for the simple home page and the hub pages (Boosting, All games, Marketplace).
+   Redesign Stage 3. Unlayered on purpose, like shell.css, so it sits next to the legacy page rules. */
+
+/* ── home: headline, Select your mode, quick order, popular ── */
+.home-hero {
+  padding: 40px 0 56px;
+}
+.hh-copy {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  margin-block-end: 26px;
+}
+.hh-copy h1 {
+  font: 400 clamp(2.25rem, 5.4vw, 4rem) / 1 var(--title);
+  color: #fff;
+  max-width: 20ch;
+  margin: 0;
+}
+.hh-copy .ah-lead {
+  max-width: 52ch;
+  margin: 0;
+}
+.hh-select {
+  text-align: center;
+  margin: 0 0 14px;
+  font: 400 clamp(1.25rem, 3vw, 1.75rem) / 1 var(--title);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hh-mode {
+  max-width: 980px;
+  margin-inline: auto;
+}
+a.ah-mode-side {
+  text-decoration: none;
+  color: #fff;
+  transition: filter var(--dur) ease;
+}
+a.ah-mode-side:hover {
+  filter: brightness(1.1);
+}
+a.ah-mode-side:focus-visible {
+  outline: 3px solid var(--neon-cyan);
+  outline-offset: -6px;
+}
+.ah-mode-side h2 {
+  font: 400 clamp(1.5rem, 3.6vw, 2.25rem) / 1 var(--title);
+  color: #fff;
+  margin: 0;
+}
+a.ah-mode-side .ah-btn {
+  pointer-events: none;
+}
+.hh-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 22px auto 0;
+  font-family: var(--ui);
+}
+.home-hero .pick3 {
+  max-width: 980px;
+  margin: 28px auto 0;
+  display: grid;
+  grid-template-columns: auto 1fr 1fr auto;
+  align-items: end;
+  gap: 14px 18px;
+}
+.home-hero .pick3 .p3-step {
+  margin: 0;
+}
+.p3-title {
+  margin: 0;
+  align-self: center;
+}
+.home-hero .p3-foot {
+  margin: 0;
+  gap: 14px;
+}
+.home-hero .p3-all {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+.hh-pop {
+  max-width: 980px;
+  margin: 40px auto 0;
+}
+.hh-pops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.hh-pops li {
+  display: grid;
+}
+.hh-popc {
+  align-content: start;
+  min-height: 150px;
+}
+.hh-popc b {
+  font: 600 var(--fs-md) / 1.25 var(--ui);
+  color: #fff;
+}
+.hh-popc .ah-caps {
+  color: var(--text-2);
+}
+.hh-popc .popc-hot {
+  position: absolute;
+  inset-block-start: -18px;
+  inset-inline-end: -10px;
+}
+@media (max-width: 900px) {
+  .home-hero .pick3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .p3-title,
+  .home-hero .p3-foot {
+    grid-column: 1 / -1;
+  }
+  .hh-pops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .home-hero {
+    padding-top: 24px;
+  }
+  .home-hero .pick3 {
+    grid-template-columns: 1fr;
+  }
+  .ah-mode-side p {
+    font-size: var(--fs-sm);
+  }
+  .hh-pops {
+    gap: 12px;
+  }
+}
+
+/* ── hub pages: a banner in the colour of the world ── */
+.hub-head {
+  padding: 48px 0 44px;
+  border-block-end: var(--bw) solid var(--ink);
+}
+.hub-head.is-p1 {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--p1-deep) 70%, var(--bg)), var(--bg) 75%);
+}
+.hub-head.is-p2 {
+  background: linear-gradient(225deg, color-mix(in srgb, var(--p2-deep) 70%, var(--bg)), var(--bg) 75%);
+}
+.hub-head .wrap {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.hub-head h1 {
+  margin: 0;
+  color: #fff;
+}
+.hub-head .ah-lead {
+  max-width: 56ch;
+  margin: 0;
+}
+.hub-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: 6px;
+}
+
+/* ── help strip at the end of the home page ── */
+.help-strip {
+  padding-top: 20px;
+}
+.help-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.help-in h2 {
+  margin: 0 0 4px;
+}
+.help-in p {
+  margin: 0;
+}
+
+/* ── marketplace (coming soon) ── */
+.mk-kinds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+}
+.mk-kinds li {
+  justify-items: start;
+}
+.mk-ic {
+  font-size: 2rem;
+  line-height: 1;
+}
+.mk-kinds b {
+  font: 400 1.375rem / 1 var(--title);
+  color: #fff;
+}
+.mk-kinds small {
+  color: var(--text-2);
+  font: 500 var(--fs-sm) / 1.4 var(--ui);
+}
+.mk-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.mk-steps li {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.mk-steps h3,
+.mk-steps p {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .mk-steps {
+    grid-template-columns: 1fr;
+  }
+}

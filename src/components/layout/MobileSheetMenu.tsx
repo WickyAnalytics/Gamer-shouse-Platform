@@ -82,30 +82,30 @@ export function MobileSheetMenu({
     <nav className="sheet-links" aria-label="Menu">
       <h3 className="sm-h">Select your mode</h3>
       <div className="sm-modes">
-        <Link className="sm-mode is-p1" href={routes.section("games")} onClick={close}>
+        <Link className="sm-mode is-p1" href={routes.boosting()} onClick={close}>
           <span className="ah-px is-p1">P1</span>
           <b>Boosting</b>
           <small>Real players level and rank for you</small>
         </Link>
         {features.marketplace ? (
-          <Link className="sm-mode is-p2" href={routes.home()} onClick={close}>
+          <Link className="sm-mode is-p2" href={routes.marketplace()} onClick={close}>
             <span className="ah-px is-p2">P2</span>
             <b>Market</b>
             <small>Coins, items and accounts</small>
           </Link>
         ) : (
-          <span className="sm-mode is-p2 is-soon" aria-disabled="true">
+          <Link className="sm-mode is-p2 is-soon" href={routes.marketplace()} onClick={close}>
             <span className="ah-px is-p2">P2</span>
             <b>Market</b>
             <small>Coming soon</small>
-          </span>
+          </Link>
         )}
       </div>
       <h3 className="sm-h">Shop</h3>
-      <L onPick={close} href={routes.section("games")} icon="🎮">
+      <L onPick={close} href={routes.games()} icon="🎮">
         All games
       </L>
-      <L onPick={close} href={routes.section("rewards")} icon="🎁">
+      <L onPick={close} href={routes.boosting("rewards")} icon="🎁">
         Rewards
       </L>
       <L onPick={close} href={routes.section("how")} icon="🧭">

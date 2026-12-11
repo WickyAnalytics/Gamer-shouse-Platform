@@ -353,9 +353,6 @@ a.side-tab:hover {
   width: 58px;
   filter: brightness(1.12);
 }
-.side-tab.is-soon {
-  cursor: default;
-}
 a.side-tab:focus-visible {
   outline: 3px solid var(--neon-cyan);
   outline-offset: 3px;

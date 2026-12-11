@@ -56,15 +56,15 @@ export function Footer({ mark }: { mark?: React.ReactNode }) {
                 {g.data.name}
               </Link>
             ))}
-          <Link href={routes.section("games")}>All games</Link>
+          <Link href={routes.games()}>All games</Link>
         </nav>
         <nav aria-label="Help">
           <h3>Help</h3>
           <Link href={routes.section("how")}>How it works</Link>
           <Link href={routes.section("faq")}>FAQ</Link>
           <Link href={routes.track()}>Track order</Link>
-          <Link href={routes.section("contact")}>Custom request</Link>
-          <Link href={routes.section("rewards")}>Rewards</Link>
+          <Link href={routes.boosting("contact")}>Custom request</Link>
+          <Link href={routes.boosting("rewards")}>Rewards</Link>
         </nav>
         <nav aria-label="Legal">
           <h3>Legal</h3>

@@ -21,6 +21,9 @@ const PAGES = {
   signup: "signup/",
   account: "account/",
   design: "design/",
+  boosting: "boosting/",
+  games: "games/",
+  marketplace: "marketplace/",
   notfound: "this-page-does-not-exist/",
   // open states, shot on the Aion 2 page: the menu panel, and the cart drawer with one item in it
   menu: "game/aion-2/#menu",

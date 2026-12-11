@@ -124,7 +124,7 @@ export function AccountPage() {
         <div className="empty">
           <h3>No orders yet</h3>
           <p>Pick a game, add services and send your order while signed in. It will show up here.</p>
-          <Link className={btn("primary")} href={routes.section("games")}>
+          <Link className={btn("primary")} href={routes.games()}>
             Browse games
           </Link>
         </div>

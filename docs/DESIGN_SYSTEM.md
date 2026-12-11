@@ -167,3 +167,24 @@ page-specific legacy rules (`.svc`, `.chip`, `.tag-chips`, `.ver-switch`, …) m
 **Staff screens** (checked 2026-12-11 signed in as an admin against live data, screenshots kept private): 15 screens at 1440, 768 and 390 px, no serious or critical axe problems. Fixed in the shell: the header avatar sat in a box (`.acct` name clash) and the "Editing mode" bar used the old purple. Still old: "Board / List", "Active / Archive / All" toggles and the Team & roles tabs (Stage 6). Before this check: staff screens need a signed-in staff session, which
 the local static build can't make without the test database. They use the same `Button`, `Tabs` and `Dialog`, so they
 changed too: run `npx playwright test tests/a11y/staff.spec.ts` with the test database before merging.
+
+### Stage 3: simple home + hub pages (2026-12-11, branch `design/stage-3-home`, pushed to `main` at the owner's request)
+
+The owner asked for a simpler home, separate Boosting and Marketplace pages, and the full game list on its own page.
+
+- **Home** (`/`): headline, "Select your mode" split (P1 Boosting → `/boosting/`, P2 Marketplace → `/marketplace/`,
+  house mark in the middle), trust ticks, a two-step quick order (game → service → price → Add to cart), four
+  "Popular right now" cabinet cards, How it works, Reviews, FAQ and a new help strip (chat, Discord, track). The rating
+  pill, rotating game art and "What are you after?" tiles are gone.
+- **Boosting** (`/boosting/`): P1 banner, then popular games, top services, runs, why-us, numbers, guarantee, VIP
+  rewards, teams and boosters, contact + custom request (`#contact`), recruitment.
+- **All games** (`/games/`): banner, the searchable game grid, the games ticker.
+- **Marketplace** (`/marketplace/`): honest "Coming soon" page (what it will sell, how it will work). No listings, no prices.
+- `HOME_SECTIONS` keys unchanged; one key appended (`help`). `MOVED` in `src/features/homepage/lib/sections.ts` says
+  which page a section shows on; Arrange homepage still switches each one on/off and orders it. Old anchors
+  (`/#games`, `/#contact`, `/#rewards`, …) redirect to the new pages; `#faq`, `#how`, `#reviews` stay on home.
+- New routes `routes.games()`, `routes.boosting(id?)`, `routes.marketplace()`; header side tabs, menu, footer, search,
+  cart, account and game page link to them. Sitemap lists the three pages. Styles in `src/styles/pages.css`.
+- Checks: typecheck, lint, 132 unit tests, build + check-build pass; axe (wcag2a/aa, 2.1aa) 0 serious/critical on
+  `/`, `/boosting/`, `/games/`, `/marketplace/` at desktop and Pixel 7. Screenshots in `docs/design/shots/stage-3/`.
+- Left for later: delete dead home CSS in `brand.css` (`hero-v2`, `.was`, `.h1-punch`, `HeroStage` styles).

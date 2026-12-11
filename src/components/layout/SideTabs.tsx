@@ -27,27 +27,27 @@ export function SideTabs() {
   if (HIDE.some((p) => path === p || path.startsWith(`${p}/`))) return null;
   return (
     <nav className="side-tabs" aria-label="Shop sections">
-      <Link className="side-tab side-boost" href={routes.section("games")}>
+      <Link className="side-tab side-boost" href={routes.boosting()}>
         <span className="ah-px is-p1" aria-hidden="true">
           P1
         </span>
         <span className="side-tx">Boosting</span>
       </Link>
       {features.marketplace ? (
-        <Link className="side-tab side-market" href={routes.home()}>
+        <Link className="side-tab side-market" href={routes.marketplace()}>
           <span className="ah-px is-p2" aria-hidden="true">
             P2
           </span>
           <span className="side-tx">Market</span>
         </Link>
       ) : (
-        <span className="side-tab side-market is-soon" aria-disabled="true">
+        <Link className="side-tab side-market is-soon" href={routes.marketplace()}>
           <span className="ah-px is-p2" aria-hidden="true">
             P2
           </span>
           <span className="side-tx">Market</span>
           <small className="ah-px">Soon</small>
-        </span>
+        </Link>
       )}
     </nav>
   );
