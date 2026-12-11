@@ -416,6 +416,7 @@ function Side({ c, id, refresh }: { c: OpenChat; id: string; refresh: () => Prom
   const [svc, setSvc] = useState("");
   const [picks, setPicks] = useState<unknown[]>([]);
   const [qty, setQty] = useState(1);
+  const [quote, setQuote] = useState(""); // price per unit staff set for a service without a fixed price
   const [disc, setDisc] = useState("");
   const [find, setFind] = useState("");
   const sv = services.find((s) => s.id === svc);
@@ -492,12 +493,25 @@ function Side({ c, id, refresh }: { c: OpenChat; id: string; refresh: () => Prom
             <label>Quantity<input type="number" id="ib-qty" min={1} max={99} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(99, +e.target.value || 1)))} /></label>
             <label>Discount code<input id="ib-disc" value={disc} maxLength={30} autoComplete="off" onChange={(e) => setDisc(e.target.value.trim().toUpperCase())} /></label>
           </div>
-          {sv ? <p className="muted">Estimate {unit === null ? "Quote" : money(+(unit * qty).toFixed(2))}. The database prices it again when you send.</p> : null}
+          {sv && unit === null ? (
+            <label>
+              Your price per unit (USD), needed: this service has no fixed price
+              <input type="number" id="ib-quote" min={0.01} max={100000} step={0.01} value={quote} onChange={(e) => setQuote(e.target.value)} />
+            </label>
+          ) : null}
+          {sv ? (
+            <p className="muted">
+              {unit === null
+                ? `Total ${+quote > 0 ? money(+(+quote * qty).toFixed(2)) : "—"}. Only admins with the Orders or Catalog permission can set a price.`
+                : `Estimate ${money(+(unit * qty).toFixed(2))}. The database prices it again when you send.`}
+            </p>
+          ) : null}
           <div className="row">
             <button
               type="button"
               className={btn("ghost sm")}
-              disabled={!sv}
+              disabled={!sv || unit === null}
+              title={sv && unit === null ? "This service has no fixed price: set your price and press Create order" : undefined}
               onClick={async () =>
                 line && sv &&
                 (await run(() => C.chatStaffPost(id, `Here is your quote for ${sv.data.title}. Tap “Add to cart”, then Review & checkout.`, false, { cards: [{ type: "cart", line, discount: disc || null }] } as never), "Quote sent")).ok &&
@@ -509,10 +523,11 @@ function Side({ c, id, refresh }: { c: OpenChat; id: string; refresh: () => Prom
             <button
               type="button"
               className={btn("primary sm")}
-              disabled={!sv}
+              disabled={!sv || (unit === null && !(+quote > 0))}
               onClick={async () => {
-                if (!line || !sv || !confirm(`Create an order for ${sv.data.title} × ${qty} for this client?`)) return;
-                const r = await run(() => C.chatCreateOrder(id, [line] as never, "", disc, ""));
+                const priced = unit === null ? ` at ${money(+quote)} each` : "";
+                if (!line || !sv || !confirm(`Create an order for ${sv.data.title} × ${qty}${priced} for this client?`)) return;
+                const r = await run(() => (unit === null ? C.chatQuoteOrder(id, [line] as never, +quote, "", disc) : C.chatCreateOrder(id, [line] as never, "", disc, "")));
                 if (r.ok) {
                   toast(`Order ${r.v} created`);
                   await refresh();

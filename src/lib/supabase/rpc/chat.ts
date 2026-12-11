@@ -28,6 +28,10 @@ export const chatAssign = (thread: string, user: string | null) => call("chat_as
 export const chatSetStatus = (thread: string, status: string) => call("chat_set_status", { p_thread: thread, p_status: status });
 export const chatCreateOrder = (thread: string, items: Json, notes?: string | null, discount?: string | null, discord?: string | null) =>
   call<"chat_create_order", string>("chat_create_order", { p_thread: thread, p_items: items ?? [], p_notes: notes || "", p_discount: discount || null, p_discord: discord || null });
+
+/** Staff set the price of a service without a fixed price and create the order (21_no_zero_orders.sql). */
+export const chatQuoteOrder = (thread: string, items: Json, price: number, notes?: string | null, discount?: string | null) =>
+  call<"chat_quote_order", string>("chat_quote_order", { p_thread: thread, p_items: items, p_price: price, p_notes: notes || "", p_discount: discount || null, p_discord: null });
 export const chatSetPrefs = (ping: boolean, sound: boolean) => call("chat_set_prefs", { p_discord_ping: !!ping, p_sound: !!sound });
 export const chatExport = <R = Json>(thread?: string | null, from?: string | null, to?: string | null) =>
   call<"chat_export", R>("chat_export", { p_thread: thread || null, p_from: from || null, p_to: to || null });

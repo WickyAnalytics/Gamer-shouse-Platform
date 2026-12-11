@@ -27,7 +27,7 @@ at commit `d2f9d51`.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (`21_` is next). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (`22_` is next). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

@@ -1,4 +1,5 @@
 "use client";
+import { askForPrice } from "@/features/chat/widget/state";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Modal, ModalClose, ModalTitle } from "@/components/ui/Dialog";
@@ -166,6 +167,7 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
       setSending(false);
     }
   };
+  const quoteLines = lines.filter((l) => l.p === null && !l.run);
   const lineRow = (l: CartLine) => (
     <li key={l.r.id} data-sid={l.r.id}>
       <span className="l-t">
@@ -280,6 +282,16 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
           <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         </fieldset>
       </div>
+      {quoteLines.length ? (
+        // no fixed price: no $0 orders (21_no_zero_orders.sql), staff quote it in the chat
+        <p className="notice" data-quote-lines>
+          {quoteLines.map((l) => l.r.data.title).join(", ")} {quoteLines.length > 1 ? "have no fixed price yet, so they can’t be ordered here. Remove them" : "has no fixed price yet, so it can’t be ordered here. Remove it"}{" "}
+          from the cart, or{" "}
+          <button type="button" className={btn("ghost sm")} data-act="ask-price" onClick={() => askForPrice(quoteLines.map((l) => l.r.data.title).join(", "), g.data.name)}>
+            Ask for a price
+          </button>
+        </p>
+      ) : null}
       <p className="err" id="order-msg" role="status">
         {msg}
       </p>
@@ -291,7 +303,7 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
             <button key="keep" type="button" className={btn("ghost")} data-cancel onClick={close}>
               Keep browsing
             </button>
-            <button key="next" type="button" className={btn("primary")} data-step-go="2" onClick={() => goStep(2)}>
+            <button key="next" type="button" className={btn("primary")} data-step-go="2" disabled={quoteLines.length > 0} onClick={() => goStep(2)}>
               Continue to payment
             </button>
           </>
@@ -300,7 +312,7 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
             <button key="back" type="button" className={btn("ghost")} data-step-go="1" onClick={() => goStep(1)}>
               Back
             </button>
-            <button key="send" className={btn("primary")} type="submit" disabled={sending}>
+            <button key="send" className={btn("primary")} type="submit" disabled={sending || quoteLines.length > 0}>
               {sending ? "Sending…" : "Send order"}
             </button>
           </>

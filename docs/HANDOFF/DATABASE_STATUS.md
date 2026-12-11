@@ -33,12 +33,14 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 | `17_payments.sql` | 268 | `payments`, `payment_events`, `payment_settings`, `payment_start`, `payment_record` (service role only) |
 | `18_lockdown.sql` | 156 | Booster scope policy, `orders_zzz_lockdown`, `start_job`/`complete_job`/`release_job`, `order_is_lead`, `claim_order` fix |
 
-**Added to the repo on 2026-12-11** (were delivered earlier as fix-3 and fix-4 zips). Live check 2026-12-11: **not yet run** on live Supabase:
+**Added to the repo on 2026-12-11** (were delivered earlier as fix-3 and fix-4 zips). The owner ran both on live Supabase on 2026-12-11 (confirmed by query):
 
 | File | Purpose | Status |
 |---|---|---|
-| `19_pay_first.sql` | Payment before service: new orders forced to `payment_plan='upfront'` (unless imported); trigger `orders_zzzz_pay_first` blocks start/complete while unpaid; booster policy hides unpaid open jobs (`order_visible_to_booster_v2`); one-time switch of old unpaid not-started "after" orders (`pay_first_switch_old_orders()`) | In repo; owner to run in SQL Editor |
-| `20_closeout.sql` | Admin-only completion: tables `order_closeout`, `order_proofs`; **private** bucket `order-proofs`; RPCs `submit_job_proof`, `review_order_proof`, `send_back_proof`, `record_payout`, `order_closeout_get`, `closeout_states`; trigger `orders_zzzzz_finish_guard`; `complete_job` now only says "use Send proof"; `orders_keep_proof` blocks deleting orders with proofs | In repo; owner to run in SQL Editor |
+| `19_pay_first.sql` | Payment before service: new orders forced to `payment_plan='upfront'` (unless imported); trigger `orders_zzzz_pay_first` blocks start/complete while unpaid; booster policy hides unpaid open jobs (`order_visible_to_booster_v2`); one-time switch of old unpaid not-started "after" orders (`pay_first_switch_old_orders()`) | In repo; live since 2026-12-11 |
+| `20_closeout.sql` | Admin-only completion: tables `order_closeout`, `order_proofs`; **private** bucket `order-proofs`; RPCs `submit_job_proof`, `review_order_proof`, `send_back_proof`, `record_payout`, `order_closeout_get`, `closeout_states`; trigger `orders_zzzzz_finish_guard`; `complete_job` now only says "use Send proof"; `orders_keep_proof` blocks deleting orders with proofs | In repo; live since 2026-12-11 |
+
+| `21_no_zero_orders.sql` | Trigger `orders_need_prices` (before insert): refuses customer order lines without a price (imported orders skipped); fills a staff price set through `chat_quote_order(thread, items, price, …)` (needs `can_quote_orders()` = admin with Orders or Catalog perm), logs order event `quote` | In repo 2026-12-11; owner to run in SQL Editor |
 
 On 2026-12-11, 01–18 + 19 + 20 were loaded together on a throwaway database and **all 11 SQL test files passed**
 (`test_closeout.sql` and `test_pay_first.sql` included). So 19 and 20 apply cleanly on top of the current repo.
@@ -180,15 +182,15 @@ Names were read from `env.*` uses in each `core.js` on 2026-12-11. Values are ne
 All additive and re-runnable. Never drop, rename or delete data without written approval.
 
 1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner still has to run them live.
-2. `21_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
+2. `22_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
    (dropping a *policy* still needs the owner's OK: D5).
-3. `22_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
+3. `23_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
    `catalog`/`discounts` perms (decision D1).
-4. `23_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
-5. `24_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.
-6. `25_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
-7. `26_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
-8. `27_refunds.sql`, `28_payout_requests.sql`, `29_notifications.sql`, `30_booster_docs.sql` (private bucket).
+4. `24_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
+5. `25_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.
+6. `26_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
+7. `27_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
+8. `28_refunds.sql`, `29_payout_requests.sql`, `30_notifications.sql`, `31_booster_docs.sql` (private bucket).
 
 ## 8. How to verify the live database (owner or a session with access)
 

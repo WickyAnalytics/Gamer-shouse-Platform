@@ -2108,6 +2108,21 @@ export type Database = {
         };
         Returns: string;
       };
+      chat_quote_order: {
+        Args: {
+          p_thread: string | null
+          p_items: Json | null
+          p_price: number | null
+          p_notes?: string | null
+          p_discount?: string | null
+          p_discord?: string | null
+        };
+        Returns: string;
+      };
+      can_quote_orders: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       chat_delete: {
         Args: {
           p_thread?: string | null

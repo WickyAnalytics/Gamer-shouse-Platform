@@ -8,8 +8,8 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 **Priority** (of the missing work): P0 critical · P1 core MVP · P2 operational · P3 later · – nothing to do.
 
 > Update 2026-12-11: `19_pay_first.sql` (payment before service) and `20_closeout.sql` (admin-only completion with proof
-> and payout screenshots) and their screens are now **in the repo**. Live check on 2026-12-11: 18 is live; 19 and 20 were
-> **not yet run** on live Supabase. Rows marked "needs SQL 19/20 live" work only after the owner runs them.
+> and payout screenshots) and their screens are now **in the repo**. The owner ran 19 and 20 on live Supabase on 2026-12-11 (confirmed by query).
+> `21_no_zero_orders.sql` must be run before it is relied on.
 
 ## A. Project foundation
 
@@ -73,9 +73,9 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Currency | UI ONLY | `src/features/pricing/lib/money.ts`: display currency only; charges are USD (`payments.currency check = 'USD'`) | Fine for MVP; document it to customers | P3 |
 | Server-side price calculation | IMPLEMENTED | `create_order` / `create_order_checked` compute totals in SQL; browser price is ignored | – | – |
 | Price validation | IMPLEMENTED | Triggers `orders_freeze` / `orders_guard` stop later edits of `items/subtotal/total` | – | – |
-| Quote generation | NOT IMPLEMENTED | No quote RPC; cart shows JS-computed price (same parser, parity-tested) | `quote_order()` RPC returning the server breakdown before checkout | P1 |
+| Quote generation | PARTIALLY IMPLEMENTED | Staff quote in chat (`chat_quote_order`, 21); cart shows JS-computed price (same parser, parity-tested) | Server breakdown RPC before checkout (T-13) | P2 |
 | Historical pricing snapshots | IMPLEMENTED | `orders.items` JSON snapshot + `subtotal`, `discount_code`, `discount_percent`, `total` | – | – |
-| "From $X" text prices | BROKEN (by design gap) | Text prices give a `null` line price, so an order total can be `0` ("quote" style) | Decide: block checkout or require staff quote before payment (matters for pay-first) | P1 |
+| Services without a fixed price | IMPLEMENTED | `21_no_zero_orders.sql`: trigger `orders_need_prices` refuses customer lines without a price; site shows "Ask for a price" (opens support chat with the service named, `askForPrice` in `chat/widget/state.ts`); staff set a price in the inbox → `chat_quote_order` (Orders/Catalog perm, logged as order event `quote`) | Needs SQL 21 live. Homepage "describe what you need" requests (no services) still create $0 requests | P2 |
 
 ## E. Customer experience
 
@@ -105,11 +105,11 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Selected options | IMPLEMENTED | Picks stored per line in the snapshot | – | – |
 | Pricing snapshots | IMPLEMENTED | See D | – | – |
 | Order statuses | PARTIALLY IMPLEMENTED | `status` pending/in_progress/completed/cancelled + `payment_status` unpaid/paid/refunded | No WAITING_FOR_CUSTOMER, REFUND_PENDING, DISPUTED stage (decision D4: add `stage` column) | P1 |
-| Status transition validation | IMPLEMENTED | `orders_guard`, `orders_perm_guard`, `orders_zzz_lockdown` (18), `orders_zzzz_pay_first` (19), `orders_zzzzz_finish_guard` (20) | Needs SQL 19/20 live; no transition table (T-09) | P1 |
+| Status transition validation | IMPLEMENTED | `orders_guard`, `orders_perm_guard`, `orders_zzz_lockdown` (18), `orders_zzzz_pay_first` (19), `orders_zzzzz_finish_guard` (20) | Live since 2026-12-11; no transition table (T-09) | P1 |
 | Order events | IMPLEMENTED | `order_events` via triggers, Discord posts | No `actor_id` (name only) | P2 |
 | Cancellation | PARTIALLY IMPLEMENTED | Staff set `cancelled`; run seats released | No customer-initiated cancel request; no automatic refund link | P2 |
-| Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | Needs SQL 20 live | P0 |
-| Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing; needs SQL 20 live | P2 |
+| Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | – | P0 |
+| Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing | P2 |
 | Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
 | Order deletion protection | BROKEN | Policy "orders admin delete" lets team admins hard-delete; cascades to payments/events/disputes (S3) | Archive-only (D5) | P0 |
 | Customer claims guest order | IMPLEMENTED | `claim_order` fixed in `18_lockdown.sql` (was broken before) | Live NEEDS VERIFICATION (18 run?) | – |
@@ -129,7 +129,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Assigned jobs | IMPLEMENTED | "orders booster scope" policy, `OrderList.tsx` | – | – |
 | Job accept / reject | PARTIALLY IMPLEMENTED | `start_job` (take open job, row lock), `release_job` | No offer → accept/decline flow | P1 |
 | Order progress | PARTIALLY IMPLEMENTED | Status + order chat + staff notes | No progress % / milestones | P3 |
-| Completion evidence | IMPLEMENTED | "Send proof" screenshot upload (`Closeout.tsx`, `submit_job_proof`) | Needs SQL 20 live | – |
+| Completion evidence | IMPLEMENTED | "Send proof" screenshot upload (`Closeout.tsx`, `submit_job_proof`) | – | – |
 | Boosters cannot create services or set prices | PARTIALLY IMPLEMENTED | Plain boosters: no write policy on `items`, `discount_codes`, `runs` | **Team owners/admins can** insert/update `items` (`items admin insert/update` = `is_team_admin`), manage `discount_codes`, and `save_run` prices (D1) | P0 |
 
 ## H. Assignment
@@ -162,7 +162,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
 | Payout approval | PARTIALLY IMPLEMENTED | Per order: `record_payout` with screenshot (20, "Pay booster" dialog); team batches `make_payout_batch` (06) | Link to a ledger (T-11) | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
-| Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | Needs SQL 19 live | P0 |
+| Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | – | P0 |
 
 ## J. Communication
 

@@ -88,6 +88,7 @@ export function ChatPanel() {
   const refreshRuns = useRefreshRuns();
   const open = useChatUi((s) => s.open);
   const focusHuman = useChatUi((s) => s.focusHuman);
+  const draftReq = useChatUi((s) => s.draft);
   const attachReq = useChatUi((s) => s.attach);
   const s = M.useChat();
   const panel = useRef<HTMLElement>(null);
@@ -153,6 +154,9 @@ export function ChatPanel() {
       if (M.useChat.getState().thread) await M.poll();
       if (!live) return;
       const p = panel.current;
+      const draft = useChatUi.getState().takeDraft();
+      const box = p?.querySelector<HTMLTextAreaElement>("#cp-text");
+      if (draft && box && !box.value.trim()) box.value = draft;
       (focusHuman
         ? p?.querySelector<HTMLElement>("[data-chat=human]")
         : (p?.querySelector<HTMLElement>("#cp-name") ?? p?.querySelector<HTMLElement>("#cp-text"))
@@ -163,7 +167,7 @@ export function ChatPanel() {
     return () => {
       live = false;
     };
-  }, [open, focusHuman]);
+  }, [open, focusHuman, draftReq]);
 
   // keep the newest message in view while the reader is at the bottom
   useEffect(() => {

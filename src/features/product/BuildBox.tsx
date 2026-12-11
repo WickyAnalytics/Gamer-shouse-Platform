@@ -22,6 +22,7 @@ export function BuildBox({
   onPick,
   onAdd,
   onBuy,
+  onAsk,
 }: {
   s: SiteData;
   gs: OptionGroup[];
@@ -34,6 +35,8 @@ export function BuildBox({
   onPick: (gi: number, v: unknown) => void;
   onAdd: () => void;
   onBuy: () => void;
+  /** no fixed price: open the chat to ask for one (21_no_zero_orders.sql) */
+  onAsk: () => void;
 }) {
   const line = unit !== null ? unit * qty : null,
     off = disc && line ? Math.round(line * disc.percent) / 100 : 0;
@@ -101,14 +104,22 @@ export function BuildBox({
           </>
         )}
       </div>
-      <div className="bb-act">
-        <button type="button" className={btn("ghost")} data-act="svc-add" onClick={onAdd}>
-          <Icon name="bag" size={16} /> {line === null ? "Ask for a quote" : "Add to cart"}
-        </button>
-        <button type="button" className={btn("primary")} data-act="svc-buy" onClick={onBuy}>
-          {line === null ? "Request now" : "Buy now"}
-        </button>
-      </div>
+      {line === null ? (
+        <div className="bb-act">
+          <button type="button" className={btn("primary")} data-act="ask-price" onClick={onAsk}>
+            Ask for a price
+          </button>
+        </div>
+      ) : (
+        <div className="bb-act">
+          <button type="button" className={btn("ghost")} data-act="svc-add" onClick={onAdd}>
+            <Icon name="bag" size={16} /> Add to cart
+          </button>
+          <button type="button" className={btn("primary")} data-act="svc-buy" onClick={onBuy}>
+            Buy now
+          </button>
+        </div>
+      )}
       {ticks.length > 0 && (
         <ul className="ticks bb-ticks">
           {ticks.slice(0, 4).map((t, i) => (

@@ -45,7 +45,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Acceptance:** `npm run test:sql` passes 11/11 files; unit and e2e pass; a booster cannot complete an order; an unpaid
   order cannot start; admin can Check proof → Pay booster (with screenshot) → order Completed.
 
-### T-02 Decide how text-price ("from $X") services are ordered
+### T-02 Decide how text-price ("from $X") services are ordered: DONE 2026-12-11 (owner chose "Ask for a price in chat"; `21_no_zero_orders.sql`)
 - **Priority:** P0 · **Dependencies:** T-01
 - **Description:** With pay-first, an order with a `null` line price (total 0) can't be paid. Either block checkout for text
   prices and send the customer to chat for a quote, or add a staff "set quote" step before payment.
@@ -58,7 +58,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Description:** Replace "Delete order" in the dashboard with "Archive" (column `archived` exists). Drop the policy
   "orders admin delete" (policy drop needs the owner's OK) and keep a platform-owner-only purge RPC if wanted.
 - **Reuse:** `table-writes.ts` `deleteOrder`, dashboard buttons, `orders.archived`.
-- **Database:** `21_archive_only.sql`.
+- **Database:** `22_archive_only.sql`.
 - **Acceptance:** A team admin's `delete from orders` affects 0 rows; payments/events/disputes stay; UI shows Archive.
 
 ### T-04 Platform-owned pricing (managed marketplace)
@@ -67,7 +67,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
   `discount_codes` (make codes platform-wide); `save_run` price fields only for `catalog` perm. Team leaders keep organising
   boosters. Only `payments` perm (or the webhook) may set `payment_status`.
 - **Reuse:** `has_perm`, `items perm *` policies, discount editor, run editor.
-- **Database:** `22_platform_pricing.sql` (replace team-admin policies; additive helper functions).
+- **Database:** `23_platform_pricing.sql` (replace team-admin policies; additive helper functions).
 - **Acceptance:** SQL test: team admin without perms cannot insert/update a service, change a run price, create a code, or
   mark paid; platform staff can.
 
@@ -76,7 +76,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Description:** Open jobs are shown to boosters through an RPC/view that returns game, service, options, price share and
   ETA but no name/email/Discord. The booster policy then only returns their assigned jobs.
 - **Reuse:** `order_visible_to_booster(_v2)`, `OrderList.tsx`.
-- **Database:** `23_job_board.sql`.
+- **Database:** `24_job_board.sql`.
 - **Acceptance:** SQL test: a plain booster sees no contact fields for jobs not assigned to them.
 
 ### T-06 Verify payments end to end in sandbox
@@ -100,14 +100,14 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.
 
 ### T-09 Order stage (full status list)
-- **Dependencies:** T-01, decision D4 · **Database:** `24_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
+- **Dependencies:** T-01, decision D4 · **Database:** `25_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
   WAITING_FOR_BOOSTER, ASSIGNED, IN_PROGRESS, WAITING_FOR_CUSTOMER, PROOF_SUBMITTED, COMPLETED, CANCELLED, DISPUTED,
   REFUND_PENDING, REFUNDED) kept in sync by trigger from existing columns + closeout state; `order_events.actor_id`.
 - **Reuse:** mapping table in `docs/PROJECT_AUDIT.md` §3. **Acceptance:** every existing order gets a correct stage; old
   code keeps working; dashboard filter by stage.
 
 ### T-10 Assignment: eligibility, offer/accept, history
-- **Dependencies:** T-05, T-09 · **Database:** `25_assignments.sql`: `order_assignments` (order, booster, status
+- **Dependencies:** T-05, T-09 · **Database:** `26_assignments.sql`: `order_assignments` (order, booster, status
   offered/accepted/declined/released/removed, by, at), unique partial index "one active assignee", RPCs
   `offer_job`, `accept_job`, `decline_job` with `for update`; eligibility = booster `booster_profiles.games` contains the
   order game.
@@ -115,7 +115,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
   sessions accepting at once (one wins); history visible in order detail.
 
 ### T-11 Financial ledger and commission
-- **Dependencies:** T-01, decision D6 · **Database:** `26_ledger.sql`: `ledger_entries` (append-only: no update/delete
+- **Dependencies:** T-01, decision D6 · **Database:** `27_ledger.sql`: `ledger_entries` (append-only: no update/delete
   policies, reversal rows instead), platform default commission setting, booster earning booked when the admin closes the
   order (fix-4 closeout), payout entries from `record_payout`; lock `join_order` self-reporting behind a lead approval.
 - **Reuse:** `calc_shares`, `order_shares`, `team_ledger`, `team_balances`, `payout_batches`.
@@ -144,10 +144,10 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 
 | ID | Title | Dependencies | Summary | Database |
 |---|---|---|---|---|
-| T-16 | Refunds | T-09, T-11 | Admin refund screen in `/trust/payments`; REFUND_PENDING → provider refund via `payments` Edge Function → ledger reversal; dispute resolution triggers it | `27_refunds.sql` (`refunds` table) |
-| T-17 | Booster payout requests | T-11 | Booster requests payout of eligible balance (hold period); admin approves into a payout batch | `28_payout_requests.sql` |
-| T-18 | Notifications | T-09 | In-app `notifications` table + bell; email for order paid / proof checked / completed (Edge Function + provider, owner picks) | `29_notifications.sql` |
-| T-19 | Booster documents and availability | none | Private `booster-docs` bucket, documents table, availability + max active jobs on `booster_profiles` | `30_booster_docs.sql` |
+| T-16 | Refunds | T-09, T-11 | Admin refund screen in `/trust/payments`; REFUND_PENDING → provider refund via `payments` Edge Function → ledger reversal; dispute resolution triggers it | `28_refunds.sql` (`refunds` table) |
+| T-17 | Booster payout requests | T-11 | Booster requests payout of eligible balance (hold period); admin approves into a payout batch | `29_payout_requests.sql` |
+| T-18 | Notifications | T-09 | In-app `notifications` table + bell; email for order paid / proof checked / completed (Edge Function + provider, owner picks) | `30_notifications.sql` |
+| T-19 | Booster documents and availability | none | Private `booster-docs` bucket, documents table, availability + max active jobs on `booster_profiles` | `31_booster_docs.sql` |
 | T-20 | Rate limit per client | none | Per-IP/per-client limit using `captcha_passes` / client id instead of a global team cap | small migration |
 | T-21 | Dispute evidence uploads | T-19 (bucket pattern) | Upload screenshots to a private bucket from the dispute form | migration + UI |
 | T-22 | Run SQL tests in CI | none | Add a Postgres service to `deploy.yml` and run `npm run test:sql` | none |

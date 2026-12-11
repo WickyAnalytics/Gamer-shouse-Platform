@@ -21,11 +21,11 @@
 | Payments | PayPal Orders v2 + NOWPayments (crypto) through the `payments` Edge Function; sandbox/live switch in admin. **Not production-verified** |
 | Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Managed-marketplace hardening is half done: booster lockdown (18) is in the repo; pay-first (19) and admin-only closeout (20) are built and tested but **not in the repo** |
 | Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
-| Latest change | 2026-12-11: BUG-0 fixed in `src/components/ui/Button.tsx` (gold buttons now have dark text); staff accessibility test passes |
-| Highest-priority blocker | Owner must run `19_pay_first.sql` then `20_closeout.sql` on live Supabase (repo has them since 2026-12-11; live had only 01–18). Next code task: T-02 |
+| Latest change | 2026-12-11: `21_no_zero_orders.sql` + "Ask for a price" (services without a fixed price are quoted in chat; no $0 customer orders). Earlier the same day: 19 + 20 merged and run live; gold button contrast fixed |
+| Highest-priority blocker | None blocking. Live Supabase has 01–20 (confirmed 2026-12-11); 21 must be run before its PR is merged. Next code task: T-03 archive only (needs decision D5) |
 
-**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 95 · PARTIALLY IMPLEMENTED 46 ·
-NOT IMPLEMENTED 16 · BROKEN 2 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
+**Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 96 · PARTIALLY IMPLEMENTED 47 ·
+NOT IMPLEMENTED 15 · BROKEN 1 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
 Approximate engineering estimate of MVP completion: **about 68%** (pay-first and admin closeout in the repo since 2026-12-11; money ledger,
 refunds, payouts and assignment rules remain; 19/20 still need to be run live).
 
@@ -205,7 +205,7 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 
 ## 13. Next recommended tasks
 
-(T-00, T-01 done) → T-02 text-price orders → T-03 archive only → T-04 platform-owned pricing →
+(T-00, T-01, T-02 done) → T-03 text-price orders → T-03 archive only → T-04 platform-owned pricing →
 T-05 job board without contacts → T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage →
 T-10 assignment → T-11 ledger. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 

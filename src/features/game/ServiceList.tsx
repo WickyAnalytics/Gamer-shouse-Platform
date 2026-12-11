@@ -1,4 +1,5 @@
 "use client";
+import { askForPrice } from "@/features/chat/widget/state";
 import { HotFlame } from "@/components/brand/HotFlame";
 import Link from "next/link";
 import { btn } from "@/components/ui/Button";
@@ -183,9 +184,14 @@ export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: 
               +
             </button>
           </div>
+        ) : p !== null ? (
+          <button type="button" className={btn("primary sm")} data-cart="add" onClick={() => cart.act("add", r.id)}>
+            Add to order
+          </button>
         ) : (
-          <button type="button" className={btn(p !== null ? "primary sm" : "ghost sm")} data-cart="add" onClick={() => cart.act("add", r.id)}>
-            {p !== null ? "Add to order" : "Ask for quote"}
+          // no fixed price: no $0 orders (21_no_zero_orders.sql), staff quote it in the chat
+          <button type="button" className={btn("ghost sm")} data-act="ask-price" onClick={() => askForPrice(d.title || "this service", d.game)}>
+            Ask for a price
           </button>
         )}
       </div>

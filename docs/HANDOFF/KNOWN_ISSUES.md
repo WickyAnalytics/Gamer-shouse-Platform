@@ -26,8 +26,8 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 | ID | Severity | Issue | Evidence |
 |---|---|---|---|
 | BUG-0 | FIXED 2026-12-11 | Staff screens failed WCAG contrast: gold primary buttons showed light text `#edebf7` on gold (1.22:1). Cause: the `Button` base style had `text-text` and the primary style `text-ink`; both classes were on the element and `.text-text` comes later in the CSS, so it won. Fix: `text-text` moved from the base style to the `ghost` and `plain` styles. | `src/components/ui/Button.tsx`; `tests/a11y/staff.spec.ts` passes |
-| BUG-1 | HIGH | Services with a text price ("from $X") create orders with a `null` line price, so the total can be 0. With pay-first this becomes an order that can't be paid. | Pricing parser returns `null` for text prices; `create_order` keeps it |
-| BUG-2 | MEDIUM | Repo (01–20) is ahead of live Supabase (01–18, checked 2026-12-11) until the owner runs 19 and 20. | owner query 2026-12-11 |
+| BUG-1 | FIXED in repo 2026-12-11 | Services without a fixed price created $0 orders that could never be paid under pay-first. Now refused; customers use "Ask for a price" and staff create the order in chat with a price. | `21_no_zero_orders.sql`, `test_no_zero_orders.sql` |
+| BUG-2 | LOW | Live Supabase has 01–20 (owner query 2026-12-11). Keep checking that each new migration is run before its PR is merged. | owner query 2026-12-11 |
 | BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
 | BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. Owner says the result is "50% happy". | git history |
 

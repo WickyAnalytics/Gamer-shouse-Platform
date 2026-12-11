@@ -10,10 +10,13 @@ type ChatUi = {
   open: boolean;
   focusHuman: boolean;
   unread: number;
+  /** text to put in the message box when the panel opens ("Ask for a price" on a service) */
+  draft: string | null;
   /** a thread the server just created for this browser (problem report on an order) */
   attach: null | { thread: string; token: string | null };
   load: () => void;
-  openPanel: (focusHuman?: boolean) => void;
+  openPanel: (focusHuman?: boolean, draft?: string | null) => void;
+  takeDraft: () => string | null;
   setOpen: (open: boolean) => void;
   setUnread: (n: number) => void;
   requestAttach: (thread: string, token: string | null) => void;
@@ -24,9 +27,15 @@ export const useChatUi = create<ChatUi>((set, get) => ({
   open: false,
   focusHuman: false,
   unread: 0,
+  draft: null,
   attach: null,
   load: () => set({ loaded: true }),
-  openPanel: (focusHuman = false) => set({ loaded: true, open: true, focusHuman, unread: 0 }),
+  openPanel: (focusHuman = false, draft = null) => set({ loaded: true, open: true, focusHuman, unread: 0, draft }),
+  takeDraft: () => {
+    const d = get().draft;
+    if (d) set({ draft: null });
+    return d;
+  },
   setOpen: (open) => set(open ? { open, unread: 0 } : { open, focusHuman: false }),
   setUnread: (unread) => set({ unread }),
   requestAttach: (thread, token) => set({ loaded: true, attach: { thread, token } }),
@@ -36,3 +45,10 @@ export const useChatUi = create<ChatUi>((set, get) => ({
     return a;
   },
 }));
+
+/** "Ask for a price": services without a fixed price can't be ordered directly (21_no_zero_orders.sql). This opens the
+ *  support chat with the service named in the message box, so staff can quote it and create the order. */
+export function askForPrice(title: string, game?: string | null, opts?: string | null) {
+  const what = [title, game ? `(${game})` : "", opts ? `: ${opts}` : ""].filter(Boolean).join(" ");
+  useChatUi.getState().openPanel(false, `Hi! Could you give me a price for ${what}?`);
+}

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Accordion } from "@/components/ui/Accordion";
+import { askForPrice } from "@/features/chat/widget/state";
 import { Badge } from "@/components/ui/Badge";
 import { btn } from "@/components/ui/Button";
 import { cardClass, priceClass } from "@/components/ui/Card";
@@ -265,6 +266,7 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
                   addToCart();
                   openCheckout(g.data.slug, 1);
                 }}
+                onAsk={() => askForPrice(d.title || "this service", g.data.name)}
               />
             </aside>
           </div>

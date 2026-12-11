@@ -198,3 +198,22 @@ test("guest creates an account after the order; signed-in orders show in My orde
   await expect(page.locator(".order-card .code")).toHaveText([code, guestCode]);
   await expect(page.locator(".a-kpis .kpi").first()).toContainText("2");
 });
+
+// 21_no_zero_orders.sql: a service without a fixed price is not added to the cart; "Ask for a price" opens the chat with
+// the service named. The database refuses a customer order for it.
+const QUOTE = "e2e00000-0000-4000-8000-000000000013";
+test("no fixed price: Ask for a price opens the chat, the database refuses a $0 order", async ({ page }) => {
+  await page.goto("./game/aion-2/");
+  const card = page.locator(`article.svc[data-id="${QUOTE}"]`);
+  await expect(card.locator("[data-act=ask-price]")).toBeVisible();
+  await expect(card.locator("[data-cart=add]")).toHaveCount(0);
+  await card.locator("[data-act=ask-price]").click();
+  await expect(page.locator("#cp-text")).toHaveValue(/price for E2E Custom Quote/);
+  const err = await psql(
+    `select public.create_order('gamers-house', 'aion-2', 'X', 'x#1', null, '[{"id":"${QUOTE}","qty":1}]', null, null)`,
+  ).then(
+    () => "worked",
+    (e: Error) => e.message,
+  );
+  expect(err).toMatch(/no fixed price/);
+});
