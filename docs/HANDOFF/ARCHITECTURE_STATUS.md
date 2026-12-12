@@ -1,6 +1,6 @@
 # Architecture status
 
-Inspected 2026-12-11, repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51`.
+Inspected 2026-12-11, repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792` (see the changed rows in §2, §6, §9 and §10); the rest was re-read and still matches the code.
 
 ## 1. Big picture
 
@@ -29,15 +29,15 @@ it. (A comment in `next.config.ts` describes a possible "target B" on Vercel wit
 |---|---|
 | Framework | Next.js `^16.5.1` App Router, React `^19.3.1`, TypeScript `^6.0.3` strict |
 | Routing | `src/app/(store)/*` public pages, `src/app/(staff)/*` staff pages; dynamic pages pre-rendered by `generateStaticParams` from the catalog (seed fallback); `trailingSlash: true`; old `#/…` hash links forwarded by `src/components/system/HashRedirect.tsx` |
-| Styling | Tailwind `^4.3.3` with tokens in `src/styles/tokens.css` (`@theme inline`), carried-over CSS in `src/styles/legacy/10…95-*.css`, redesign layer `src/styles/brand.css` (imported last by `globals.css`) |
-| Fonts | `next/font/google`: Fredoka, Lilita One, DM Sans (`src/app/layout.tsx`) |
+| Styling | Tailwind `^4.3.3` with the Arcade House design system: tokens in `src/styles/tokens.css`, components in `arcade.css` (`ah-` classes), then per-area layers `shell.css`, `pages.css`, `boosting.css`, `rest.css`, plus `brand.css` and the remaining carried-over CSS in `src/styles/legacy/10…95-*.css` (10 files, being retired). Read `docs/DESIGN_SYSTEM.md` before touching styles |
+| Fonts | `next/font/google`: Fredoka, Lilita One, DM Sans, Silkscreen (pixel labels) (`src/app/layout.tsx`) |
 | Components | `src/components/ui` (Button with `cva`, Icon, dialogs on Radix), `src/components/layout` (Header, MobileSheetMenu, SideTabs, AdminBottomBar), `src/components/brand` (HouseMark logo animation, HotFlame), `src/components/system` (Providers, SafeHtml with DOMPurify, SiteTheme, HashRedirect) |
-| Features | `src/features/<area>`: account, admin, auth, cart, catalog, chat, checkout, design, game, homepage, hub, orders, pages, payments, pricing, product, roles, runs, spam, support, trust |
+| Features | `src/features/<area>`: account, admin, auth, cart, catalog, chat, checkout, design, game, homepage, hub, orders, pages, payments, pricing, product, roles, runs, sell, spam, support, trust. Routes added since the first inspection: `/boosting`, `/games`, `/marketplace`, `/sell` |
 | State | Zustand stores (auth session/role `features/auth/store.ts`, cart `features/cart`), TanStack Query `^5.108.7` for server data, react-hook-form for forms |
-| Feature flags | `src/lib/features.ts` → `{ marketplace: false }` (the item/account marketplace is hidden) |
+| Feature flags | `src/lib/features.ts` → `{ marketplace: false }`: buyers see no marketplace offers until the owner switches it on (staff with Catalog or Users perm get a preview in phase 4). The seller page `/sell/` and the Members → Marketplace admin screens work with it off (`/sell/` only shows a "Soon" notice) |
 | Data access rules | ESLint (`eslint.config.mjs`) forbids `.from(` outside `src/lib/supabase/table-reads.ts` and `table-writes.ts`; `table-writes.ts` may only be imported by allow-listed files. Everything else goes through typed RPC wrappers in `src/lib/supabase/rpc/*.ts` (`call<"fn_name">`) |
-| Types | `src/types/database.ts`, generated from the SQL by `tools/gen-db-types.mjs` (not from the live DB) |
-| Bundle | Public first-load JS measured 2026-12-11: **366.1 KB gzip** (budget about 363 KB; the redesign added about 3 KB) |
+| Types | `src/types/database.ts`, generated from all 22 migrations by `tools/gen-db-types.mjs` on PGlite (`npm run gen:types`; not from the live DB) |
+| Bundle | Public first-load JS measured 2026-12-11 before Stage 7: **366.1 KB gzip** (budget about 363 KB). Stage 7 split home, Boosting and All games into their own modules and reports home at 363.2 KB. Not re-measured after the marketplace work |
 
 ## 3. Authentication flow
 
@@ -71,7 +71,7 @@ UI gating is cosmetic. Real enforcement is RLS + checks inside every RPC (`has_p
 |---|---|---|
 | Table reads | `src/lib/supabase/table-reads.ts` | Catalog items, orders for staff; RLS decides rows |
 | Table writes (legacy, fenced) | `src/lib/supabase/table-writes.ts` | `items`, `orders` (update/delete), `order_messages`, `discount_codes`, `item_private`, `chat_kb`, `chat_canned`. Owner decision 2026-12-08 to keep them; protected by RLS + triggers |
-| RPCs | `src/lib/supabase/rpc/{auth,catalog,chat,hub,orders,payments,roles,runs,spam,teams,trust,vault}.ts` | All business actions |
+| RPCs | `src/lib/supabase/rpc/{auth,catalog,chat,hub,market,orders,payments,roles,runs,spam,teams,trust,vault}.ts` (`market.ts` added for 22) | All business actions |
 | Edge Functions | `src/lib/supabase/edge.ts` | captcha pass, payment start/capture, support AI |
 | Storage | `src/lib/supabase/storage.ts` | Uploads to bucket `site` |
 | Build-time data | `src/lib/supabase/build-client.ts` | Reads the catalog during `next build`; falls back to `src/data/seed.json` when Supabase is unreachable (then pages refresh in the browser) |
@@ -106,12 +106,12 @@ dashboard poll. Realtime on the live project NEEDS VERIFICATION.
 
 | # | Problem | Severity |
 |---|---|---|
-| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (on 2026-12-11 the repo had 01–20 and live had 01–18) | HIGH |
+| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (2026-12-11: repo 01–20, live 01–18, then the owner ran 19 and 20. 2026-12-12: repo 01–22, live 01–20) | HIGH |
 | A-2 | Team concept gives team leaders price and coupon control, conflicting with the managed-marketplace rule | CRITICAL |
 | A-3 | Legacy direct table writes (`table-writes.ts`) for orders/items bypass RPC-level business rules (rely on RLS + triggers) | MEDIUM |
 | A-4 | Catalog is JSON in `items.data`; consistency is enforced only by app code and RPCs | LOW |
 | A-5 | CI doesn't run SQL tests or e2e | MEDIUM |
-| A-6 | Docs drift: `next.config.ts` points to `docs/ARCHITECTURE.md` (does not exist); `PROJECT_AUDIT.md` mentions `ci.yml` (not in repo); `SETUP.md` says SQL 01–17 and mentions `legacy/` (repo has 18, no `legacy/`); `.env.example` missing | LOW |
+| A-6 | Docs drift: `next.config.ts` points to `docs/ARCHITECTURE.md` (does not exist); `PROJECT_AUDIT.md` mentions `ci.yml` (not in repo); `SETUP.md` says SQL 01–17 and mentions `legacy/` (repo has 22, no `legacy/`; confirmed 2026-12-12 for SETUP.md); `.env.example` missing (confirmed 2026-12-12) | LOW |
 | A-7 | Bundle 366 KB gzip, mostly react-dom + supabase-js | LOW |
 | A-8 | Uploads through GitHub web UI drop new files and dotfiles easily (happened with Stage 2 and `.env.example`) | MEDIUM (process) |
 

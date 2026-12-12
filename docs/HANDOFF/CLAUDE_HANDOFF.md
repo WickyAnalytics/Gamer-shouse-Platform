@@ -7,34 +7,33 @@
 
 | Item | Value |
 |---|---|
-| Report date | 2026-12-11 (Africa/Cairo) |
+| Report date | 2026-12-11 (Africa/Cairo). **Refreshed 2026-12-12** by reading the repo (branch `fix/add-gitignore`, HEAD `3e72792`). The test suites were NOT re-run for this refresh, so the "Most recently verified" row is still the 2026-12-11 run |
 | Project | Gamers House (package name `gamers-house`, version `9.0.0`) |
-| Repository | `github.com/wickyanalytics/Gamer-shouse-Platform`, branch `main`, inspected at commit `d2f9d51` (2026-12-11 00:09 +02:00), 11 commits, uploaded through the GitHub web UI |
+| Repository | `github.com/wickyanalytics/Gamer-shouse-Platform`, branch `main`. First inspected at commit `d2f9d51` (2026-12-11 00:09 +02:00); refreshed 2026-12-12 at `3e72792` (seller marketplace phase 3). Phase 4 (buyers, `c3713c6`) was merged into `main` in a later pull request |
 | Live site | `https://wickyanalytics.github.io/Gamer-shouse-Platform/` (GitHub Pages, static export). Reachability of this commit: NEEDS VERIFICATION |
-| Repository structure | `src/app` (routes), `src/features` (feature modules), `src/components`, `src/lib`, `src/styles`, `src/types`, `src/data/seed.json`, `supabase/` (SQL 01–18, `functions/`, `tests/`, `catalog/`), `tests/` (unit, e2e, a11y, fixtures), `tools/`, `scripts/`, `docs/`, `.github/workflows/deploy.yml` |
+| Repository structure | `src/app` (routes), `src/features` (feature modules), `src/components`, `src/lib`, `src/styles`, `src/types`, `src/data/seed.json`, `supabase/` (SQL 01–22, `functions/`, `tests/`, `catalog/`), `tests/` (unit, e2e, a11y, fixtures), `tools/`, `scripts/`, `docs/`, `.github/workflows/deploy.yml` |
 | Frontend | Next.js ^16.5.1 (App Router, `output: "export"`), React ^19.3.1, TypeScript ^6.0.3 strict, Tailwind CSS ^4.3.3, Radix UI, TanStack Query ^5.108.7, Zustand ^5.1.0, react-hook-form ^7.93.0, DOMPurify |
 | Backend | Supabase: PostgreSQL (RLS + `security definer` RPCs), Edge Functions (Deno) `captcha`, `payments`, `discord`, `support`; supabase-js ^2.120.0. No Node server |
-| Database | PostgreSQL on Supabase project ref `lheplpdetvmlyhgcxkaq`. 49 tables, 79 RLS policies, 249 functions (from migrations 01–18) |
+| Database | PostgreSQL on Supabase project ref `lheplpdetvmlyhgcxkaq`. 22 migrations in the repo (01–22). Counts measured on 01–18: 49 tables, 79 RLS policies, 249 functions. Migration 20 adds 2 tables and 22 adds 8 (about 59 tables now; not re-counted). Live has 01–20; 21 and 22 are in the repo and the owner still has to run them (see `DATABASE_STATUS.md` §1) |
 | Authentication | Supabase Auth: email + password, optional TOTP MFA, optional Cloudflare Turnstile captcha |
-| Storage | Supabase Storage: one public bucket `site` (private `order-proofs` only in un-merged migration 20) |
+| Storage | Supabase Storage: public bucket `site` and private bucket `order-proofs` (migration 20: proof and payout screenshots) |
 | Realtime | Supabase Realtime on `chat_threads`, `chat_messages`, `runs` |
 | Payments | PayPal Orders v2 + NOWPayments (crypto) through the `payments` Edge Function; sandbox/live switch in admin. **Not production-verified** |
-| Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Managed-marketplace hardening is half done: booster lockdown (18) is in the repo; pay-first (19) and admin-only closeout (20) are built and tested but **not in the repo** |
+| Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Pay-first (19), admin-only closeout (20) and no-$0-orders (21) are in the repo. The whole site was restyled as "Arcade House" (redesign stages 1–8). A **seller marketplace** (22) is being built: database, admin screens (Members → Marketplace) and the seller page `/sell/` are in the repo; the buyer side (phase 4: offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) is in too. Still open from the original roadmap: archive-only orders, platform-owned pricing, job board without customer contacts, password reset, order stages, assignments, ledger, refunds (see `REMAINING_TASKS.md`) |
 | Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
-| Latest change | 2026-12-11: `21_no_zero_orders.sql` + "Ask for a price" (services without a fixed price are quoted in chat; no $0 customer orders). Earlier the same day: 19 + 20 merged and run live; gold button contrast fixed |
-| Highest-priority blocker | None blocking. Live Supabase has 01–20 (confirmed 2026-12-11); 21 must be run before its PR is merged. Next code task: T-03 archive only (needs decision D5) |
+| Latest change | 2026-12-12: seller marketplace phases 1–3 (`22_seller_market.sql`, admin screens, `/sell/`), SQL tests without a Postgres server (`npm run test:sql:lite`, PGlite) and DB types generated from all 22 migrations (`npm run gen:types`); phase 4 buyer side merged into `main`. Before that, 2026-12-11: redesign stages 1–8, `21_no_zero_orders.sql` + "Ask for a price", 19 + 20 merged and run live, gold button contrast fixed |
+| Highest-priority blocker | None blocking. Live Supabase has 01–20 (confirmed 2026-12-11). The owner still has to run 21, then 22, in the SQL Editor (22 refuses to run without 21). Next code tasks: T-03 archive only (needs decision D5), T-04 platform-owned pricing (D1), T-05 job board without customer contacts. New migrations start at **`23_`** |
 
 **Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 96 · PARTIALLY IMPLEMENTED 47 ·
 NOT IMPLEMENTED 15 · BROKEN 1 · UI ONLY 1 · MOCKED 1 · NEEDS VERIFICATION 1 (plus many rows that note a live check is needed).
-Approximate engineering estimate of MVP completion: **about 68%** (pay-first and admin closeout in the repo since 2026-12-11; money ledger,
-refunds, payouts and assignment rules remain; 19/20 still need to be run live).
+Approximate engineering estimate of MVP completion: **about 68%** for the managed boosting MVP (unchanged on 2026-12-12: no task from T-03 to T-24 has been finished since the 2026-12-11 estimate; money ledger, refunds, payouts, assignment rules, archive-only orders and platform-owned pricing remain). The matrix totals above were counted on 2026-12-11 and not recounted. The seller marketplace and the redesign are extra work outside that estimate.
 
 ## 2. Product
 
 A multi-game **boosting and coaching** store, inspired by blazingboost.com. Customers buy services such as rank boosting,
 win boosting, leveling, coaching, placement matches, raids/dungeon "runs" with seats, and other game-specific services. The
-catalog holds 58 games, 533 categories and 109 services (`supabase/12_catalog_data.sql`). A separate item/account
-**marketplace** is planned but hidden behind `src/lib/features.ts` → `marketplace: false`.
+catalog holds 58 games, 533 categories and 109 services (`supabase/12_catalog_data.sql`). A separate player-to-player
+**seller marketplace** (coins, items, accounts) is being built (migration 22, see §3a). It stays hidden behind `src/lib/features.ts` → `marketplace: false` until the owner switches it on.
 
 Customer journey: home → game → service → configure options (ranges, add-ons, run seats) → cart → 3-step checkout (details,
 optional account, payment) → pay (PayPal or crypto) → track order by code or in My orders → chat with the team → confirm →
@@ -63,6 +62,17 @@ Owner decisions (binding):
 - **Legacy direct table writes stay fenced** in `src/lib/supabase/table-writes.ts` (2026-12-08).
 - **Teams**: recommended to treat them as internal squads run by the platform (decision D1 still open). Today team leaders
   can still edit their team's catalog items, coupons and run prices: this conflicts with the business model (SEC-4).
+
+## 3a. Seller marketplace (owner's decisions, 2026-12-11; separate from the boosting rules above)
+
+The boosting rule "boosters cannot set prices" is unchanged. The marketplace is a second product with its own rules:
+
+- Admins run the marketplace games and categories. **Approved sellers set their own offers and prices**; offers go live at once, admins (Catalog perm) can hide any offer or suspend a seller.
+- A signed-in user applies to sell; an admin with the Users perm approves or rejects.
+- The buyer pays Gamer's House first (same pay-first rule). The site keeps **10% commission** (setting in `market_settings`). The seller is paid after the buyer confirms delivery, or after a **3-day protection period** with no open dispute.
+- A purchase is a normal `orders` row with `kind = 'market'` (order codes `MK-…`), so payments, track page, chat and disputes work as before; `market_deals` holds the seller side. Boosters never see market orders.
+- Phases: 1 database (`22_seller_market.sql`) ✔ · 2 admin screens (Members → Marketplace, `src/features/roles/MarketAdmin.tsx`) ✔ · 3 seller page `/sell/` (`src/features/sell/`) ✔ · 4 buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel` on the track page) ✔ (`c3713c6`, merged into `main`).
+- Owner to-do: run 21 then 22 in the SQL Editor; switch `features.marketplace` on when real offers exist.
 
 ## 4. Confirmed architectural decisions
 
@@ -95,20 +105,20 @@ Ran in a sandbox on a copy of commit `d2f9d51` (no access to live Supabase; netw
 ## 6. Project structure
 
 ```
-src/app/(store)/   /, account, booster/[slug], game/[slug], login, me/profile, page/[slug], pages, service/[id], signup,
-                   team/[slug], track, two-factor
+src/app/(store)/   /, account, booster/[slug], boosting, game/[slug], games, login, marketplace, me/profile, page/[slug], pages,
+                   sell, service/[id], signup, team/[slug], track, two-factor
 src/app/(staff)/   admin (+ catalog/import, catalog/bulk, homepage, spam), dashboard, design, hub, roles, support,
                    trust/[tab] (reviews, disputes, payments, profiles)
 src/features/      account admin auth cart catalog chat checkout design game homepage hub orders pages payments pricing
-                   product roles runs spam support trust
+                   product roles runs sell spam support trust
 src/components/    ui, layout (Header, MobileSheetMenu, SideTabs, AdminBottomBar), brand (HouseMark, HotFlame), system
 src/lib/           env, site, routes, features.ts, supabase/{client,build-client,rpc,rpc/*,table-reads,table-writes,edge,storage}
-src/styles/        tokens.css, globals.css, brand.css, legacy/*.css
-supabase/          01–18 SQL, functions/{captcha,discord,payments,support}, tests/*.sql + run.sh, catalog/catalog-import.json
+src/styles/        tokens.css, arcade.css, shell.css, pages.css, boosting.css, rest.css, globals.css, brand.css, legacy/*.css (10 files, being retired)
+supabase/          01–22 SQL, functions/{captcha,discord,payments,support}, tests/*.sql + run.sh + run-pglite.mjs, catalog/catalog-import.json
 tests/             unit (Vitest), e2e (Playwright, mock Supabase via psql), a11y (axe), fixtures
 tools/             gen-db-types.mjs, paste-functions.mjs, prepare-catalog.mjs
 scripts/           check-build.mjs
-docs/              SETUP.md, MIGRATION_NOTES.md, MIGRATION_INVENTORY.md, PROJECT_AUDIT.md (+ this HANDOFF folder)
+docs/              SETUP.md, MIGRATION_NOTES.md, MIGRATION_INVENTORY.md, PROJECT_AUDIT.md, DESIGN_SYSTEM.md, ORDER_CLOSEOUT.md, design/shots/ (+ this HANDOFF folder)
 ```
 
 ## 7. Work that was outside the repo
@@ -131,15 +141,13 @@ snapshot; cart and checkout; Turnstile; customer accounts, My orders, tracking, 
 with SQL menu bot and staff inbox; roles/permissions, invites, suspend, MFA rule, audit log; booster applications and review;
 booster public profiles; booster lockdown (job buttons, scoped reads, row lock on start); scheduled runs with seats; Vault
 login storage; reviews with eligibility and moderation; disputes; payments create/capture/webhooks with signature checks
-(sandbox-level); team payout batches; Discord notifications; redesign Stage 1–2 (brand, header, menu panel, home).
+(sandbox-level); team payout batches; Discord notifications; pay-first and admin-only closeout with proof screenshots (19, 20); no $0 orders (21); the Arcade House redesign, stages 1–8 (shell, home, Boosting, All games, game and service pages, sign-in, track, account, checkout, profiles, Members screen, help-center chat); seller marketplace phases 1–3 (database, admin screens, `/sell/`).
 
-**Partial:** booster permissions (open jobs show contacts; team leaders still mark paid); status model; completion (booster
-completes in repo); commission/earnings (computed, default 0%); payouts (team batches only); coupons; notifications
-(Discord only); refunds (recorded, not executed); assignment (manual only, no eligibility).
+**Partial:** booster permissions (open jobs show contacts; team leaders still mark paid); status model; commission/earnings (computed, default 0%); payouts (team batches plus per-order payout with screenshot); coupons; notifications (Discord only); refunds (recorded, not executed); assignment (manual only, no eligibility); seller marketplace (phases 1–4 in the repo; 22 not run live).
 
 **Missing:** password reset; financial ledger; payout requests; admin refunds; booster documents and availability;
 assignment eligibility/offer/history; in-app and email notifications; dispute evidence uploads; server quote; full status
-list; private storage (in repo).
+list; archive-only orders; platform-owned pricing; job board without customer contacts; CI for SQL tests.
 
 Full matrix: `IMPLEMENTATION_STATUS.md`.
 
@@ -155,6 +163,8 @@ npm run typecheck && npm run lint
 npm test                          # unit; DB-backed tests skip unless GH_TEST_DB is set
 TEST_DB=gh_test npm run test:sql  # builds a throwaway local DB from supabase/*.sql and runs supabase/tests/*.sql
 GH_TEST_DB=postgresql:///gh_test npm test   # all 214 unit tests
+npm run test:sql:lite             # same SQL tests on PGlite, no Postgres server needed (run npm ci first so @electric-sql/pglite is installed)
+npm run gen:types                 # regenerate src/types/database.ts from all migrations (PGlite)
 npm run build                     # static export to out/ + scripts/check-build.mjs
 npx playwright test               # e2e: tests/e2e/support/mock-supabase.ts serves RPCs from local Postgres (E2E_SKIP_DB=1 skips the DB rebuild)
 ```
@@ -185,7 +195,7 @@ invoices, IPN) · Cloudflare Turnstile · Discord (bot + webhooks) · Anthropic 
 ## 11. Known issues and security risks (top)
 
 1. SEC-1 Team admins can hard-delete orders and cascade-delete payment history.
-2. SEC-2/SEC-3 Boosters complete orders and work can start unpaid: fixed in repo (19/20), live once the owner runs them.
+2. SEC-2/SEC-3 Boosters complete orders and work can start unpaid: fixed (19/20 in repo and live since 2026-12-11).
 3. SEC-4 Team leaders control catalog prices, coupons and run prices.
 4. SEC-5 Boosters see customer contacts on open jobs.
 5. (Fixed 2026-12-11) BUG-0 staff screens contrast.
@@ -199,19 +209,23 @@ Areas: users/roles (`profiles`, `platform_roles`, `platform_admins`, `account_st
 boosters (`teams`, `team_members`, `team_invites`, `team_codes`, `team_secrets`, `boosters`, `booster_private`,
 `booster_applications`, `booster_profiles`, `profile_hits`); catalog (`items`, `item_private`, `runs`, `run_bookings`);
 orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login_views`); money (`payments`,
-`payment_events`, `payment_settings`, `order_shares`, `payout_batches`, `payout_lines`, `discount_codes`); support and trust
+`payment_events`, `payment_settings`, `order_shares`, `payout_batches`, `payout_lines`, `discount_codes`, `order_closeout`, `order_proofs`); marketplace (22: `market_settings`, `market_games`, `market_categories`,
+`seller_applications`, `sellers`, `market_listings`, `market_deals`, `seller_payouts`); support and trust
 (`chat_*` ×9, `reviews`, `disputes`, `trust_settings`); platform (`platform_secrets`, `captcha_passes`). Details:
 `DATABASE_STATUS.md`.
 
 ## 13. Next recommended tasks
 
-(T-00, T-01, T-02 done) → T-03 text-price orders → T-03 archive only → T-04 platform-owned pricing →
-T-05 job board without contacts → T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage →
-T-10 assignment → T-11 ledger. Full list with acceptance criteria: `REMAINING_TASKS.md`.
+(T-00a, T-00, T-01, T-02 done) → T-03 archive only → T-04 platform-owned pricing → T-05 job board without contacts →
+T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage → T-10 assignment → T-11 ledger.
+In parallel: have the owner run 21 and 22 (seller marketplace phase 4 is already merged). New
+migrations start at `23_`. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 
 ## 13a. Design system: Arcade House (redesign, from 2026-12-11)
 
-The site is being moved, stage by stage, to one design system called **Arcade House**: Boosting is Player 1 on the
+**Status 2026-12-12: stages 1–8 are done** (see the list below). What remains is owner feedback and deleting the legacy CSS that the new stages replace (`src/styles/legacy/*`, TD-6).
+
+The site was moved, stage by stage, to one design system called **Arcade House**: Boosting is Player 1 on the
 left (violet), Marketplace is Player 2 on the right (blue), home is the house in the middle. Read
 `docs/DESIGN_SYSTEM.md` before touching any styling.
 
@@ -220,10 +234,9 @@ left (violet), Marketplace is Player 2 on the right (blue), home is the house in
   `src/styles/arcade.css`. The live style board is `/design`.
 - Gold (`--cta`) is for the one main button per screen. Neon cyan/magenta only for outlines and tiny labels. The pixel
   font (Silkscreen, `--pixel`) only for tiny labels such as P1, HOT, NEW.
-- Stage plan: 1 audit + system (done 2026-12-11, `/design` only) → 2 shell (done 2026-12-11: shared components + `src/styles/shell.css`) → 3 home → 4 boosting → 5 marketplace
-  → 6 other pages → 7 polish. One branch and pull request per stage; the owner approves screenshots at 390, 768 and
+- Stages (all done 2026-12-11): 1 audit + system (`/design`) → 2 shell (shared components, `shell.css`) → 3 simple home, Boosting, All games and Marketplace pages (`pages.css`) → 4 game and service pages (`boosting.css`) → 6 sign-in, track, account, checkout, profiles, 404, staff toggles (`rest.css`) → 7 polish, dead CSS removed, bundle back under budget → 8 owner feedback (interactive house, Members screen, help-center chat). There is no stage 5 commit: the Marketplace page shell came in stage 3 and its G2G-style look in stage 8; the real seller marketplace is separate work (§3a). One branch and pull request per stage; the owner approves screenshots at 390, 768 and
   1440 px before the next stage. Screenshots: `node tools/design-shots.mjs <url> <folder>`.
-- Visual work only: never change prices, order logic, payments, roles, SQL or RPCs as part of the redesign.
+- Visual work only: never change prices, order logic, payments, roles, SQL or RPCs as part of the redesign. (Stage 8 also renamed Team & roles to Members and added screens; the seller marketplace is separate work with its own migration.)
 
 ## 14. Continuation instructions
 

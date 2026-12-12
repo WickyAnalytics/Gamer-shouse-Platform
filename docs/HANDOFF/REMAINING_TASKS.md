@@ -1,6 +1,11 @@
 # Remaining tasks (ordered roadmap)
 
-Written 2026-12-11 from the inspection of repo @ `d2f9d51`. Work top to bottom: take the lowest ID whose dependencies are done.
+Written 2026-12-11 from the inspection of repo @ `d2f9d51`. **Refreshed 2026-12-12** against the repo at `3e72792`.
+Work top to bottom: take the lowest ID whose dependencies are done.
+
+**Status check 2026-12-12 (grep of `src/` and `supabase/`):** nothing from T-03 to T-24 and T-26 to T-29 has been started. None of these exist: `orders.stage`, `order_assignments`, `ledger_entries`, `quote_order`, `coupon_usages`, `payout_requests`, a notifications table, booster documents, a password-reset flow, a List/Table desk switch, SQL tests in CI, `.env.example`. The policy "orders admin delete", the team-admin write policies on `items` and `discount_codes`, and the booster scope policy that exposes open-job contacts are unchanged. T-25 (redesign) and T-30 (bundle) are done, see below.
+
+**Migration numbers:** `22_seller_market.sql` took number 22 after this roadmap was written, so every new-migration name below is shifted by one (the roadmap first said `22_archive_only`, it is now `23_archive_only`, and so on). Always use the next free number.
 Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
 drops a policy/column, deletes data, or changes live payments needs george's explicit OK first.
 
@@ -13,6 +18,19 @@ Decided already: payment before service (2026-12-10); only the admin completes a
 screenshot, then records the payout with a screenshot (2026-12-10); boosters use job buttons only (18, 2026-12-09).
 
 ---
+
+## Outside the roadmap: seller marketplace (added 2026-12-12)
+
+Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not replace any task below; they run in parallel.
+
+| ID | Task | State |
+|---|---|---|
+| M-1 | Phases 1–3: database (`22_seller_market.sql`), admin screens (Members → Marketplace), seller page `/sell/` | DONE in repo |
+| M-2 | Phase 4: buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) | DONE in repo (`c3713c6`, merged into `main`) |
+| M-3 | Owner runs `21_no_zero_orders.sql`, then `22_seller_market.sql`, in the SQL Editor | Open (owner) |
+| M-4 | Turn `features.marketplace` on (`src/lib/features.ts`) once real offers exist | Open (owner decision) |
+| M-5 | Check that T-11 (ledger), T-16 (refunds) and T-17 (payout requests) also cover marketplace money (`market_deals`, `seller_payouts`, 10% commission, protection period), not only boosting orders | Open: design check before starting those tasks |
+| M-6 | Payments end to end for `MK-` orders in sandbox (extend T-06) | Open |
 
 ## P0: Critical (safe operation)
 
@@ -58,7 +76,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Description:** Replace "Delete order" in the dashboard with "Archive" (column `archived` exists). Drop the policy
   "orders admin delete" (policy drop needs the owner's OK) and keep a platform-owner-only purge RPC if wanted.
 - **Reuse:** `table-writes.ts` `deleteOrder`, dashboard buttons, `orders.archived`.
-- **Database:** `22_archive_only.sql`.
+- **Database:** `23_archive_only.sql`.
 - **Acceptance:** A team admin's `delete from orders` affects 0 rows; payments/events/disputes stay; UI shows Archive.
 
 ### T-04 Platform-owned pricing (managed marketplace)
@@ -67,7 +85,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
   `discount_codes` (make codes platform-wide); `save_run` price fields only for `catalog` perm. Team leaders keep organising
   boosters. Only `payments` perm (or the webhook) may set `payment_status`.
 - **Reuse:** `has_perm`, `items perm *` policies, discount editor, run editor.
-- **Database:** `23_platform_pricing.sql` (replace team-admin policies; additive helper functions).
+- **Database:** `24_platform_pricing.sql` (replace team-admin policies; additive helper functions).
 - **Acceptance:** SQL test: team admin without perms cannot insert/update a service, change a run price, create a code, or
   mark paid; platform staff can.
 
@@ -76,7 +94,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Description:** Open jobs are shown to boosters through an RPC/view that returns game, service, options, price share and
   ETA but no name/email/Discord. The booster policy then only returns their assigned jobs.
 - **Reuse:** `order_visible_to_booster(_v2)`, `OrderList.tsx`.
-- **Database:** `24_job_board.sql`.
+- **Database:** `25_job_board.sql`.
 - **Acceptance:** SQL test: a plain booster sees no contact fields for jobs not assigned to them.
 
 ### T-06 Verify payments end to end in sandbox
@@ -100,14 +118,14 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.
 
 ### T-09 Order stage (full status list)
-- **Dependencies:** T-01, decision D4 · **Database:** `25_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
+- **Dependencies:** T-01, decision D4 · **Database:** `26_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
   WAITING_FOR_BOOSTER, ASSIGNED, IN_PROGRESS, WAITING_FOR_CUSTOMER, PROOF_SUBMITTED, COMPLETED, CANCELLED, DISPUTED,
   REFUND_PENDING, REFUNDED) kept in sync by trigger from existing columns + closeout state; `order_events.actor_id`.
 - **Reuse:** mapping table in `docs/PROJECT_AUDIT.md` §3. **Acceptance:** every existing order gets a correct stage; old
   code keeps working; dashboard filter by stage.
 
 ### T-10 Assignment: eligibility, offer/accept, history
-- **Dependencies:** T-05, T-09 · **Database:** `26_assignments.sql`: `order_assignments` (order, booster, status
+- **Dependencies:** T-05, T-09 · **Database:** `27_assignments.sql`: `order_assignments` (order, booster, status
   offered/accepted/declined/released/removed, by, at), unique partial index "one active assignee", RPCs
   `offer_job`, `accept_job`, `decline_job` with `for update`; eligibility = booster `booster_profiles.games` contains the
   order game.
@@ -115,7 +133,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
   sessions accepting at once (one wins); history visible in order detail.
 
 ### T-11 Financial ledger and commission
-- **Dependencies:** T-01, decision D6 · **Database:** `27_ledger.sql`: `ledger_entries` (append-only: no update/delete
+- **Dependencies:** T-01, decision D6 · **Database:** `28_ledger.sql`: `ledger_entries` (append-only: no update/delete
   policies, reversal rows instead), platform default commission setting, booster earning booked when the admin closes the
   order (fix-4 closeout), payout entries from `record_payout`; lock `join_order` self-reporting behind a lead approval.
 - **Reuse:** `calc_shares`, `order_shares`, `team_ledger`, `team_balances`, `payout_batches`.
@@ -134,7 +152,7 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 - **Dependencies:** T-04, T-11 · **Database:** `coupon_usages` (code, order, client, at), count on paid; per-customer
   limit; fixed-amount option. **Acceptance:** unpaid orders don't use up a code.
 
-### T-15 Booster desks UI (List/Table switch, proof/closeout screens styled)
+### T-15 Booster desks UI (List/Table switch, proof/closeout screens styled) (not started; checked 2026-12-12)
 - **Dependencies:** T-01 · **Location:** `src/features/orders/dashboard/*`, `src/features/hub/*`, `src/styles/brand.css`
 - **Description:** Owner-approved concepts in project files `docs/stage0/concepts/view-booster3.*`, `view-admin-review.*`:
   boosters default List, admins default Table; seller hub gets All/Boosting/Marketplace switch (marketplace hidden while
@@ -144,23 +162,23 @@ screenshot, then records the payout with a screenshot (2026-12-10); boosters use
 
 | ID | Title | Dependencies | Summary | Database |
 |---|---|---|---|---|
-| T-16 | Refunds | T-09, T-11 | Admin refund screen in `/trust/payments`; REFUND_PENDING → provider refund via `payments` Edge Function → ledger reversal; dispute resolution triggers it | `28_refunds.sql` (`refunds` table) |
-| T-17 | Booster payout requests | T-11 | Booster requests payout of eligible balance (hold period); admin approves into a payout batch | `29_payout_requests.sql` |
-| T-18 | Notifications | T-09 | In-app `notifications` table + bell; email for order paid / proof checked / completed (Edge Function + provider, owner picks) | `30_notifications.sql` |
-| T-19 | Booster documents and availability | none | Private `booster-docs` bucket, documents table, availability + max active jobs on `booster_profiles` | `31_booster_docs.sql` |
+| T-16 | Refunds | T-09, T-11 | Admin refund screen in `/trust/payments`; REFUND_PENDING → provider refund via `payments` Edge Function → ledger reversal; dispute resolution triggers it | `29_refunds.sql` (`refunds` table) |
+| T-17 | Booster payout requests | T-11 | Booster requests payout of eligible balance (hold period); admin approves into a payout batch | `30_payout_requests.sql` |
+| T-18 | Notifications | T-09 | In-app `notifications` table + bell; email for order paid / proof checked / completed (Edge Function + provider, owner picks) | `31_notifications.sql` |
+| T-19 | Booster documents and availability | none | Private `booster-docs` bucket, documents table, availability + max active jobs on `booster_profiles` | `32_booster_docs.sql` |
 | T-20 | Rate limit per client | none | Per-IP/per-client limit using `captcha_passes` / client id instead of a global team cap | small migration |
 | T-21 | Dispute evidence uploads | T-19 (bucket pattern) | Upload screenshots to a private bucket from the dispute form | migration + UI |
 | T-22 | Run SQL tests in CI | none | Add a Postgres service to `deploy.yml` and run `npm run test:sql` | none |
-| T-23 | Fix doc drift | none | Update `docs/SETUP.md`, `docs/PROJECT_AUDIT.md`, the `next.config.ts` comment; add `supabase/APPLIED.md` | none |
+| T-23 | Fix doc drift | none | Update `docs/SETUP.md`, `docs/PROJECT_AUDIT.md`, the `next.config.ts` comment; add `supabase/APPLIED.md`. 2026-12-12: this HANDOFF folder was refreshed, but `docs/SETUP.md` still says SQL 01–17 and mentions `legacy/`, and `supabase/APPLIED.md` does not exist | none |
 | T-24 | Order chat scope | T-10 | Only assigned booster + staff read order messages | policy change (owner OK) |
 
 ## P3: Future enhancements
 
 | ID | Title | Summary |
 |---|---|---|
-| T-25 | Redesign stages 3–6 | Game/service pages, cart/checkout/track/account, marketplace behind flag, polish. Owner is "50% happy" with Stage 2; ask what to change before continuing. Brief: `docs/stage0` concepts + `DESIGN_DIRECTION.md` in project files |
+| T-25 | Redesign stages 3–8 | **DONE 2026-12-11**: stages 3 (home, Boosting, All games, Marketplace), 4 (game and service pages), 6 (sign-in, track, account, checkout, profiles, staff toggles), 7 (polish, dead CSS removed), 8 (owner feedback). No stage 5 commit exists. Left over: owner checks staff screens and the other pages, then the legacy CSS it replaces is deleted (`src/styles/legacy/*`, TD-6). Reference: `docs/DESIGN_SYSTEM.md` |
 | T-26 | Automatic assignment | Score eligible boosters by games, availability, workload |
 | T-27 | Reports | Sales, finance, booster performance exports |
 | T-28 | Advanced chat | Attachments, read receipts for order chat, realtime for order messages |
 | T-29 | More payment providers / live switch | Stripe or others; only with owner approval |
-| T-30 | Bundle trim | Bring public JS back under 363 KB gzip |
+| T-30 | Bundle trim | **DONE 2026-12-11** per the Stage 7 commit (home 367.1 → 363.2 KB gzip by splitting home, Boosting and All games into their own modules). Not re-measured on 2026-12-12; later stages and the marketplace may have added weight, so re-check with `npm run build` |
