@@ -1,9 +1,10 @@
+| BUG-5 | MEDIUM | Browser tests that fail **before and after** Phase 1 (checked on `51c33fd` and on Phase 1 with the same setup): `commerce.spec.ts` "track page…" and "guest creates an account…" (the sticky `.cart-bar` Order button is covered by the footer, so the click times out; looks like a layout bug from the redesign) and `tests/a11y/staff.spec.ts` (times out at 240 s, cause not investigated; it may only be slow on Windows because every mock request starts a `psql`). Not caused by Phase 1. | local Playwright run 2026-12-12 |
 # Known issues
 
 Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: SEC-1, SEC-4, SEC-5 and SEC-11 were re-checked in the SQL and are still open; the others were not re-checked; nothing was re-tested. Severity: CRITICAL · HIGH · MEDIUM · LOW.
 "Live" means the production Supabase project, which could not be reached during the inspection.
 
-**Phase 1 (2026-12-12): DONE and LIVE.** SEC-1, SEC-4, SEC-6, SEC-12 and the solo-owner finding (SEC-14) are fixed by migrations 23, 24 and 25. The owner ran 22, 23, 24 and 25 on live Supabase on 2026-12-12 (all succeeded; live now has 01–25), PR #6 (`phase-1-safety`) is merged into `main` as `109a691` and the GitHub Pages deploy is green. Not yet checked: the browser tests of the new dashboard flow (see CLAUDE_HANDOFF).
+**Phase 1 (2026-12-12): DONE and LIVE.** SEC-1, SEC-4, SEC-6, SEC-12 and the solo-owner finding (SEC-14) are fixed by migrations 23, 24 and 25. The owner ran 22, 23, 24 and 25 on live Supabase on 2026-12-12 (all succeeded; live now has 01–25), PR #6 (`phase-1-safety`) is merged into `main` as `109a691` and the GitHub Pages deploy is green. Phase 1 checks (run 2026-12-12 on a local Postgres 16 + Chrome): `npm run test:sql:lite` all 01–25 and 14 test files pass; `tests/e2e/dashboard.spec.ts` 8/8 pass on desktop and mobile (it covers Mark paid with a note, archive, and no Delete button). See BUG-5 for browser tests that fail with or without Phase 1.
 
 ## 1. Security concerns
 
@@ -32,7 +33,7 @@ Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: S
 | BUG-1 | FIXED in repo 2026-12-11 | Services without a fixed price created $0 orders that could never be paid under pay-first. Now refused; customers use "Ask for a price" and staff create the order in chat with a price. | `21_no_zero_orders.sql`, `test_no_zero_orders.sql` |
 | BUG-2 | RESOLVED 2026-12-12 | Live Supabase had 01–20 (owner query 2026-12-11), so the 22 screens (`/sell/`, Members → Marketplace) called RPCs that did not exist. The owner ran `22_seller_market.sql` on live on 2026-12-12 and it returned "Seller marketplace ready" (22 refuses to run without 21, so 21 is live too). Phase 1 then followed the rule (23, 24, 25 run on live before PR #6 was merged), so **live now has 01–25.** Keep doing that: run each new migration on live before its PR is merged. | owner report 2026-12-12 |
 | BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
-| BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. The owner's "50% happy" remark was about Stage 2; stages 3–8 followed with owner feedback applied in Stage 8. | git history |
+$1
 
 ## 3. Incomplete features (see `IMPLEMENTATION_STATUS.md`)
 
