@@ -106,7 +106,7 @@ dashboard poll. Realtime on the live project NEEDS VERIFICATION.
 
 | # | Problem | Severity |
 |---|---|---|
-| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (2026-12-11: repo 01–20, live 01–18, then the owner ran 19 and 20. 2026-12-12: repo 01–22, live 01–20) | HIGH |
+| A-1 | Database changes are pasted by hand; no record of what ran live; repo and live DB can drift (2026-12-11: repo 01–20, live 01–18, then the owner ran 19 and 20. 2026-12-12: repo 01–22, live 01–20, then the owner ran 21 and 22 the same day, so live 01–22; Phase 1 then added 23–25 on live the same day: live = 01–25) | HIGH |
 | A-2 | Team concept gives team leaders price and coupon control, conflicting with the managed-marketplace rule | CRITICAL |
 | A-3 | Legacy direct table writes (`table-writes.ts`) for orders/items bypass RPC-level business rules (rely on RLS + triggers) | MEDIUM |
 | A-4 | Catalog is JSON in `items.data`; consistency is enforced only by app code and RPCs | LOW |

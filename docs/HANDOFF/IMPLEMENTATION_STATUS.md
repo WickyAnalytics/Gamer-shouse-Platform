@@ -19,7 +19,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Application architecture | IMPLEMENTED | Next.js 16 App Router, `src/app/(store)`, `src/app/(staff)`, `next.config.ts` (`output: "export"`) | – | – |
 | Environment configuration | PARTIALLY IMPLEMENTED | `.github/workflows/deploy.yml` reads 3 Actions variables; `src/lib/env*` + `tests/unit/env.test.ts` | `.env.example` is **not in the repo** (it was in the delivery zip; GitHub web upload drops dotfiles) | P2 |
 | Supabase connection | IMPLEMENTED | `src/lib/supabase/client.ts`, `build-client.ts` (build falls back to `src/data/seed.json` when Supabase is unreachable) | Live connection NEEDS VERIFICATION by the owner | – |
-| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `22_seller_market.sql`, idempotent, tested by `supabase/tests/run.sh` (11/11 on 01–20 on 2026-12-11) and by `npm run test:sql:lite` (PGlite, no server; added 2026-12-12) | No Supabase CLI history; files are pasted by hand. Live: 01–20 (owner query 2026-12-11); 21 and 22 pending | P0 |
+| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `25_admin_order_rpcs.sql` (live: 01–25 as of 2026-12-12), idempotent, tested by `supabase/tests/run.sh` (11/11 on 01–20 on 2026-12-11) and by `npm run test:sql:lite` (PGlite, no server; added 2026-12-12) | No Supabase CLI history; files are pasted by hand. Live: 01–20 (owner query 2026-12-11); 21 and 22 pending | P0 |
 | Shared utilities | IMPLEMENTED | `src/lib/*`, `src/lib/supabase/rpc/*.ts` (typed RPC wrappers), `src/features/pricing/lib/*` | – | – |
 | Error handling | PARTIALLY IMPLEMENTED | SQL `raise exception` with plain messages, shown as toasts; `ok()` helper in `table-writes.ts` | No error boundary reporting or monitoring service | P2 |
 | Logging | PARTIALLY IMPLEMENTED | `audit_log` (triggers on money, roles, teams, catalog), `order_events`, `payment_events`, `chat_events` | No app/runtime log collection (Edge Function logs only in Supabase dashboard) | P3 |
@@ -114,8 +114,8 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | – | P0 |
 | Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing | P2 |
 | Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
-| Order deletion protection | IMPLEMENTED IN REPO (live after 23) | `23_archive_only.sql`: restrictive delete policy + `orders_no_delete` trigger; `admin_archive`/`admin_unarchive` (Orders permission, order event); dashboard Archive/Unarchive. A team with orders or payouts can't be deleted | Owner must run 23 on live | P0 |
-| Admin order actions through functions | IMPLEMENTED IN REPO (live after 25) | `25_admin_order_rpcs.sql`: `admin_assign`, `admin_mark_paid` (note required), `admin_cancel`, `admin_reopen`; trigger `orders_zzzzzz_admin_guard`; typed wrappers in `rpc/orders.ts`; dashboard uses them (direct write only for `staff_notes`) | Discord paid/unpaid buttons still bypass (service role); owner must run 25 on live | P1 |
+| Order deletion protection | IMPLEMENTED (LIVE 2026-12-12) | `23_archive_only.sql`: restrictive delete policy + `orders_no_delete` trigger; `admin_archive`/`admin_unarchive` (Orders permission, order event); dashboard Archive/Unarchive. A team with orders or payouts can't be deleted | Browser test of the new dashboard flow still to be run | P0 |
+| Admin order actions through functions | IMPLEMENTED (LIVE 2026-12-12) | `25_admin_order_rpcs.sql`: `admin_assign`, `admin_mark_paid` (note required), `admin_cancel`, `admin_reopen`; trigger `orders_zzzzzz_admin_guard`; typed wrappers in `rpc/orders.ts`; dashboard uses them (direct write only for `staff_notes`) | Discord paid/unpaid buttons still bypass (service role) | P1 |
 | Customer claims guest order | IMPLEMENTED | `claim_order` fixed in `18_lockdown.sql` (was broken before) | Live NEEDS VERIFICATION (18 run?) | – |
 
 ## G. Booster management
@@ -221,13 +221,13 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 
 | Feature | Status | Evidence | Missing work | Priority |
 |---|---|---|---|---|
-| RLS policies | PARTIALLY IMPLEMENTED | 79 policies on 01–18 (+ Phase 1: restrictive `orders never deleted`, `items need permission …`, `discounts need permission …`, `runs only open teams`; none dropped) | Team-admin write policies still exist, now narrowed by the restrictive ones (live after 23–25) | P1 |
+| RLS policies | PARTIALLY IMPLEMENTED | 79 policies on 01–18 (+ Phase 1: restrictive `orders never deleted`, `items need permission …`, `discounts need permission …`, `runs only open teams`; none dropped) | Team-admin write policies still exist, now narrowed by the restrictive ones (live since 2026-12-12) | P1 |
 | Server-side authorization | IMPLEMENTED | 218 `security definer` functions, **all** with a fixed `search_path`; checks via `has_perm`, `is_team_admin`, `is_platform_admin` | – | – |
 | Role validation | IMPLEMENTED | `test_roles.sql` | – | – |
 | Sensitive data protection | PARTIALLY IMPLEMENTED | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices | Booster sees customer email/Discord on open jobs | P0 |
 | Storage security | PARTIALLY IMPLEMENTED | Public bucket `site` (team admin or catalog/content/teams perm); private `order-proofs` (20) with signed reads | Booster docs bucket (T-19) | P2 |
 | IDOR protection | IMPLEMENTED | Orders by owner or by random code; RLS on all reads | Order code is a bearer secret (8 hex chars); acceptable for MVP | P3 |
-| Price manipulation prevention | IMPLEMENTED (live after 24) | Server pricing + freeze triggers; Phase 1: only Catalog/Discounts permission write items, codes and run prices; customers order from the host team only; solo-team runs refused | Owner must run 24 on live | – |
+| Price manipulation prevention | IMPLEMENTED (LIVE 2026-12-12) | Server pricing + freeze triggers; Phase 1: only Catalog/Discounts permission write items, codes and run prices; customers order from the host team only; solo-team runs refused | – | – |
 | Webhook security | IMPLEMENTED | Signature checks (PayPal API, HMAC-SHA512); `payment_record` is service-role only | – | – |
 | Rate limiting | PARTIALLY IMPLEMENTED | Turnstile on order/chat; 30 orders/min per team; 10 client messages/min | The 30/min cap is global per team (a spammer could block real orders for a minute) | P2 |
 | Secret management | PARTIALLY IMPLEMENTED | Only `NEXT_PUBLIC_*` in frontend; `scripts/check-build.mjs` scans the build; secrets in Supabase function secrets / Vault / `platform_secrets` | Turnstile secret was exposed in chat and must be rotated (owner action, NEEDS VERIFICATION) | P0 |

@@ -43,7 +43,7 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 | `21_no_zero_orders.sql` | Trigger `orders_need_prices` (before insert): refuses customer order lines without a price (imported orders skipped); fills a staff price set through `chat_quote_order(thread, items, price, …)` (needs `can_quote_orders()` = admin with Orders or Catalog perm), logs order event `quote` | In repo 2026-12-11; **owner to run in SQL Editor** (not confirmed live 2026-12-12) |
 | `22_seller_market.sql` | Seller marketplace (owner's decisions 2026-12-11): `orders.kind` ('boost'/'market'); tables `market_settings` (commission %, protection days, unpaid hours), `market_games`, `market_categories` (admin, Catalog perm), `seller_applications`, `sellers` (private payout details), `market_listings` (seller sets price/stock), `market_deals` (seller, qty, commission, delivery state), `seller_payouts`. RPCs: `apply_as_seller`, `review_seller_application`, `my_seller`, `seller_save_listing`, `seller_orders`, `seller_message`, `seller_deliver`, `market_offers` (public), `market_buy` (signed-in, pay first, stock held), `market_cancel_unpaid`, `market_confirm`, `market_order`, `market_hide_listing`, `market_sellers_admin`, `market_record_payout`, `market_admin_complete`, `market_tick` (expire unpaid, auto-complete after protection unless a dispute is open). `orders_guard`/`orders_perm_guard` re-created with an `app.market` pass; `job_check` refuses market orders; boosters can't read market orders. Test: `tests/test_seller_market.sql` | In repo; **owner to run in SQL Editor** after 21 |
 
-**Added in Phase 1 (2026-12-12, branch `phase-1-safety`; NOT live until the owner pastes them in order 23, 24, 25):**
+**Added in Phase 1 (2026-12-12; PR #6 merged as `109a691`; the owner ran 22, 23, 24, 25 on live the same day, all succeeded: LIVE now has 01–25):**
 
 | File | Purpose |
 |---|---|
@@ -218,10 +218,10 @@ Names were read from `env.*` uses in each `core.js` on 2026-12-11. Values are ne
 
 All additive and re-runnable. Never drop, rename or delete data without written approval.
 
-1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner ran both live the same day. 21 (no $0 orders) and 22 (seller marketplace) are in the repo; the owner still has to run them. **Numbers below were shifted by one on 2026-12-12 because 22 was taken; the next free number is 23.**
-2. `23_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
+1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner ran both live the same day. 21 (no $0 orders) and 22 (seller marketplace) are in the repo **and live: the owner ran 22 on 2026-12-12 ("Seller marketplace ready"; it needs 21), so live now has 01–22.** 23–25 (Phase 1) were run on live later the same day (live = 01–25). **Numbers below were shifted by one on 2026-12-12 because 22 was taken; the next free number is 23.**
+2. DONE and LIVE (Phase 1): `23_archive_only.sql`. It drops nothing (restrictive policy instead). Original plan: drop only the policy "orders admin delete" and replace with an archive RPC
    (dropping a *policy* still needs the owner's OK: D5).
-3. `24_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
+3. DONE and LIVE (Phase 1, as `24_booster_model.sql` + `25_admin_order_rpcs.sql`): limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
    `catalog`/`discounts` perms (decision D1).
 4. `25_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
 5. `26_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.

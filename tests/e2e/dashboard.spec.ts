@@ -130,7 +130,7 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
   const od = page.getByRole("dialog", { name: `Order ${code}` });
   await expect(od.getByRole("button", { name: "Delete order" })).toHaveCount(0);
   await expect(od.getByRole("button", { name: "Save changes" })).toBeVisible();
-  await od.getByRole("button", { name: "Close" }).click();
+  await od.locator("button[data-cancel]").last().click();
   expect(await psql(`select count(*) from orders where code=${lit(code)}`)).toBe("1");
   expect(await psql(`select archived from orders where code=${lit(code)}`)).toBe("t");
   expect(await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='archive'`)).toBe("1");

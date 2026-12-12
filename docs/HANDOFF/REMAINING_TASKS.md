@@ -5,7 +5,7 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 
 **Status check 2026-12-12 (grep of `src/` and `supabase/`):** nothing from T-03 to T-24 and T-26 to T-29 has been started. None of these exist: `orders.stage`, `order_assignments`, `ledger_entries`, `quote_order`, `coupon_usages`, `payout_requests`, a notifications table, booster documents, a password-reset flow, a List/Table desk switch, SQL tests in CI, `.env.example`. The policy "orders admin delete", the team-admin write policies on `items` and `discount_codes`, and the booster scope policy that exposes open-job contacts are unchanged. T-25 (redesign) and T-30 (bundle) are done, see below.
 
-**Phase 1 done in the repo (2026-12-12):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.
+**Phase 1 DONE and LIVE (2026-12-12; PR #6 merged `109a691`; live has 01–25):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.
 
 **Migration numbers:** `22_seller_market.sql` took number 22 after this roadmap was written, so every new-migration name below is shifted by one (the roadmap first said `22_archive_only`, it is now `23_archive_only`, and so on). Always use the next free number.
 Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
@@ -27,7 +27,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 
 | ID | Task | State |
 |---|---|---|
-| M-1 | Phases 1–3: database (`22_seller_market.sql`), admin screens (Members → Marketplace), seller page `/sell/` | DONE in repo |
+| M-1 | Phases 1–3: database (`22_seller_market.sql`), admin screens (Members → Marketplace), seller page `/sell/` | DONE; 22 live since 2026-12-12 |
 | M-2 | Phase 4: buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) | DONE in repo (`c3713c6`, merged into `main`) |
 | M-3 | Owner runs `21_no_zero_orders.sql`, then `22_seller_market.sql`, in the SQL Editor | Open (owner) |
 | M-4 | Turn `features.marketplace` on (`src/lib/features.ts`) once real offers exist | Open (owner decision) |
@@ -74,7 +74,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Acceptance:** No paid-first order can be created with total 0 by a customer; quoted orders are priced by staff only.
 
 ### T-03 Archive only: stop hard deletes of orders
-- **STATUS: DONE IN REPO (Phase 1, 2026-12-12), live after the owner runs `23_archive_only.sql`.** No policy was dropped: a RESTRICTIVE `orders never deleted` policy + trigger `orders_no_delete` + `admin_archive`/`admin_unarchive` + `teams_keep_history`. Dashboard: Archive/Unarchive, no Delete, `deleteOrder` removed from `table-writes.ts`.
+- **STATUS: DONE and LIVE (Phase 1, 2026-12-12; `23_archive_only.sql` run on live).** No policy was dropped: a RESTRICTIVE `orders never deleted` policy + trigger `orders_no_delete` + `admin_archive`/`admin_unarchive` + `teams_keep_history`. Dashboard: Archive/Unarchive, no Delete, `deleteOrder` removed from `table-writes.ts`.
 - **Priority:** P0 · **Dependencies:** T-00, decision D5
 - **Description:** Replace "Delete order" in the dashboard with "Archive" (column `archived` exists). Drop the policy
   "orders admin delete" (policy drop needs the owner's OK) and keep a platform-owner-only purge RPC if wanted.
@@ -83,7 +83,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Acceptance:** A team admin's `delete from orders` affects 0 rows; payments/events/disputes stay; UI shows Archive.
 
 ### T-04 Platform-owned pricing (managed marketplace)
-- **STATUS: DONE IN REPO (Phase 1, 2026-12-12), live after the owner runs `24_booster_model.sql` and `25_admin_order_rpcs.sql`.** Files are `24_booster_model.sql` and `25_admin_order_rpcs.sql`, not `24_platform_pricing.sql`. Nothing was dropped (restrictive policies, triggers, replaced functions). Open: team-wide discount codes are still per host team; the Discord paid/unpaid buttons still let leaders flip payment (SEC-6 remaining path); `orders.stage`, `order_view`, the job board and the ledger are untouched (later phases).
+- **STATUS: DONE and LIVE (Phase 1, 2026-12-12; `24_booster_model.sql` and `25_admin_order_rpcs.sql` run on live).** Files are `24_booster_model.sql` and `25_admin_order_rpcs.sql`, not `24_platform_pricing.sql`. Nothing was dropped (restrictive policies, triggers, replaced functions). Open: team-wide discount codes are still per host team; the Discord paid/unpaid buttons still let leaders flip payment (SEC-6 remaining path); `orders.stage`, `order_view`, the job board and the ledger are untouched (later phases).
 - **Priority:** P0 · **Dependencies:** decision D1
 - **Description:** Only platform staff with `catalog` perm write `items` (services/prices); only `discounts` perm writes
   `discount_codes` (make codes platform-wide); `save_run` price fields only for `catalog` perm. Team leaders keep organising
