@@ -6,7 +6,7 @@
 This is the Gamers House managed boosting and coaching marketplace (Next.js static export on GitHub Pages + Supabase).
 The handoff was written on 2026-12-11 from an actual inspection of the GitHub repo `wickyanalytics/Gamer-shouse-Platform`
 at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e72792` (migrations 01–22, redesign stages 1–8,
-seller marketplace phases 1–3). Phase 4 of the marketplace is on branch `feature/seller-market` (`c3713c6`), not merged yet.
+seller marketplace phases 1–3). Phase 4 of the marketplace (`c3713c6`) was merged into `main` afterwards.
 The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
 ## Read these, in this order

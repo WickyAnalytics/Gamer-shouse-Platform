@@ -174,7 +174,13 @@ export type MyListing = {
   updated_at: string;
 };
 export type MySeller = {
-  application: { id: string; status: "pending" | "approved" | "rejected" | "withdrawn"; decision_note: string | null; created_at: string; decided_at: string | null } | null;
+  application: {
+    id: string;
+    status: "pending" | "approved" | "rejected" | "withdrawn";
+    decision_note: string | null;
+    created_at: string;
+    decided_at: string | null;
+  } | null;
   seller: {
     display_name: string;
     slug: string;
@@ -226,12 +232,28 @@ export type ListingInput = {
   status: "active" | "paused";
 };
 
-export const applyAsSeller = (a: { games: string[]; sells: string; experience?: string | null; discord: string; note?: string | null }) =>
-  call("apply_as_seller", { p_games: a.games, p_sells: a.sells, p_experience: a.experience || null, p_discord: a.discord, p_note: a.note || null });
+export const applyAsSeller = (a: {
+  games: string[];
+  sells: string;
+  experience?: string | null;
+  discord: string;
+  note?: string | null;
+}) =>
+  call("apply_as_seller", {
+    p_games: a.games,
+    p_sells: a.sells,
+    p_experience: a.experience || null,
+    p_discord: a.discord,
+    p_note: a.note || null,
+  });
 export const withdrawSellerApplication = () => call("withdraw_seller_application");
 export const mySeller = () => call<"my_seller", MySeller>("my_seller");
 export const saveSellerProfile = (name: string, method: string, details: string) =>
-  call("seller_save_profile", { p_display_name: name, p_payout_method: method || null, p_payout_details: details || null });
+  call("seller_save_profile", {
+    p_display_name: name,
+    p_payout_method: method || null,
+    p_payout_details: details || null,
+  });
 export const saveListing = (l: ListingInput) =>
   call<"seller_save_listing", string>("seller_save_listing", {
     p_id: l.id || null,
@@ -250,8 +272,70 @@ export const removeListing = (id: string) => call("seller_remove_listing", { p_i
 export const sellerSales = (state: "open" | "all" | DealState = "open") =>
   call<"seller_orders", SellerSale[] | null>("seller_orders", { p_state: state }).then((r) => r ?? []);
 export const sellerMessage = (order: string, body: string) => call("seller_message", { p_order: order, p_body: body });
-export const sellerDeliver = (order: string, note?: string | null) => call("seller_deliver", { p_order: order, p_note: note || null });
+export const sellerDeliver = (order: string, note?: string | null) =>
+  call("seller_deliver", { p_order: order, p_note: note || null });
 
 /** "30 min", "2 h", "3 days" for a delivery time in minutes. */
 export const deliveryText = (m: number | null | undefined) =>
-  !m ? "" : m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} day${m >= 2880 ? "s" : ""}`;
+  !m
+    ? ""
+    : m < 60
+      ? `${m} min`
+      : m < 1440
+        ? `${Math.round(m / 60)} h`
+        : `${Math.round(m / 1440)} day${m >= 2880 ? "s" : ""}`;
+
+// ─── buyers ─────────────────────────────────────────────────────────────────────────────────────────────────────
+export type MarketOffer = {
+  id: string;
+  game: string;
+  game_name: string;
+  category_id: string;
+  category: string;
+  kind: MarketKind;
+  unit: string | null;
+  title: string;
+  description: string | null;
+  price: number;
+  stock: number;
+  min_qty: number;
+  max_qty: number;
+  delivery_minutes: number | null;
+  region: string | null;
+  seller: { name: string; slug: string; since: string; sales: number };
+};
+/** The marketplace side of one of the buyer's own orders (null when it is not theirs or not a marketplace order). */
+export type MarketOrder = {
+  state: DealState;
+  qty: number;
+  unit_price: number;
+  gross: number;
+  seller: string | null;
+  delivered_at: string | null;
+  delivery_note: string | null;
+  release_after: string | null;
+  completed_at: string | null;
+};
+export const isMarketCode = (code: string) => /^MK-/i.test(code.trim());
+
+export const marketOffers = (game?: string | null) =>
+  call<"market_offers", MarketOffer[]>("market_offers", { p_game: game || null }).then((r) => r ?? []);
+export const marketBuy = (b: {
+  pass: string | null;
+  listing: string;
+  qty: number;
+  name: string;
+  discord?: string | null;
+  notes?: string | null;
+}) =>
+  call<"market_buy", string>("market_buy", {
+    p_captcha: b.pass,
+    p_listing: b.listing,
+    p_qty: b.qty,
+    p_name: b.name,
+    p_discord: b.discord || null,
+    p_notes: b.notes || null,
+  });
+export const marketCancelUnpaid = (code: string) => call("market_cancel_unpaid", { p_code: code });
+export const marketConfirm = (code: string) => call("market_confirm", { p_code: code });
+export const marketOrder = (code: string) => call<"market_order", MarketOrder | null>("market_order", { p_code: code });

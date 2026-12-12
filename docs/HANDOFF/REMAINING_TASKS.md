@@ -26,7 +26,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 | ID | Task | State |
 |---|---|---|
 | M-1 | Phases 1–3: database (`22_seller_market.sql`), admin screens (Members → Marketplace), seller page `/sell/` | DONE in repo |
-| M-2 | Phase 4: buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) | Built on `origin/feature/seller-market` (`c3713c6`); **merge it** |
+| M-2 | Phase 4: buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) | DONE in repo (`c3713c6`, merged into `main`) |
 | M-3 | Owner runs `21_no_zero_orders.sql`, then `22_seller_market.sql`, in the SQL Editor | Open (owner) |
 | M-4 | Turn `features.marketplace` on (`src/lib/features.ts`) once real offers exist | Open (owner decision) |
 | M-5 | Check that T-11 (ledger), T-16 (refunds) and T-17 (payout requests) also cover marketplace money (`market_deals`, `seller_payouts`, 10% commission, protection period), not only boosting orders | Open: design check before starting those tasks |

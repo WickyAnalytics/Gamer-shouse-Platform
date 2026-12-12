@@ -62,7 +62,13 @@ export function OrderChat({ code = "", staff }: { code?: string; staff?: { id: s
             {msgs.length ? (
               msgs.map((m, i) => (
                 <p key={i} className={`msg ${m.sender === me ? "me" : "them"}`}>
-                  <b>{m.sender === "team" ? m.name || m.sender_name || "Team" : m.name || m.sender_name || "Client"}</b>
+                  <b>
+                    {m.sender === "team"
+                      ? m.name || m.sender_name || "Team"
+                      : m.sender === "seller"
+                        ? `${m.name || m.sender_name || "Seller"} · Seller`
+                        : m.name || m.sender_name || "Client"}
+                  </b>
                   <span>{m.body}</span>
                   <time>{fmt(m.at || m.created_at)}</time>
                 </p>

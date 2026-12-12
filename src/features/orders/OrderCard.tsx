@@ -25,10 +25,13 @@ export function OrderCard({
   o,
   discord,
   refresh,
+  market,
 }: {
   o: ClientOrder;
   discord?: string | null;
   refresh: () => unknown;
+  /** Marketplace (MK-) orders: the seller part replaces the boosting status text and "confirm the job". */
+  market?: React.ReactNode;
 }) {
   const at = STEPS.indexOf(o.status as (typeof STEPS)[number]);
   const needConfirm = o.status === "completed" && !o.client_confirmed_at;
@@ -65,28 +68,34 @@ export function OrderCard({
               </li>
             ))}
           </ol>
-          <p className="status-text">
-            {o.status === "pending"
-              ? o.payment_plan === "upfront" && o.payment_status !== "paid"
-                ? "We received your order. Please pay to get it started: a booster picks it up as soon as the payment is confirmed."
-                : "We received your order. A booster will pick it up soon."
-              : o.status === "in_progress"
-                ? `${o.assigned_name ? o.assigned_name + " is" : "We are"} working on your order.`
-                : (o.client_confirmed_at
-                    ? "You confirmed the job is done."
-                    : "The team marked the work as done. Please check it and confirm below.") +
-                  (o.payment_status === "unpaid"
-                    ? " Payment is still due. Your team will mark it paid once you settle it."
-                    : "")}
-          </p>
-          {needConfirm ? (
-            <div className="confirm-box">
-              <button className={btn("primary")} data-confirm={o.code} onClick={() => void confirm()}>
-                Confirm the job is done
-              </button>
-              <small className="muted">{CONFIRM_NOTE}</small>
-            </div>
-          ) : null}
+          {market ? (
+            market
+          ) : (
+            <>
+              <p className="status-text">
+                {o.status === "pending"
+                  ? o.payment_plan === "upfront" && o.payment_status !== "paid"
+                    ? "We received your order. Please pay to get it started: a booster picks it up as soon as the payment is confirmed."
+                    : "We received your order. A booster will pick it up soon."
+                  : o.status === "in_progress"
+                    ? `${o.assigned_name ? o.assigned_name + " is" : "We are"} working on your order.`
+                    : (o.client_confirmed_at
+                        ? "You confirmed the job is done."
+                        : "The team marked the work as done. Please check it and confirm below.") +
+                      (o.payment_status === "unpaid"
+                        ? " Payment is still due. Your team will mark it paid once you settle it."
+                        : "")}
+              </p>
+              {needConfirm ? (
+                <div className="confirm-box">
+                  <button className={btn("primary")} data-confirm={o.code} onClick={() => void confirm()}>
+                    Confirm the job is done
+                  </button>
+                  <small className="muted">{CONFIRM_NOTE}</small>
+                </div>
+              ) : null}
+            </>
+          )}
         </>
       )}
       {o.status !== "cancelled" ? <OrderChat code={o.code} /> : null}
@@ -116,18 +125,24 @@ export function OrderCard({
         </span>
         <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status]}</span>
         <span className="muted">
-          {o.payment_plan === "upfront" ? "Payment before the work starts" : "Pays after the work is done (older order)"}
+          {market
+            ? "You pay Gamers House, the seller is paid after you confirm"
+            : o.payment_plan === "upfront"
+              ? "Payment before the work starts"
+              : "Pays after the work is done (older order)"}
         </span>
       </div>
-      <p className="muted small">
-        {o.category ? (
-          <>
-            Category: <b>{o.category}</b> ·{" "}
-          </>
-        ) : null}
-        Team: <b>{o.team || ""}</b>
-        {o.team_confirmed ? "" : " · to be confirmed"}
-      </p>
+      {market ? null : (
+        <p className="muted small">
+          {o.category ? (
+            <>
+              Category: <b>{o.category}</b> ·{" "}
+            </>
+          ) : null}
+          Team: <b>{o.team || ""}</b>
+          {o.team_confirmed ? "" : " · to be confirmed"}
+        </p>
+      )}
       <p className="muted small">
         Placed {fmt(o.created_at)}
         {o.completed_at ? ` · Completed ${fmt(o.completed_at)}` : ""}

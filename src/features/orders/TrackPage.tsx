@@ -14,6 +14,8 @@ import { useAuth } from "@/features/auth/store";
 import { useShell } from "@/features/catalog/use-shell";
 import { OrderCard } from "./OrderCard";
 import { VaultBox } from "./VaultForm";
+import { MarketPanel } from "./MarketPanel";
+import { isMarketCode } from "@/lib/supabase/rpc/market";
 import { loadSaved } from "./saved";
 import { ago, type ClientOrder, type OrderPay } from "./types";
 
@@ -102,8 +104,17 @@ export function TrackPage() {
       </form>
       {error ? <p className="err">{error}</p> : null}
       {code && q.isFetching && !o ? <p className="muted">Looking for your order…</p> : null}
-      {o ? <OrderCard o={o} discord={shell.site.discord} refresh={() => q.refetch()} /> : null}
-      {o && (o.status === "pending" || o.status === "in_progress") ? <VaultBox key={o.code} code={o.code} /> : null}
+      {o ? (
+        <OrderCard
+          o={o}
+          discord={shell.site.discord}
+          refresh={() => q.refetch()}
+          market={isMarketCode(o.code) ? <MarketPanel o={o} refresh={() => q.refetch()} /> : undefined}
+        />
+      ) : null}
+      {o && !isMarketCode(o.code) && (o.status === "pending" || o.status === "in_progress") ? (
+        <VaultBox key={o.code} code={o.code} />
+      ) : null}
       {list.length ? (
         <div className="saved">
           <h3>Your recent orders</h3>

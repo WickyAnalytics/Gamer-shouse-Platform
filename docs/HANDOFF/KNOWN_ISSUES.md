@@ -38,7 +38,7 @@ job eligibility matching and offer/accept flow; assignment history; in-app and e
 server-side quote; 11-stage order status; platform-wide coupons; the desks List/Table switch. (Redesign stages 3–8 are done, 2026-12-11.)
 Owner direction from 2026-12-11: sellers list their own offers and prices on the marketplace while admins manage games and
 categories. **Built in part** (2026-12-12): database (22), admin screens and the seller page are in the repo; the buyer side
-(phase 4) is on branch `feature/seller-market`; nothing is live until the owner runs 22 and switches `features.marketplace` on.
+(phase 4) is merged too; nothing is live until the owner runs 22 and switches `features.marketplace` on.
 Still not built: boosting categories unified across all games (catalog restructure; not found in the code on 2026-12-12).
 
 ## 4. Technical debt
@@ -66,7 +66,7 @@ Still not built: boosting categories unified across all games (catalog restructu
 | Payment provider keys and webhook ids, live vs sandbox | Supabase function secrets + admin Payments settings | NEEDS VERIFICATION |
 | Platform default commission (`house_percent`, default 0) | `set_team_house` / future setting | Not decided (D6). The marketplace has its own 10% commission in `market_settings` (decided 2026-12-11) |
 | Run `21_no_zero_orders.sql`, then `22_seller_market.sql` | Supabase → SQL Editor | Owner to-do; not confirmed live |
-| Merge seller marketplace phase 4 and decide when to switch `features.marketplace` on | branch `feature/seller-market`, `src/lib/features.ts` | Open |
+| Decide when to switch `features.marketplace` on (phase 4 is merged) | `src/lib/features.ts` | Open |
 
 ## 6. Unverified integrations
 

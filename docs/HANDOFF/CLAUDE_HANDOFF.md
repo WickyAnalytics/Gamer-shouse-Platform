@@ -9,7 +9,7 @@
 |---|---|
 | Report date | 2026-12-11 (Africa/Cairo). **Refreshed 2026-12-12** by reading the repo (branch `fix/add-gitignore`, HEAD `3e72792`). The test suites were NOT re-run for this refresh, so the "Most recently verified" row is still the 2026-12-11 run |
 | Project | Gamers House (package name `gamers-house`, version `9.0.0`) |
-| Repository | `github.com/wickyanalytics/Gamer-shouse-Platform`, branch `main`. First inspected at commit `d2f9d51` (2026-12-11 00:09 +02:00); refreshed 2026-12-12 at `3e72792` (seller marketplace phase 3). Phase 4 (`c3713c6`) exists only on `origin/feature/seller-market` and is not merged into this branch yet |
+| Repository | `github.com/wickyanalytics/Gamer-shouse-Platform`, branch `main`. First inspected at commit `d2f9d51` (2026-12-11 00:09 +02:00); refreshed 2026-12-12 at `3e72792` (seller marketplace phase 3). Phase 4 (buyers, `c3713c6`) was merged into `main` in a later pull request |
 | Live site | `https://wickyanalytics.github.io/Gamer-shouse-Platform/` (GitHub Pages, static export). Reachability of this commit: NEEDS VERIFICATION |
 | Repository structure | `src/app` (routes), `src/features` (feature modules), `src/components`, `src/lib`, `src/styles`, `src/types`, `src/data/seed.json`, `supabase/` (SQL 01–22, `functions/`, `tests/`, `catalog/`), `tests/` (unit, e2e, a11y, fixtures), `tools/`, `scripts/`, `docs/`, `.github/workflows/deploy.yml` |
 | Frontend | Next.js ^16.5.1 (App Router, `output: "export"`), React ^19.3.1, TypeScript ^6.0.3 strict, Tailwind CSS ^4.3.3, Radix UI, TanStack Query ^5.108.7, Zustand ^5.1.0, react-hook-form ^7.93.0, DOMPurify |
@@ -19,9 +19,9 @@
 | Storage | Supabase Storage: public bucket `site` and private bucket `order-proofs` (migration 20: proof and payout screenshots) |
 | Realtime | Supabase Realtime on `chat_threads`, `chat_messages`, `runs` |
 | Payments | PayPal Orders v2 + NOWPayments (crypto) through the `payments` Edge Function; sandbox/live switch in admin. **Not production-verified** |
-| Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Pay-first (19), admin-only closeout (20) and no-$0-orders (21) are in the repo. The whole site was restyled as "Arcade House" (redesign stages 1–8). A **seller marketplace** (22) is being built: database, admin screens (Members → Marketplace) and the seller page `/sell/` are in the repo; the buyer side (phase 4) is on branch `feature/seller-market`. Still open from the original roadmap: archive-only orders, platform-owned pricing, job board without customer contacts, password reset, order stages, assignments, ledger, refunds (see `REMAINING_TASKS.md`) |
+| Application status | Live storefront with catalog, cart, checkout, order tracking, support chat, staff dashboard, roles, reviews, disputes. Pay-first (19), admin-only closeout (20) and no-$0-orders (21) are in the repo. The whole site was restyled as "Arcade House" (redesign stages 1–8). A **seller marketplace** (22) is being built: database, admin screens (Members → Marketplace) and the seller page `/sell/` are in the repo; the buyer side (phase 4: offers on `/marketplace/`, `BuyDialog`, `MarketPanel`) is in too. Still open from the original roadmap: archive-only orders, platform-owned pricing, job board without customer contacts, password reset, order stages, assignments, ledger, refunds (see `REMAINING_TASKS.md`) |
 | Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
-| Latest change | 2026-12-12: seller marketplace phases 1–3 (`22_seller_market.sql`, admin screens, `/sell/`), SQL tests without a Postgres server (`npm run test:sql:lite`, PGlite) and DB types generated from all 22 migrations (`npm run gen:types`); phase 4 buyer side on `feature/seller-market`. Before that, 2026-12-11: redesign stages 1–8, `21_no_zero_orders.sql` + "Ask for a price", 19 + 20 merged and run live, gold button contrast fixed |
+| Latest change | 2026-12-12: seller marketplace phases 1–3 (`22_seller_market.sql`, admin screens, `/sell/`), SQL tests without a Postgres server (`npm run test:sql:lite`, PGlite) and DB types generated from all 22 migrations (`npm run gen:types`); phase 4 buyer side merged into `main`. Before that, 2026-12-11: redesign stages 1–8, `21_no_zero_orders.sql` + "Ask for a price", 19 + 20 merged and run live, gold button contrast fixed |
 | Highest-priority blocker | None blocking. Live Supabase has 01–20 (confirmed 2026-12-11). The owner still has to run 21, then 22, in the SQL Editor (22 refuses to run without 21). Next code tasks: T-03 archive only (needs decision D5), T-04 platform-owned pricing (D1), T-05 job board without customer contacts. New migrations start at **`23_`** |
 
 **Feature matrix totals** (162 rows in `IMPLEMENTATION_STATUS.md`): IMPLEMENTED 96 · PARTIALLY IMPLEMENTED 47 ·
@@ -71,7 +71,7 @@ The boosting rule "boosters cannot set prices" is unchanged. The marketplace is 
 - A signed-in user applies to sell; an admin with the Users perm approves or rejects.
 - The buyer pays Gamer's House first (same pay-first rule). The site keeps **10% commission** (setting in `market_settings`). The seller is paid after the buyer confirms delivery, or after a **3-day protection period** with no open dispute.
 - A purchase is a normal `orders` row with `kind = 'market'` (order codes `MK-…`), so payments, track page, chat and disputes work as before; `market_deals` holds the seller side. Boosters never see market orders.
-- Phases: 1 database (`22_seller_market.sql`) ✔ · 2 admin screens (Members → Marketplace, `src/features/roles/MarketAdmin.tsx`) ✔ · 3 seller page `/sell/` (`src/features/sell/`) ✔ · 4 buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel` on the track page): built on branch `feature/seller-market` (`c3713c6`), not merged here yet.
+- Phases: 1 database (`22_seller_market.sql`) ✔ · 2 admin screens (Members → Marketplace, `src/features/roles/MarketAdmin.tsx`) ✔ · 3 seller page `/sell/` (`src/features/sell/`) ✔ · 4 buyers (offers on `/marketplace/`, `BuyDialog`, `MarketPanel` on the track page) ✔ (`c3713c6`, merged into `main`).
 - Owner to-do: run 21 then 22 in the SQL Editor; switch `features.marketplace` on when real offers exist.
 
 ## 4. Confirmed architectural decisions
@@ -143,7 +143,7 @@ booster public profiles; booster lockdown (job buttons, scoped reads, row lock o
 login storage; reviews with eligibility and moderation; disputes; payments create/capture/webhooks with signature checks
 (sandbox-level); team payout batches; Discord notifications; pay-first and admin-only closeout with proof screenshots (19, 20); no $0 orders (21); the Arcade House redesign, stages 1–8 (shell, home, Boosting, All games, game and service pages, sign-in, track, account, checkout, profiles, Members screen, help-center chat); seller marketplace phases 1–3 (database, admin screens, `/sell/`).
 
-**Partial:** booster permissions (open jobs show contacts; team leaders still mark paid); status model; commission/earnings (computed, default 0%); payouts (team batches plus per-order payout with screenshot); coupons; notifications (Discord only); refunds (recorded, not executed); assignment (manual only, no eligibility); seller marketplace (phase 4 buyer side not merged; 22 not run live).
+**Partial:** booster permissions (open jobs show contacts; team leaders still mark paid); status model; commission/earnings (computed, default 0%); payouts (team batches plus per-order payout with screenshot); coupons; notifications (Discord only); refunds (recorded, not executed); assignment (manual only, no eligibility); seller marketplace (phases 1–4 in the repo; 22 not run live).
 
 **Missing:** password reset; financial ledger; payout requests; admin refunds; booster documents and availability;
 assignment eligibility/offer/history; in-app and email notifications; dispute evidence uploads; server quote; full status
@@ -218,7 +218,7 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 
 (T-00a, T-00, T-01, T-02 done) → T-03 archive only → T-04 platform-owned pricing → T-05 job board without contacts →
 T-06 sandbox payment run → T-07 owner config → T-08 password reset → T-09 order stage → T-10 assignment → T-11 ledger.
-In parallel: merge seller marketplace phase 4 (branch `feature/seller-market`) and have the owner run 21 and 22. New
+In parallel: have the owner run 21 and 22 (seller marketplace phase 4 is already merged). New
 migrations start at `23_`. Full list with acceptance criteria: `REMAINING_TASKS.md`.
 
 ## 13a. Design system: Arcade House (redesign, from 2026-12-11)
