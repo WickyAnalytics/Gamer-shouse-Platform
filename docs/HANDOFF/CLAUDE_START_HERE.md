@@ -5,7 +5,9 @@
 
 This is the Gamers House managed boosting and coaching marketplace (Next.js static export on GitHub Pages + Supabase).
 The handoff was written on 2026-12-11 from an actual inspection of the GitHub repo `wickyanalytics/Gamer-shouse-Platform`
-at commit `d2f9d51`.
+at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e72792` (migrations 01–22, redesign stages 1–8,
+seller marketplace phases 1–3). Phase 4 of the marketplace is on branch `feature/seller-market` (`c3713c6`), not merged yet.
+The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
 ## Read these, in this order
 
@@ -15,19 +17,20 @@ at commit `d2f9d51`.
 4. `docs/HANDOFF/DATABASE_STATUS.md`: tables, policies, migrations, and safe next migrations.
 5. `docs/HANDOFF/ARCHITECTURE_STATUS.md`: how the frontend, Supabase, auth, storage and realtime fit together.
 6. `docs/HANDOFF/KNOWN_ISSUES.md`: bugs, security concerns and debt.
+7. `docs/HANDOFF/MVP_CORE_FLOW_PLAN.md`: review of the buyer → booster → admin flow, auth and state, and the phased plan to finish the core loop (2026-12-12).
 
 ## Rules for every change
 
 1. **Inspect the actual repository before changing anything.** Open the files you will touch. Do not trust this handoff
    over the code: if they disagree, the code wins, and you fix the handoff.
 2. **Continue with the highest-priority unfinished task** in `REMAINING_TASKS.md` (lowest ID whose dependencies are done).
-   T-00 and T-01 are done (migrations 19 and 20 are in the repo). Check that the owner has run them live before relying on them.
+   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05.
 3. **Preserve all existing functionality.** Do not recreate features that already exist. Reuse the existing components,
    RPC wrappers (`src/lib/supabase/rpc/*`) and SQL functions.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (`22_` is next). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (**`23_` is next**: `22_seller_market.sql` took 22). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

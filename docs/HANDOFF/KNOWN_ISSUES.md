@@ -1,6 +1,6 @@
 # Known issues
 
-Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · LOW.
+Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: SEC-1, SEC-4, SEC-5 and SEC-11 were re-checked in the SQL and are still open; the others were not re-checked; nothing was re-tested. Severity: CRITICAL · HIGH · MEDIUM · LOW.
 "Live" means the production Supabase project, which could not be reached during the inspection.
 
 ## 1. Security concerns
@@ -8,8 +8,8 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 | ID | Severity | Issue | Evidence | Fix (task) |
 |---|---|---|---|---|
 | SEC-1 | CRITICAL | Team owners/admins can **hard-delete orders**; cascades delete payments, payment events, order events, disputes. Financial history can be erased. | Policy "orders admin delete" = `is_team_admin(team_id)`; `on delete cascade` in `17_payments.sql`, `01_schema.sql` | T-03 |
-| SEC-2 | CRITICAL → fixed in repo | Boosters completed orders themselves. Now only the admin completes after checking a proof screenshot and recording the payout. | `20_closeout.sql`, `Closeout.tsx` (in repo 2026-12-11) | Live once the owner runs 20 |
-| SEC-3 | CRITICAL → fixed in repo | Work could start before payment. Now every new order is pay-first and unpaid orders can't start. | `19_pay_first.sql` (in repo 2026-12-11) | Live once the owner runs 19 |
+| SEC-2 | FIXED (live since 2026-12-11) | Boosters completed orders themselves. Now only the admin completes after checking a proof screenshot and recording the payout. | `20_closeout.sql`, `Closeout.tsx` | Live: owner ran 20 on 2026-12-11 |
+| SEC-3 | FIXED (live since 2026-12-11) | Work could start before payment. Now every new order is pay-first and unpaid orders can't start. | `19_pay_first.sql` | Live: owner ran 19 on 2026-12-11 |
 | SEC-4 | CRITICAL | **Price control outside the platform**: team owners/admins can insert/update catalog `items` of their team, manage `discount_codes`, and set `runs` prices via `save_run`. Breaks the managed-marketplace rule. | Policies "items admin insert/update/delete", "discount admin all"; `13_runs_checkout.sql` `save_run` | T-04 (needs decision D1) |
 | SEC-5 | HIGH | Boosters see customer name, email and Discord on **open, unassigned** jobs of their team. | "orders booster scope" policy in `18_lockdown.sql` (documented as still open) | T-05 |
 | SEC-6 | HIGH | Team leaders (team admins) can still set `payment_status = 'paid'` manually. | "orders staff update" policy + `orders_zzz_lockdown` only restricts plain boosters | T-04 / T-01 (19 limits starts while unpaid) |
@@ -27,19 +27,19 @@ Inspected 2026-12-11, repo @ `d2f9d51`. Severity: CRITICAL · HIGH · MEDIUM · 
 |---|---|---|---|
 | BUG-0 | FIXED 2026-12-11 | Staff screens failed WCAG contrast: gold primary buttons showed light text `#edebf7` on gold (1.22:1). Cause: the `Button` base style had `text-text` and the primary style `text-ink`; both classes were on the element and `.text-text` comes later in the CSS, so it won. Fix: `text-text` moved from the base style to the `ghost` and `plain` styles. | `src/components/ui/Button.tsx`; `tests/a11y/staff.spec.ts` passes |
 | BUG-1 | FIXED in repo 2026-12-11 | Services without a fixed price created $0 orders that could never be paid under pay-first. Now refused; customers use "Ask for a price" and staff create the order in chat with a price. | `21_no_zero_orders.sql`, `test_no_zero_orders.sql` |
-| BUG-2 | LOW | Live Supabase has 01–20 (owner query 2026-12-11). Keep checking that each new migration is run before its PR is merged. | owner query 2026-12-11 |
+| BUG-2 | LOW | Live Supabase has 01–20 (owner query 2026-12-11). 21 and 22 are in the repo and not confirmed live; the 22 screens (`/sell/`, Members → Marketplace) call RPCs that do not exist until 22 runs. Keep checking that each new migration is run before its PR is merged. | owner query 2026-12-11 |
 | BUG-3 | LOW | The "Chat ended" report: after a client ends a support chat and closes the panel, later staff replies show no unread dot until reload (polling stops). Not reproduced as a bug; kept as is. | `src/features/chat` |
-| BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. Owner says the result is "50% happy". | git history |
+| BUG-4 | LOW | Redesign Stage 2 deploy initially failed because 4 new files were not uploaded; fixed by commit `d2f9d51`. The owner's "50% happy" remark was about Stage 2; stages 3–8 followed with owner feedback applied in Stage 8. | git history |
 
 ## 3. Incomplete features (see `IMPLEMENTATION_STATUS.md`)
 
 Password reset; refunds initiated by admin; financial ledger; booster payout requests; booster documents and availability;
 job eligibility matching and offer/accept flow; assignment history; in-app and email notifications; dispute evidence uploads;
-server-side quote; 11-stage order status; platform-wide coupons; redesign stages 3–6 (game/service pages, cart/checkout/
-track/account, marketplace behind the flag, polish) and the desks List/Table switch.
-Owner direction from 2026-12-11, not built yet (needs DB work): sellers list their own offers and prices on the
-marketplace while admins manage games and categories (seller role, listings tables, permissions; the Members "Sellers"
-filter is empty until then); boosting categories unified across all games (catalog restructure).
+server-side quote; 11-stage order status; platform-wide coupons; the desks List/Table switch. (Redesign stages 3–8 are done, 2026-12-11.)
+Owner direction from 2026-12-11: sellers list their own offers and prices on the marketplace while admins manage games and
+categories. **Built in part** (2026-12-12): database (22), admin screens and the seller page are in the repo; the buyer side
+(phase 4) is on branch `feature/seller-market`; nothing is live until the owner runs 22 and switches `features.marketplace` on.
+Still not built: boosting categories unified across all games (catalog restructure; not found in the code on 2026-12-12).
 
 ## 4. Technical debt
 
@@ -49,9 +49,9 @@ filter is empty until then); boosting categories unified across all games (catal
 | TD-2 | MEDIUM | CI runs typecheck, lint, unit, build only. SQL tests and Playwright run only locally. |
 | TD-3 | LOW | Two booster tables: `boosters` (per-team payout list) and `booster_profiles` (per user). Not linked. |
 | TD-4 | LOW | Order status is split across `status`, `payment_status`, `payment_plan`, `assigned_to`, `archived`. |
-| TD-5 | LOW | Public JS 366.1 KB gzip vs about 363 KB budget. |
-| TD-6 | LOW | Large carried-over CSS (`src/styles/legacy/*.css`, 1,519 lines) next to Tailwind and `brand.css` (1,253 lines); 41 `!important`. Three card looks, four tab and chip styles, 25 radii. Being replaced stage by stage by Arcade House (`docs/DESIGN_SYSTEM.md` §2, clashes C-1…C-15). |
-| TD-7 | LOW | Docs drift: `docs/SETUP.md` (says SQL 01–17, mentions `legacy/`), `docs/PROJECT_AUDIT.md` (mentions `ci.yml`), `next.config.ts` comment points to missing `docs/ARCHITECTURE.md`. |
+| TD-5 | LOW (probably fixed) | Public JS was 366.1 KB gzip vs about 363 KB budget on 2026-12-11. The Stage 7 commit reports home at 363.2 KB after splitting modules. Not re-measured since the marketplace work; run `npm run build` to confirm. |
+| TD-6 | LOW | (Stage 7 removed 133 unused selectors; line counts below are from 2026-12-11 and not recounted.) Large carried-over CSS (`src/styles/legacy/*.css`, 1,519 lines) next to Tailwind and `brand.css` (1,253 lines); 41 `!important`. Three card looks, four tab and chip styles, 25 radii. Being replaced stage by stage by Arcade House (`docs/DESIGN_SYSTEM.md` §2, clashes C-1…C-15). |
+| TD-7 | LOW | Docs drift (still true 2026-12-12 for SETUP.md): `docs/SETUP.md` (says SQL 01–17, mentions `legacy/`), `docs/PROJECT_AUDIT.md` (mentions `ci.yml`), `next.config.ts` comment points to missing `docs/ARCHITECTURE.md`. |
 | TD-8 | FIXED 2026-12-11 (redesign Stage 2) | Default brand colour `--site #a855ff` had white text at 3.88:1. `--on-site` now follows the runtime contrast pick (default ink, 5:1). |
 | TD-10 | CHECKED 2026-12-11 | Redesign Stage 2 changed the shared Button, Tabs, Dialog and fields used by staff screens. Checked signed in on 15 staff screens at 3 widths: no serious axe problems. Old purple toggles and Team & roles tabs remain until Stage 6. |
 | TD-9 | LOW | `scripts/check-build.mjs` and `tests/e2e/support/serve.mjs` built paths with `URL.pathname`, which breaks on Windows (`D:\D:\…`). Fixed 2026-12-11 with `fileURLToPath`. When running the test server from Git Bash, set `MSYS_NO_PATHCONV=1` or the base path argument is rewritten. |
@@ -64,7 +64,9 @@ filter is empty until then); boosting categories unified across all games (catal
 | Supabase Auth Site URL and redirect URLs → Pages URL | Supabase → Authentication → URL Configuration | NEEDS VERIFICATION (owner to-do) |
 | `TURNSTILE_SECRET` rotated | Supabase → Edge Functions → Secrets | NEEDS VERIFICATION |
 | Payment provider keys and webhook ids, live vs sandbox | Supabase function secrets + admin Payments settings | NEEDS VERIFICATION |
-| Platform default commission (`house_percent`, default 0) | `set_team_house` / future setting | Not decided (D6) |
+| Platform default commission (`house_percent`, default 0) | `set_team_house` / future setting | Not decided (D6). The marketplace has its own 10% commission in `market_settings` (decided 2026-12-11) |
+| Run `21_no_zero_orders.sql`, then `22_seller_market.sql` | Supabase → SQL Editor | Owner to-do; not confirmed live |
+| Merge seller marketplace phase 4 and decide when to switch `features.marketplace` on | branch `feature/seller-market`, `src/lib/features.ts` | Open |
 
 ## 6. Unverified integrations
 

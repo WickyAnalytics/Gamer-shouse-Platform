@@ -1,6 +1,7 @@
 # Database status
 
 Inspected 2026-12-11. Source of truth: the SQL files in `supabase/` of repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51`.
+**Refreshed 2026-12-12** against the repo at `3e72792` (migrations 01–22): §1 and §7 are updated, §2 keeps the 01–18 counts and adds the tables of 20 and 22 below the main table. The 01–18 catalog counts were not re-measured.
 All 18 migrations were loaded into a **throwaway local PostgreSQL** with a Supabase stub (`supabase/tests/supabase_stub.sql`)
 and the catalog below was read from `pg_catalog` / `information_schema`. The **live** Supabase database
 (project ref `lheplpdetvmlyhgcxkaq`) could not be reached from the inspection sandbox, so what has actually been run live is
@@ -39,12 +40,14 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 |---|---|---|
 | `19_pay_first.sql` | Payment before service: new orders forced to `payment_plan='upfront'` (unless imported); trigger `orders_zzzz_pay_first` blocks start/complete while unpaid; booster policy hides unpaid open jobs (`order_visible_to_booster_v2`); one-time switch of old unpaid not-started "after" orders (`pay_first_switch_old_orders()`) | In repo; live since 2026-12-11 |
 | `20_closeout.sql` | Admin-only completion: tables `order_closeout`, `order_proofs`; **private** bucket `order-proofs`; RPCs `submit_job_proof`, `review_order_proof`, `send_back_proof`, `record_payout`, `order_closeout_get`, `closeout_states`; trigger `orders_zzzzz_finish_guard`; `complete_job` now only says "use Send proof"; `orders_keep_proof` blocks deleting orders with proofs | In repo; live since 2026-12-11 |
-
-| `21_no_zero_orders.sql` | Trigger `orders_need_prices` (before insert): refuses customer order lines without a price (imported orders skipped); fills a staff price set through `chat_quote_order(thread, items, price, …)` (needs `can_quote_orders()` = admin with Orders or Catalog perm), logs order event `quote` | In repo 2026-12-11; owner to run in SQL Editor |
+| `21_no_zero_orders.sql` | Trigger `orders_need_prices` (before insert): refuses customer order lines without a price (imported orders skipped); fills a staff price set through `chat_quote_order(thread, items, price, …)` (needs `can_quote_orders()` = admin with Orders or Catalog perm), logs order event `quote` | In repo 2026-12-11; **owner to run in SQL Editor** (not confirmed live 2026-12-12) |
 | `22_seller_market.sql` | Seller marketplace (owner's decisions 2026-12-11): `orders.kind` ('boost'/'market'); tables `market_settings` (commission %, protection days, unpaid hours), `market_games`, `market_categories` (admin, Catalog perm), `seller_applications`, `sellers` (private payout details), `market_listings` (seller sets price/stock), `market_deals` (seller, qty, commission, delivery state), `seller_payouts`. RPCs: `apply_as_seller`, `review_seller_application`, `my_seller`, `seller_save_listing`, `seller_orders`, `seller_message`, `seller_deliver`, `market_offers` (public), `market_buy` (signed-in, pay first, stock held), `market_cancel_unpaid`, `market_confirm`, `market_order`, `market_hide_listing`, `market_sellers_admin`, `market_record_payout`, `market_admin_complete`, `market_tick` (expire unpaid, auto-complete after protection unless a dispute is open). `orders_guard`/`orders_perm_guard` re-created with an `app.market` pass; `job_check` refuses market orders; boosters can't read market orders. Test: `tests/test_seller_market.sql` | In repo; **owner to run in SQL Editor** after 21 |
 
 On 2026-12-11, 01–18 + 19 + 20 were loaded together on a throwaway database and **all 11 SQL test files passed**
 (`test_closeout.sql` and `test_pay_first.sql` included). So 19 and 20 apply cleanly on top of the current repo.
+Since then `test_no_zero_orders.sql` (21) and `test_seller_market.sql` (22) were added, and the tests can also run on PGlite without a
+server (`npm run test:sql:lite`, `supabase/tests/run-pglite.mjs`). Their results were not re-run for the 2026-12-12 refresh
+(PGlite was not installed in the refresh environment: run `npm ci` first).
 
 ## 2. Tables (49, all in schema `public`, RLS enabled on every one)
 
@@ -103,6 +106,28 @@ Columns = column count. FK to = tables referenced by foreign keys (`users` = `au
 Totals: 49 tables, 0 views, 79 RLS policies on 39 tables, 60 foreign keys, 89 indexes, 249 functions
 (218 `security definer`, **all** with a fixed `search_path`), no Postgres enums (allowed values are `check` constraints).
 
+### Tables added after the 01–18 inspection (not in the table above)
+
+All have RLS enabled. "RPC only" = no policy, reached through `security definer` functions.
+
+| Table | From | Purpose | Policies |
+|---|---|---|---|
+| `order_closeout` | 20 | Per-order closeout state: proof checked, payout paid | `closeout read` |
+| `order_proofs` | 20 | Proof and payout screenshots (files in private bucket `order-proofs`) | `proofs read` (+ storage policies `order proofs insert/read`) |
+| `market_settings` | 22 | One row: commission %, protection days, unpaid hours | RPC only (`market_settings_get/save`) |
+| `market_games`, `market_categories` | 22 | Marketplace games and categories run by admins (Catalog perm) | `market games read`, `market categories read` (active rows public, all for Catalog perm) |
+| `seller_applications` | 22 | Applications to sell | RPC only |
+| `sellers` | 22 | Approved sellers, private payout details, status | RPC only |
+| `market_listings` | 22 | Seller offers: the seller sets price and stock | RPC only (`market_offers` is the public read) |
+| `market_deals` | 22 | Seller side of a market order: seller, quantity, commission, delivery state | RPC only |
+| `seller_payouts` | 22 | Payouts to sellers | RPC only |
+
+About 59 tables in total if 19 and 21 add none (verified: they create no tables); not re-counted against a live catalog. Also in 22:
+new column `orders.kind` ('boost' or 'market', default 'boost'), the value `seller` allowed in `order_messages.sender`, restrictive
+SELECT policy `orders market not for boosters`, trigger `orders_market_sync` (after update of `payment_status`, `status` on `orders`),
+and `orders_guard`, `orders_perm_guard`, `job_check` re-created with the marketplace pass. 21 adds trigger `orders_need_prices`
+(before insert on `orders`).
+
 ### Key columns
 
 - `orders` (45 columns): `id, code, team_id, game, game_name, customer_name, discord, email, items (jsonb snapshot), total,
@@ -117,7 +142,7 @@ Totals: 49 tables, 0 views, 79 RLS policies on 39 tables, 60 foreign keys, 89 in
 
 ### Allowed values (check constraints)
 
-- `orders.status`: pending, in_progress, completed, cancelled · `payment_status`: unpaid, paid, refunded ·
+- `orders.kind` (22): boost, market · `orders.status`: pending, in_progress, completed, cancelled · `payment_status`: unpaid, paid, refunded ·
   `payment_plan`: upfront, after · `split_mode`: seats, units, manual · `leftover_mode`: finishers, pro_rata, house
 - `payments.provider`: paypal, crypto · `payments.status`: created, pending, paid, partial, failed, expired, cancelled,
   refunded · `payments.mode`: sandbox, live · `payments.currency`: USD only
@@ -182,16 +207,16 @@ Names were read from `env.*` uses in each `core.js` on 2026-12-11. Values are ne
 
 All additive and re-runnable. Never drop, rename or delete data without written approval.
 
-1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner still has to run them live.
-2. `22_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
+1. ~~Merge 19 and 20 into the repo~~ done 2026-12-11; the owner ran both live the same day. 21 (no $0 orders) and 22 (seller marketplace) are in the repo; the owner still has to run them. **Numbers below were shifted by one on 2026-12-12 because 22 was taken; the next free number is 23.**
+2. `23_archive_only.sql`: drop only the policy "orders admin delete" and replace with an archive RPC
    (dropping a *policy* still needs the owner's OK: D5).
-3. `23_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
+3. `24_platform_pricing.sql`: limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
    `catalog`/`discounts` perms (decision D1).
-4. `24_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
-5. `25_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.
-6. `26_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
-7. `27_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
-8. `28_refunds.sql`, `29_payout_requests.sql`, `30_notifications.sql`, `31_booster_docs.sql` (private bucket).
+4. `25_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
+5. `26_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.
+6. `27_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
+7. `28_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
+8. `29_refunds.sql`, `30_payout_requests.sql`, `31_notifications.sql`, `32_booster_docs.sql` (private bucket).
 
 ## 8. How to verify the live database (owner or a session with access)
 
@@ -203,6 +228,9 @@ select proname from pg_proc where pronamespace = 'public'::regnamespace
   and proname in ('start_job','order_awaits_payment','submit_job_proof','record_payout');
 -- tables from 20
 select table_name from information_schema.tables where table_schema='public' and table_name in ('order_closeout','order_proofs');
+-- 21 and 22 (21 = orders_need_prices, 22 = market_buy and the market_* tables)
+select proname from pg_proc where pronamespace = 'public'::regnamespace and proname in ('orders_need_prices','chat_quote_order','market_buy','apply_as_seller');
+select table_name from information_schema.tables where table_schema='public' and table_name in ('market_deals','market_listings','sellers','seller_applications','seller_payouts','market_settings','market_games','market_categories');
 -- buckets
 select id, public from storage.buckets;
 -- realtime tables
