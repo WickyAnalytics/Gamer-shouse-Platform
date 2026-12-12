@@ -529,3 +529,43 @@ p[aria-busy="true"]::before {
 .sell-sale-head{flex-wrap:wrap}
 .sell-sale-head > div{flex:1 1 240px}
 .sell-sale-head > .ah-px{max-width:100%;white-space:normal}
+
+/* ── Marketplace for buyers: offers, buy dialog, the MK- panel on the track page (phase 4) ── */
+.mk-filter select{width:100%;min-height:44px}
+.mk-preview{margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px;border-radius:var(--r-field);border:1px dashed var(--line);font-size:var(--fs-sm)}
+.mk-game-ini{display:grid;place-items:start end;width:100%;height:100%;padding:6px 12px;font:800 2.25rem/1 var(--disp);color:var(--p2-hi);background:var(--bg2)}
+.mk-offers{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.mk-offer{display:grid;grid-template-columns:minmax(0,1fr) 180px 170px;gap:16px;align-items:center;padding:16px 18px}
+.mk-offer-main{display:grid;gap:4px;min-width:0}
+.mk-offer-cat{font:700 var(--fs-xs)/1.2 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--p2-hi)}
+.mk-offer-t{margin:0;font:700 var(--fs-lg)/1.25 var(--disp);overflow-wrap:anywhere}
+.mk-offer-d{margin:0;color:var(--text-2,var(--mute));font-size:var(--fs-sm);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mk-offer-meta{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--fs-sm);color:var(--text-2,var(--mute))}
+.mk-offer-meta li{display:inline-flex;align-items:center;gap:4px}
+.mk-offer-seller{display:grid;gap:2px;min-width:0}
+.mk-offer-seller b{overflow-wrap:anywhere}
+.mk-offer-seller small{color:var(--mute)}
+.mk-offer-buy{display:grid;gap:8px;justify-items:end;text-align:end}
+.mk-offer-p b{display:block;font:800 var(--fs-xl)/1.1 var(--disp)}
+.mk-offer-p small{color:var(--mute)}
+@media (max-width:760px){
+  .mk-offer{grid-template-columns:1fr;gap:10px}
+  .mk-offer-buy{grid-template-columns:1fr auto;justify-items:start;align-items:center;text-align:start}
+}
+.mk-buy{display:grid;gap:16px}
+.mk-buy-sum{display:grid;gap:4px;padding:12px 14px;border-radius:var(--r-field);background:var(--bg2);border:1px solid var(--line)}
+.mk-buy-t{font:700 var(--fs-lg)/1.25 var(--disp)}
+.mk-buy-in{display:grid;gap:10px;justify-items:start}
+.mk-buy-in p{margin:0}
+.mk-buy-total{margin:0;font-size:var(--fs-sm)}
+.mk-buy-total b{font:800 var(--fs-xl)/1 var(--disp);margin-inline-start:6px}
+.mk-buy-safe{margin:0;padding-inline-start:18px;display:grid;gap:4px;font-size:var(--fs-sm);color:var(--text-2,var(--mute))}
+.mk-buy-acts{display:flex;gap:10px;flex-wrap:wrap}
+.mk-track{display:grid;gap:10px;margin:12px 0;padding:14px 16px;border-radius:var(--r-card);border:1px solid color-mix(in srgb,var(--p2) 55%,var(--line));background:color-mix(in srgb,var(--p2) 8%,var(--panel))}
+.mk-track h2,.mk-track p{margin:0}
+.mk-track > .btn{justify-self:start}
+.mk-track-facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0}
+.mk-track-facts dt{font-size:var(--fs-xs);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.mk-track-facts dd{margin:2px 0 0;font-weight:700}
+.mk-track-note{margin:0;display:grid;gap:4px;padding:10px 12px;border-inline-start:3px solid var(--p2-hi);background:var(--bg2);border-radius:var(--r-field);white-space:pre-wrap;overflow-wrap:anywhere}
+.mk-track-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}

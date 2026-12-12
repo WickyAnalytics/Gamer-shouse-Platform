@@ -5,7 +5,7 @@ import { MarketplacePage } from "@/features/homepage/MarketplacePage";
 
 export const metadata: Metadata = {
   title: "Marketplace",
-  description: "Coins, items, accounts and top-ups from sellers. Coming soon.",
+  description: "Coins, items, accounts and top-ups from sellers, paid through Gamers House.",
   alternates: { canonical: "marketplace/" },
 };
 const visitor = { admin: false } as Parameters<typeof gamesOf>[1];
