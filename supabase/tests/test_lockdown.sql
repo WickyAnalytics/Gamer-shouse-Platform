@@ -61,9 +61,15 @@ select tl.expect_error(format($q$select public.submit_job_proof(%L, array['x'])$
 select tl.expect_error(format($q$select public.release_job(%L)$q$, tl.v('id1')), 'only release your own');
 reset role;
 
--- 3. a leader assigns order two to booster one: booster two can't grab it
+-- 3. an admin assigns order two to booster one: booster two can't grab it. (25_admin_order_rpcs.sql: a team leader without
+--    platform permissions can no longer change assignment directly; the platform owner assigns through admin_assign.)
 select tl.as_user(tl.u('181'));
-update public.orders set assigned_to = tl.u('182'), assigned_name = 'Booster One' where code = tl.v('o2');
+select tl.expect_error(format($q$update public.orders set assigned_to = %L, assigned_name = 'Booster One' where code = %L$q$, tl.u('182'), tl.v('o2')), 'Use the order buttons');
+reset role;
+select tl.as_user(tl.u('0a'));
+select public.admin_assign(tl.v('id2')::uuid, tl.u('182'), 'test');
+reset role;
+select tl.as_user(tl.u('181'));
 select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 3, 'the leader sees everything');
 reset role;
 select tl.as_user(tl.u('183'));
@@ -94,10 +100,15 @@ select tl.ok((select status = 'in_progress' from public.orders where code = tl.v
 select tl.ok((select status = 'pending' and assigned_to is null from public.orders where code = tl.v('o2')), 'order two back on the open list');
 
 -- 6. leaders, webhooks and admins keep their powers
+-- (25: marking paid by hand needs the Payments permission and a note, through admin_mark_paid; a leader without it can't any more)
 select tl.as_user(tl.u('181'));
-update public.orders set payment_status = 'paid' where code = tl.v('o1');
+select tl.expect_error(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Mark paid');
+select tl.expect_error(format($q$select public.admin_mark_paid(%L, 'paid in cash')$q$, tl.v('id1')), 'Payments permission');
 reset role;
-select tl.ok((select payment_status = 'paid' from public.orders where code = tl.v('o1')), 'a leader can still mark paid');
+select tl.as_user(tl.u('0a'));
+select public.admin_mark_paid(tl.v('id1')::uuid, 'paid by bank transfer');
+reset role;
+select tl.ok((select payment_status = 'paid' from public.orders where code = tl.v('o1')), 'the owner can mark paid through admin_mark_paid');
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 update public.orders set payment_status = 'paid' where code = tl.v('o2');
 select set_config('request.jwt.claims', '', false);

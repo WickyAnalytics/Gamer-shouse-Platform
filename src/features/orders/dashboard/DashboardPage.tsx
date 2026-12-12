@@ -5,14 +5,26 @@ import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { loadEvents, loadMembers, loadOrders } from "@/lib/supabase/table-reads";
-import { closeoutStates, releaseJob, routeOrder, startJob, type CloseoutState } from "@/lib/supabase/rpc/orders";
+import {
+  adminArchive,
+  adminAssign,
+  adminCancel,
+  adminMarkPaid,
+  adminReopen,
+  adminUnarchive,
+  closeoutStates,
+  releaseJob,
+  routeOrder,
+  startJob,
+  type CloseoutState,
+} from "@/lib/supabase/rpc/orders";
 import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
 import { StaffGate } from "@/features/admin/StaffGate";
 import { runAdminAction } from "@/features/admin/actions";
-import { deleteOrder, updateOrder } from "@/features/admin/admin-writes";
+import { saveOrderNotes } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
 import { Board, isLead, OrderList, type OrderAct } from "./OrderList";
@@ -74,12 +86,14 @@ function Dashboard() {
       toast((e as Error).message || String(e), true);
     }
   };
-  const patchLocal = (o: Order, p: Partial<Order>) =>
-    qc.setQueryData<Order[]>(["orders", uid], (l) => l?.map((x) => (x.id === o.id ? { ...x, ...p } : x)));
-  const meMember = (o: Order) =>
-    members.find((m) => m.user_id === uid && m.team_id === o.fulfil_team) ||
-    members.find((m) => m.user_id === uid && m.team_id === auth.team?.id) ||
-    members.find((m) => m.user_id === uid);
+  // The admin buttons need a written reason / note (it goes into the order history). Cancelling the prompt stops the action.
+  const ask = (q: string) => {
+    const v = window.prompt(q);
+    if (v === null) throw new Error("Cancelled. Nothing was changed.");
+    if (v.trim().length < 3) throw new Error("Please write a few words. It is saved in the order history.");
+    return v.trim();
+  };
+  const markPaid = (o: Order) => adminMarkPaid(o.id, ask(`How was order ${o.code} paid? (for example: bank transfer, cash)`));
 
   const onPass = (o: Order, teamId: string) =>
     guard(async () => {
@@ -166,37 +180,45 @@ function Dashboard() {
               __team === "" ? "unassign" : __team === auth.team?.id ? "take" : "pass",
               __team || null,
             );
-          if (Object.keys(p).length) await updateOrder(ord.id, p);
+          // each change goes through its own checked database function; the order matters (pay-first: paid, then assigned, then started)
+          if (p.payment_status !== undefined) {
+            if (p.payment_status !== "paid") throw new Error("Payment can only be marked paid here.");
+            await markPaid(ord);
+          }
+          if (p.assigned_to !== undefined && p.status !== "in_progress") await adminAssign(ord.id, (p.assigned_to as string | null) || null);
+          if (p.status !== undefined) {
+            if (p.status === "cancelled") await adminCancel(ord.id, ask(`Why is order ${ord.code} cancelled?`));
+            else if (p.status === "in_progress" && ord.status === "pending") {
+              if (p.assigned_to && p.assigned_to !== uid) await adminAssign(ord.id, p.assigned_to as string);
+              await startJob(ord.id);
+            } else if (p.status === "pending" || p.status === "in_progress")
+              await adminReopen(ord.id, ask(`Why is order ${ord.code} going back to ${p.status === "pending" ? "new requests" : "in progress"}?`), p.status);
+            else throw new Error("That status can't be set here.");
+          }
+          if (p.staff_notes !== undefined) await saveOrderNotes(ord.id, String(p.staff_notes));
           await refresh();
           toast("Saved");
-        },
-        onDelete: async (ord) => {
-          await deleteOrder(ord.id);
-          qc.setQueryData<Order[]>(["orders", uid], (l) => l?.filter((x) => x.id !== ord.id));
-          toast("Order deleted");
         },
       });
       return;
     }
-    const patchOf: Record<string, () => Record<string, unknown> | null> = {
-      start: () => {
-        const m = meMember(o);
-        return {
-          status: "in_progress",
-          assigned_to: o.assigned_to || m?.user_id || uid,
-          assigned_name: o.assigned_name || m?.display_name || auth.name,
-        };
-      },
-      reopen: () => ({ status: "in_progress", archived: false }),
-      paid: () => ({ payment_status: "paid" }),
-      archive: () => ({ archived: true }),
-      unarchive: () => ({ archived: false }),
-      cancel: () => (confirm(`Cancel order ${o.code}?`) ? { status: "cancelled" } : null),
+    // admin buttons: every one is a checked database function (supabase/23, 25). Nothing writes the order row directly.
+    const admin: Record<string, () => Promise<unknown> | false> = {
+      start: () => startJob(o.id),
+      // the server picks: back to in progress if somebody is assigned, otherwise back to new requests
+      reopen: () => adminReopen(o.id, ask(`Why is order ${o.code} being reopened?`)),
+      paid: () => markPaid(o),
+      archive: () => adminArchive(o.id),
+      unarchive: () => adminUnarchive(o.id),
+      cancel: () => confirm(`Cancel order ${o.code}?`) && adminCancel(o.id, ask(`Why is order ${o.code} cancelled?`)),
     };
-    const p = patchOf[a]?.();
-    if (!p) return;
+    const run = admin[a];
+    if (!run) return;
     await guard(async () => {
-      patchLocal(o, (await updateOrder(o.id, p as never)) as Partial<Order>);
+      const r = run();
+      if (!r) return;
+      await r;
+      await refresh();
       toast("Updated");
     });
   };

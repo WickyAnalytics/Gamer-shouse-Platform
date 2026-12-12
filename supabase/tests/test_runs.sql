@@ -35,7 +35,8 @@ select tr.ok(public.opt_labels('["+Extras: Stream +10"]', '[[]]') is null, 'no l
 
 -- people and teams for this file
 insert into auth.users(id, email) values (tr.u('d1'), 'runlead@x.test'), (tr.u('d2'), 'runboost@x.test'), (tr.u('d3'), 'runboost2@x.test'),
-  (tr.u('d4'), 'runclient@x.test'), (tr.u('d5'), 'runclient2@x.test'), (tr.u('d6'), 'otherlead@x.test');
+  (tr.u('d4'), 'runclient@x.test'), (tr.u('d5'), 'runclient2@x.test'), (tr.u('d6'), 'otherlead@x.test'), (tr.u('d7'), 'catalogadmin@x.test');
+insert into public.platform_roles(user_id, role, perms) values (tr.u('d7'), 'admin', array['catalog']);
 insert into public.teams(slug, name, code_prefix) values ('raid-team', 'Raid Team', 'RT'), ('rival-team', 'Rival Team', 'RV');
 insert into public.team_members(team_id, user_id, role, display_name) values
   ((select id from public.teams where slug = 'raid-team'), tr.u('d1'), 'owner', 'Raid Lead'),
@@ -59,7 +60,10 @@ reset role;
 select tr.as_user(tr.u('d6'));   -- the leader of ANOTHER team
 select tr.expect_error(format($q$select public.save_run('{"team_id":"%s","game":"wow","title":"x","price":"1","seats_total":"5"}')$q$, tr.v('raid')), 'Only admins and the team leader');
 reset role;
-select tr.as_user(tr.u('d1'));   -- the raid team leader: one run and a 4-week series
+select tr.as_user(tr.u('d1'));   -- Phase 1: the squad leader cannot set a price (only the Catalog permission can)
+select tr.expect_error(format($q$select public.save_run('{"team_id":"%s","game":"wow","title":"x","price":"1","seats_total":"5"}')$q$, tr.v('raid')), 'Catalog permission');
+reset role;
+select tr.as_user(tr.u('d7'));   -- a Catalog admin creates the raid team's runs: one run and a 4-week series
 insert into tr.box select 'run1', (public.save_run(jsonb_build_object('team_id', tr.v('raid'), 'game', 'wow-midnight', 'title', 'Heroic full clear', 'run_type', 'Full clear',
   'difficulty', 'Heroic', 'region', 'EU', 'starts_at', (now() + interval '2 days')::text, 'timezone', 'Europe/Berlin', 'seats_total', '3', 'price', '40', 'sale_price', '30'))->'ids'->>0);
 select tr.expect_error(format($q$select public.save_run('{"team_id":"%s","game":"wow","title":"x","price":"1","seats_total":"500"}')$q$, tr.v('raid')), 'between 1 and 100');
@@ -69,6 +73,9 @@ insert into tr.box select 'series', (public.save_run(jsonb_build_object('team_id
 insert into tr.box select 'flex', (public.save_run(jsonb_build_object('team_id', tr.v('raid'), 'game', 'wow-midnight', 'title', 'Normal flex', 'flex_note', 'Starts when the group is full',
   'seats_total', '10', 'price', '15', 'visible', false))->'ids'->>0);
 select tr.expect_error($q$update public.runs set seats_taken = 0$q$, 'permission denied');
+reset role;
+select tr.as_user(tr.u('d1'));   -- the leader can still edit a run without touching the price, but not change it
+select tr.expect_error(format($q$select public.save_run(jsonb_build_object('id', '%s', 'team_id', '%s', 'game', 'wow-midnight', 'title', 'Heroic full clear', 'seats_total', '3', 'price', '1'))$q$, tr.v('run1'), tr.v('raid')), 'Catalog permission');
 reset role;
 select tr.ok((select count(*) from public.runs where title = 'Mythic weekly') = 4, '4 weekly runs');
 select tr.ok((select count(distinct series_id) from public.runs where title = 'Mythic weekly') = 1, 'one series');

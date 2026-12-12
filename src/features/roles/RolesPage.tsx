@@ -207,7 +207,7 @@ function Apps({ canTeams }: { canTeams: boolean }) {
                 <label className="inline">
                   Place in
                   <select name="team">
-                    <option value="">{a.mode === "solo" ? "Solo (own team)" : a.team_name || "Requested team"}</option>
+                    <option value="">{a.mode === "solo" ? "Main team (booster)" : a.team_name || "Requested team"}</option>
                     {(teams.data ?? []).filter((t) => t.id !== a.team_id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                   </select>
                 </label>

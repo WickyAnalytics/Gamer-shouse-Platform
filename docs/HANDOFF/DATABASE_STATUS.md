@@ -43,6 +43,17 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 | `21_no_zero_orders.sql` | Trigger `orders_need_prices` (before insert): refuses customer order lines without a price (imported orders skipped); fills a staff price set through `chat_quote_order(thread, items, price, …)` (needs `can_quote_orders()` = admin with Orders or Catalog perm), logs order event `quote` | In repo 2026-12-11; **owner to run in SQL Editor** (not confirmed live 2026-12-12) |
 | `22_seller_market.sql` | Seller marketplace (owner's decisions 2026-12-11): `orders.kind` ('boost'/'market'); tables `market_settings` (commission %, protection days, unpaid hours), `market_games`, `market_categories` (admin, Catalog perm), `seller_applications`, `sellers` (private payout details), `market_listings` (seller sets price/stock), `market_deals` (seller, qty, commission, delivery state), `seller_payouts`. RPCs: `apply_as_seller`, `review_seller_application`, `my_seller`, `seller_save_listing`, `seller_orders`, `seller_message`, `seller_deliver`, `market_offers` (public), `market_buy` (signed-in, pay first, stock held), `market_cancel_unpaid`, `market_confirm`, `market_order`, `market_hide_listing`, `market_sellers_admin`, `market_record_payout`, `market_admin_complete`, `market_tick` (expire unpaid, auto-complete after protection unless a dispute is open). `orders_guard`/`orders_perm_guard` re-created with an `app.market` pass; `job_check` refuses market orders; boosters can't read market orders. Test: `tests/test_seller_market.sql` | In repo; **owner to run in SQL Editor** after 21 |
 
+**Added in Phase 1 (2026-12-12, branch `phase-1-safety`; NOT live until the owner pastes them in order 23, 24, 25):**
+
+| File | Purpose |
+|---|---|
+| `23_archive_only.sql` | `admin_archive`/`admin_unarchive` (Orders permission, order event); RESTRICTIVE policy `"orders never deleted"`; trigger `orders_no_delete` (invoker; blocks anon/authenticated/service_role); trigger `teams_keep_history` (refuses deleting a team with orders or payout batches). Needs 22 |
+| `24_booster_model.sql` | `review_booster_application` always adds the booster to the host team (no solo teams); RESTRICTIVE policies `items need permission to insert/update/delete`, `discounts need permission to insert/update/delete`, `runs only open teams` (+ helper `run_team_is_open`); `save_run` price rules; triggers `orders_main_shop_only`, `run_bookings_main_shop_only` (look at the JWT role anon/authenticated, so they fire inside `create_order`); `check_discount` answers only for the host team. Needs 23 |
+| `25_admin_order_rpcs.sql` | `admin_assign`, `admin_mark_paid`, `admin_cancel`, `admin_reopen` (+ helpers); trigger `orders_zzzzzz_admin_guard`. Needs 24 |
+
+New read-only helper for the SQL Editor: `supabase/read_only/solo_teams_check.sql` (SELECT only; the owner ran it on live on 2026-12-12: 0 solo teams). All three migrations are additive and re-runnable (run twice in the test runner). Nothing was dropped except re-creating Phase 1's own triggers/policies by name.
+After Phase 1, `npm run test:sql:lite` runs 01–25 (08+ twice) and 14 test files, all passing locally (new: `test_solo_booster.sql`, `test_admin_orders.sql`).
+
 On 2026-12-11, 01–18 + 19 + 20 were loaded together on a throwaway database and **all 11 SQL test files passed**
 (`test_closeout.sql` and `test_pay_first.sql` included). So 19 and 20 apply cleanly on top of the current repo.
 Since then `test_no_zero_orders.sql` (21) and `test_seller_market.sql` (22) were added, and the tests can also run on PGlite without a
@@ -158,7 +169,7 @@ and `orders_guard`, `orders_perm_guard`, `job_check` re-created with the marketp
 `audit_order_money, orders_audit_trg, orders_block_suspended, orders_captcha_guard, orders_chat_client,
 orders_discord_trigger, orders_freeze, orders_guard_trg, orders_login_cleanup_trg, orders_run_seats_trg, orders_split_guard,
 orders_zz_perm_guard, orders_zzz_lockdown` (order matters: Postgres fires them alphabetically; 19 adds `orders_zzzz_pay_first`,
-20 adds `orders_zzzzz_finish_guard`). Also `audit_order_shares` on `order_shares`.
+20 adds `orders_zzzzz_finish_guard`, Phase 1 adds `orders_main_shop_only` (insert), `orders_no_delete` (delete) and `orders_zzzzzz_admin_guard` (update, fires last)). Also `audit_order_shares` on `order_shares`.
 
 ## 3. Storage
 

@@ -22,13 +22,13 @@ export const deleteItems = async (db: DB, ids: string[]) => (ids.length ? ok(awa
 export const bulkInsert = async (db: DB, teamId: string, rows: Array<{ kind: string; data: Json; sort_order?: number; visible?: boolean }>) =>
   ok(await db.from("items").insert(rows.map((r) => ({ team_id: teamId, visible: true, ...r }))));
 
-// orders: staff dashboard (status, manual payment marks, notes, assignment). RLS = team staff only.
-export const updateOrder = async (db: DB, id: string, patch: T["orders"]["Update"]) => {
-  const rows = ok(await db.from("orders").update(patch).eq("id", id).select());
+// orders: only the internal notes are written directly. Status, payment, assignment and archive go through the admin_* functions
+// (supabase/23, 25; src/lib/supabase/rpc/orders.ts), and orders are never deleted. The database enforces this too.
+export const saveOrderNotes = async (db: DB, id: string, staffNotes: string) => {
+  const rows = ok(await db.from("orders").update({ staff_notes: staffNotes }).eq("id", id).select());
   if (!rows?.length) throw new Error("You don’t have permission to change this order.");
   return rows[0];
 };
-export const deleteOrder = async (db: DB, id: string) => ok(await db.from("orders").delete().eq("id", id));
 export const postStaffMessage = async (db: DB, order: { id: string; team_id: string }, body: string, senderName: string) =>
   ok(await db.from("order_messages").insert({ order_id: order.id, team_id: order.team_id, sender: "team", sender_name: senderName || "Team", body }));
 

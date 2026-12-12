@@ -2198,11 +2198,76 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_archive: {
+        Args: {
+          p_order: string | null
+          p_reason?: string | null
+        };
+        Returns: undefined;
+      };
+      admin_assign: {
+        Args: {
+          p_order: string | null
+          p_user: string | null
+          p_reason?: string | null
+        };
+        Returns: undefined;
+      };
+      admin_cancel: {
+        Args: {
+          p_order: string | null
+          p_reason: string | null
+        };
+        Returns: undefined;
+      };
+      admin_mark_paid: {
+        Args: {
+          p_order: string | null
+          p_note: string | null
+        };
+        Returns: undefined;
+      };
+      admin_order_event: {
+        Args: {
+          p_order: string | null
+          p_kind: string | null
+          p_detail: string | null
+        };
+        Returns: undefined;
+      };
+      admin_order_lock: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: string;
+      };
+      admin_reason: {
+        Args: {
+          p_text: string | null
+          p_what: string | null
+        };
+        Returns: string;
+      };
+      admin_reopen: {
+        Args: {
+          p_order: string | null
+          p_reason: string | null
+          p_status?: string | null
+        };
+        Returns: undefined;
+      };
       admin_review_save: {
         Args: {
           p: Json | null
         };
         Returns: Json;
+      };
+      admin_unarchive: {
+        Args: {
+          p_order: string | null
+          p_reason?: string | null
+        };
+        Returns: undefined;
       };
       admin_users: {
         Args: {

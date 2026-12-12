@@ -19,7 +19,6 @@ export type DetailCb = {
   /** false = plain booster: status and payment are read-only here (use the job buttons) */
   lead?: boolean;
   onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
-  onDelete: (o: Order) => Promise<void>;
 };
 type Event = { at: string; actor_name?: string | null; detail?: string | null };
 const totalOf = (o: Order) => money(+(+o.total).toFixed(2));
@@ -171,12 +170,15 @@ function Form({
           </label>
           <label>
             Payment
-            <select id="od-pay" defaultValue={o.payment_status} disabled={cb.lead === false}>
-              {Object.entries(PAY).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
+            {/* Payment moves only unpaid -> paid here ("Mark paid", Payments permission, with a note). Everything else comes from the payment provider or a dispute. */}
+            <select id="od-pay" defaultValue={o.payment_status} disabled={cb.lead === false || o.payment_status !== "unpaid"}>
+              {Object.entries(PAY)
+                .filter(([k]) => k === o.payment_status || (o.payment_status === "unpaid" && k === "paid"))
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
             </select>
           </label>
         </div>
@@ -229,25 +231,6 @@ function Form({
           >
             <Icon name="copy" size={14} /> Copy “job done” message
           </button>
-          {admin ? (
-            <button
-              type="button"
-              className={btn("ghost sm") + " danger-b"}
-              data-delorder
-              onClick={async () => {
-                if (!confirm(`Delete order ${o.code} permanently? Archive it instead if you want to keep the record.`))
-                  return;
-                try {
-                  await cb.onDelete(o);
-                  done();
-                } catch (er) {
-                  say((er as Error).message);
-                }
-              }}
-            >
-              Delete order
-            </button>
-          ) : null}
         </div>
       </div>
       <p className="err" id="ed-err" role="alert" ref={err} />
