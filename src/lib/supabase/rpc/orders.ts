@@ -45,6 +45,19 @@ export const startJob = (orderId: string) => call("start_job", { p_order: orderI
 export const completeJob = (orderId: string, note?: string | null) => call("complete_job", { p_order: orderId, p_note: note || null });
 export const releaseJob = (orderId: string) => call("release_job", { p_order: orderId });
 
+// Admin order actions (23_archive_only.sql, 25_admin_order_rpcs.sql). Each checks the permission in SQL, locks the order, writes an
+// order event and refuses marketplace orders. The dashboard never writes status, payment, assignment or archive directly.
+export const adminArchive = (orderId: string, reason?: string | null) => call("admin_archive", { p_order: orderId, p_reason: reason || null });
+export const adminUnarchive = (orderId: string, reason?: string | null) => call("admin_unarchive", { p_order: orderId, p_reason: reason || null });
+/** Orders permission. userId null = take the order off its booster (back to pending). */
+export const adminAssign = (orderId: string, userId: string | null, reason?: string | null) =>
+  call("admin_assign", { p_order: orderId, p_user: userId, p_reason: reason || null });
+/** Payments permission. The note (how it was paid) is required. */
+export const adminMarkPaid = (orderId: string, note: string) => call("admin_mark_paid", { p_order: orderId, p_note: note });
+export const adminCancel = (orderId: string, reason: string) => call("admin_cancel", { p_order: orderId, p_reason: reason });
+export const adminReopen = (orderId: string, reason: string, status?: "pending" | "in_progress" | null) =>
+  call("admin_reopen", { p_order: orderId, p_reason: reason, p_status: status || null });
+
 // Admin check and payout (20_closeout.sql). Only an admin completes an order, after checking the booster's proof screenshots.
 export type CloseoutState = { order_id: string; work_state: "none" | "submitted" | "sent_back" | "checked"; checked: boolean; payout_sent: boolean };
 export type Closeout = {

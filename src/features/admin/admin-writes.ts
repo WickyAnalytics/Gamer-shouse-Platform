@@ -37,10 +37,8 @@ export const deleteDiscount = (id: string) => W.deleteDiscount(supabase(), id);
 /** Pictures and short videos for the editor (Storage bucket "site", the team's folder by default). */
 export const uploadFile = (file: File, folder?: string) => upload(supabase(), file, folder || teamId());
 
-// orders: the staff dashboard (status, manual payment marks, notes, assignment). Row rules = team staff only.
-type OrderPatch = Database["public"]["Tables"]["orders"]["Update"];
-export const updateOrder = (id: string, patch: OrderPatch) => W.updateOrder(supabase(), id, patch);
-export const deleteOrder = (id: string) => W.deleteOrder(supabase(), id);
+// orders: the staff dashboard writes only the internal notes directly (everything else is an admin_* function, never a delete).
+export const saveOrderNotes = (id: string, notes: string) => W.saveOrderNotes(supabase(), id, notes);
 export const postStaffMessage = (order: { id: string; team_id: string }, body: string) =>
   W.postStaffMessage(supabase(), order, body, useAuth.getState().name || "Team");
 

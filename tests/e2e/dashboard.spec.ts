@@ -30,7 +30,7 @@ test("signed out: staff only", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
 });
 
-test("board: start, complete, paid, detail with notes and chat, archive, csv, delete", async ({ page }, info) => {
+test("board: start, complete, paid, detail with notes and chat, archive, csv, no delete", async ({ page }, info) => {
   const name = `Dash ${info.project.name} ${Date.now() % 10000}`;
   const code = await newOrder(name);
   await signIn(page);
@@ -43,8 +43,11 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, de
   // 19_pay_first.sql: an unpaid order can't be started; mark it paid first
   await expect(card).toContainText("Waiting for payment");
   await expect(card.getByRole("button", { name: "Start work" })).toHaveCount(0);
+  // Phase 1 (25_admin_order_rpcs.sql): "Mark paid" asks how it was paid and saves it in the order history
+  page.once("dialog", (d) => void d.accept("bank transfer, seen in the account"));
   await card.getByRole("button", { name: "Mark paid" }).click();
   await expect.poll(() => psql(`select payment_status from orders where code=${lit(code)}`)).toBe("paid");
+  expect(await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.detail ilike '%bank transfer%'`)).toBe("1");
   await card.getByRole("button", { name: "Start work" }).click();
   await expect(page.locator(".bcol.c-work").locator("article", { hasText: code })).toBeVisible();
   expect(await psql(`select status || ',' || coalesce(assigned_name,'') from orders where code=${lit(code)}`)).toMatch(
@@ -121,13 +124,16 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, de
   const file = await dl;
   expect(file.suggestedFilename()).toMatch(/^orders-\d{4}-\d{2}-\d{2}\.csv$/);
 
-  // delete from the details dialog: refused, because this order has proof and payment screenshots (20_closeout.sql)
-  page.on("dialog", (d) => void d.accept());
+  // Phase 1 (23_archive_only.sql): orders are archived, never deleted. The details dialog has no Delete button,
+  // and the database refuses a delete even if someone tries it by hand.
   await page.locator("#dash-list article", { hasText: code }).getByRole("button", { name: "Details" }).click();
   const od = page.getByRole("dialog", { name: `Order ${code}` });
-  await od.getByRole("button", { name: "Delete order" }).click();
-  await expect(od.locator("#ed-err")).toContainText("Archive it instead");
+  await expect(od.getByRole("button", { name: "Delete order" })).toHaveCount(0);
+  await expect(od.getByRole("button", { name: "Save changes" })).toBeVisible();
+  await od.getByRole("button", { name: "Close" }).click();
   expect(await psql(`select count(*) from orders where code=${lit(code)}`)).toBe("1");
+  expect(await psql(`select archived from orders where code=${lit(code)}`)).toBe("t");
+  expect(await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='archive'`)).toBe("1");
 });
 
 test("discord & members dialog: team code and members list", async ({ page }) => {

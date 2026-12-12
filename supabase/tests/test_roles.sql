@@ -34,10 +34,15 @@ insert into tst.box values ('host', (select id::text from public.teams where slu
 do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders disable trigger orders_pay_first_new; end if; end $$;
 select tst.as_user(tst.u('c1'));
 insert into tst.box values ('o1', public.create_order('gamers-house', null, 'Client One', 'c1#1', null, '[]'::jsonb, 'First order please', 'after'));
-reset role; select tst.as_user(tst.u('c2'));
+reset role;
 -- client 2 orders from another team, so the host booster must not see client 2
+-- Phase 1: customers can only order from the main shop (orders_main_shop_only), so this older order from another team is
+-- placed with that one check switched off for these two statements
+alter table public.orders disable trigger orders_main_shop_only;
+select tst.as_user(tst.u('c2'));
 insert into tst.box values ('o2', public.create_order('team-three', null, 'Client Two', 'c2#1', null, '[]'::jsonb, 'Second order please', 'after'));
 reset role;
+alter table public.orders enable trigger orders_main_shop_only;
 do $$ begin if exists (select 1 from pg_trigger where tgname = 'orders_pay_first_new') then alter table public.orders enable trigger orders_pay_first_new; end if; end $$;
 
 -- 1. seed: the v7 owner e-mail is Owner; the Discord list follows
@@ -89,8 +94,10 @@ select tst.ok(not public.is_platform_admin(), 'partial admin is not a full admin
 reset role;
 select tst.ok((select status from public.orders where code = (select v from tst.box where k = 'o1')) = 'in_progress', 'status changed by order manager');
 
-select tst.as_user(tst.u('a3'));   -- Finance
-update public.orders set payment_status = 'paid' where code = (select v from tst.box where k = 'o1');
+select tst.as_user(tst.u('a3'));   -- Finance (25: marks paid through admin_mark_paid, with a note; a direct update is refused)
+select tst.expect_error($q$update public.orders set payment_status = 'paid' where code = (select v from tst.box where k = 'o1')$q$, 'Mark paid');
+select tst.expect_error($q$select public.admin_mark_paid((select id from public.orders where code = (select v from tst.box where k = 'o1')), '')$q$, 'note');
+select public.admin_mark_paid((select id from public.orders where code = (select v from tst.box where k = 'o1')), 'paid by bank transfer');
 select tst.expect_error($q$update public.orders set status = 'completed' where code = (select v from tst.box where k = 'o1')$q$, 'Orders permission');
 select tst.ok(public.platform_overview() ? 'teams', 'finance sees the overview');
 reset role;
@@ -177,8 +184,11 @@ select tst.ok(exists (select 1 from public.team_members where user_id = tst.u('c
 select tst.as_user(tst.u('a'));
 select public.review_booster_application((select v::uuid from tst.box where k = 'app_client2@x.test'), 'approve');
 reset role;
-select tst.ok(exists (select 1 from public.team_members m join public.teams t on t.id = m.team_id where m.user_id = tst.u('c2') and t.type = 'solo' and m.role = 'owner' and not t.listed), 'solo booster = solo team');
-select tst.ok(exists (select 1 from public.boosters b join public.teams t on t.id = b.team_id where b.user_id = tst.u('c2') and t.type = 'solo'), 'solo booster gets a payouts booster row');
+-- 24_booster_model.sql: "on my own" no longer creates a solo team: the person is a plain booster of the main team
+select tst.ok(exists (select 1 from public.team_members m join public.teams t on t.id = m.team_id where m.user_id = tst.u('c2') and t.is_host and m.role = 'booster'), 'solo applicant joins the main team as a plain booster');
+select tst.ok(not exists (select 1 from public.teams where type = 'solo'), 'no solo team is created');
+select tst.ok(not exists (select 1 from public.team_members m where m.user_id = tst.u('c2') and m.role in ('owner', 'admin')), 'an approved booster owns nothing');
+select tst.ok(exists (select 1 from public.boosters b join public.teams t on t.id = b.team_id where b.user_id = tst.u('c2') and t.is_host), 'the booster gets a payouts booster row on the main team');
 select tst.ok((select account_type from public.profiles where user_id = tst.u('c2')) = 'team', 'profile marked as booster');
 
 -- 8. invites are applied when the e-mail is confirmed, never before
