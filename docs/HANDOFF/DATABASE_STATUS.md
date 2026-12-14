@@ -54,6 +54,35 @@ and `supabase/tests/run.sh` checks that by running 08+ twice.
 New read-only helper for the SQL Editor: `supabase/read_only/solo_teams_check.sql` (SELECT only; the owner ran it on live on 2026-12-12: 0 solo teams). All three migrations are additive and re-runnable (run twice in the test runner). Nothing was dropped except re-creating Phase 1's own triggers/policies by name.
 After Phase 1, `npm run test:sql:lite` runs 01–25 (08+ twice) and 14 test files, all passing locally (new: `test_solo_booster.sql`, `test_admin_orders.sql`).
 
+**Added in Phase 2 (2026-12-15; branch `phase-2-stage`): IN REPO, NOT LIVE** until the owner runs it in the SQL Editor (then live = 01–26):
+
+| File | Purpose |
+|---|---|
+| `26_order_stage.sql` | One order stage (decision D4). Column `orders.stage` (check `orders_stage_known`: 13 values below; index `orders_stage`; check `orders_stage_set`: every non-market order has a stage) and `order_events.actor_id uuid` (filled from `auth.uid()` by trigger `order_events_actor`; old rows NULL). Functions: `order_stage_of(order)`, `order_stage_label(stage)`, `order_stage_sync(order or null)` (quiet refresh; also the back-fill), `assert_stage(order, stages[])` (not used by existing functions), `order_staff_visible`, `order_staff_actions`, `order_buyer_actions`, and for the app: `order_view(id)` / `order_views(ids[])` (signed-in staff and boosters: what they can already read + `stage` + `actions`) and `order_view_code(code)` (anon + signed in: exactly `track_order` + `stage` + `actions`). Triggers: `orders_zzzzzzz_stage` (before insert/update on orders, fires last; refuses direct writes of `stage`), `order_closeout_stage` and `disputes_stage` (after insert/update/delete; refresh the stage unless they run inside an orders update). Nothing dropped or replaced. Needs 25. Test: `tests/test_order_stage.sql` |
+
+**Stage precedence** (`order_stage_of`; first match wins):
+
+| # | Stage | When |
+|---|---|---|
+| – | NULL | `kind = 'market'` (marketplace orders have their own states in `market_deals`) |
+| 1 | refunded | `payment_status = 'refunded'` |
+| 2 | cancelled | `status = 'cancelled'` |
+| 3 | disputed | an open dispute (`disputes.status = 'open'`) |
+| 4 | paid_out | `status = 'completed'` and `order_closeout.payout_sent` |
+| 5 | completed | `status = 'completed'` and `client_confirmed_at` set |
+| 6 | awaiting_customer | `status = 'completed'`, not confirmed |
+| 7 | changes_requested | `status = 'in_progress'` and closeout `work_state = 'sent_back'` |
+| 8 | proof_review | `status = 'in_progress'` and `work_state` in (submitted, checked) |
+| 9 | in_progress | `status = 'in_progress'` |
+| 10 | awaiting_payment | `status = 'pending'` and `order_awaits_payment` (upfront, unpaid) |
+| 11 | assigned | `status = 'pending'`, `assigned_to` set |
+| 12 | open | `status = 'pending'`, nobody assigned |
+| – | applied | reserved for Phase 3; nothing produces it |
+
+paid_out needs `status = 'completed'` because `admin_reopen` can reopen an order after its payout (`payout_sent` stays true). **Quiet refresh:** `order_stage_sync` clears the JWT claims for one UPDATE (as `discord_order_action` does) so the guards see the database itself, and the last trigger copies every other column back from the old row: `updated_at` does not change, and no `order_events`, Discord post or money-audit row is written (proved in `test_order_stage.sql` sections B–D). The back-fill at the end of 26 is the same call, so it is quiet and safe to run twice (the second run updates 0 rows).
+
+After Phase 2, `npm run test:sql:lite` runs 01–26 (08+ twice) and 16 test files, all passing locally on 2026-12-15 (new: `test_order_stage.sql`).
+
 On 2026-12-11, 01–18 + 19 + 20 were loaded together on a throwaway database and **all 11 SQL test files passed**
 (`test_closeout.sql` and `test_pay_first.sql` included). So 19 and 20 apply cleanly on top of the current repo.
 Since then `test_no_zero_orders.sql` (21) and `test_seller_market.sql` (22) were added, and the tests can also run on PGlite without a
@@ -153,7 +182,7 @@ and `orders_guard`, `orders_perm_guard`, `job_check` re-created with the marketp
 
 ### Allowed values (check constraints)
 
-- `orders.kind` (22): boost, market · `orders.status`: pending, in_progress, completed, cancelled · `payment_status`: unpaid, paid, refunded ·
+- `orders.kind` (22): boost, market · `orders.stage` (26): awaiting_payment, open, applied, assigned, in_progress, proof_review, changes_requested, awaiting_customer, completed, paid_out, disputed, cancelled, refunded (NULL only for market orders) · `orders.status`: pending, in_progress, completed, cancelled · `payment_status`: unpaid, paid, refunded ·
   `payment_plan`: upfront, after · `split_mode`: seats, units, manual · `leftover_mode`: finishers, pro_rata, house
 - `payments.provider`: paypal, crypto · `payments.status`: created, pending, paid, partial, failed, expired, cancelled,
   refunded · `payments.mode`: sandbox, live · `payments.currency`: USD only
@@ -169,7 +198,7 @@ and `orders_guard`, `orders_perm_guard`, `job_check` re-created with the marketp
 `audit_order_money, orders_audit_trg, orders_block_suspended, orders_captcha_guard, orders_chat_client,
 orders_discord_trigger, orders_freeze, orders_guard_trg, orders_login_cleanup_trg, orders_run_seats_trg, orders_split_guard,
 orders_zz_perm_guard, orders_zzz_lockdown` (order matters: Postgres fires them alphabetically; 19 adds `orders_zzzz_pay_first`,
-20 adds `orders_zzzzz_finish_guard`, Phase 1 adds `orders_main_shop_only` (insert), `orders_no_delete` (delete) and `orders_zzzzzz_admin_guard` (update, fires last)). Also `audit_order_shares` on `order_shares`.
+20 adds `orders_zzzzz_finish_guard`, Phase 1 adds `orders_main_shop_only` (insert), `orders_no_delete` (delete) and `orders_zzzzzz_admin_guard` (update), and Phase 2 (26, in repo) adds `orders_zzzzzzz_stage` (insert/update, now fires last: sets `orders.stage`, refuses direct writes)). Also `audit_order_shares` on `order_shares`; 26 adds `order_closeout_stage` on `order_closeout`, `disputes_stage` on `disputes` and `order_events_actor` on `order_events`.
 
 ## 3. Storage
 
@@ -224,7 +253,7 @@ All additive and re-runnable. Never drop, rename or delete data without written 
 3. DONE and LIVE (Phase 1, as `24_booster_model.sql` + `25_admin_order_rpcs.sql`): limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
    `catalog`/`discounts` perms (decision D1).
 4. `25_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
-5. `26_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id`.
+5. DONE IN REPO (Phase 2, 2026-12-15, not live yet): `26_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id` + `order_view*`. **The next free number is 27**; the numbers in items 4 and 6–8 are the old plan's and shift when used.
 6. `27_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
 7. `28_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
 8. `29_refunds.sql`, `30_payout_requests.sql`, `31_notifications.sql`, `32_booster_docs.sql` (private bucket).

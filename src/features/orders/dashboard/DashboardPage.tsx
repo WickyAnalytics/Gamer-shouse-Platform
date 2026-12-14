@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
@@ -13,12 +13,14 @@ import {
   adminReopen,
   adminUnarchive,
   closeoutStates,
+  ORDER_STAGES,
+  orderViews,
   releaseJob,
   routeOrder,
   startJob,
   type CloseoutState,
 } from "@/lib/supabase/rpc/orders";
-import { can, useAuth } from "@/features/auth/store";
+import { useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
@@ -27,7 +29,8 @@ import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
-import { Board, isLead, OrderList, type OrderAct } from "./OrderList";
+import { actsOf, Board, OrderList, type OrderAct } from "./OrderList";
+import { STAFF_STAGE } from "../StageBadge";
 import { openOrderDetail } from "./OrderDetail";
 import { openCloseout, openSendProof } from "./Closeout";
 import { money } from "@/features/pricing/lib/money";
@@ -63,6 +66,15 @@ function Dashboard() {
     refetchInterval: () => (document.hidden ? false : 45000),
   });
   const proof = useMemo(() => Object.fromEntries((proofQ.data ?? []).map((r) => [r.order_id, r])), [proofQ.data]);
+  // the buttons of each order, decided by the database for this person (26_order_stage.sql)
+  const actsQ = useQuery({
+    queryKey: ["order-actions", uid, orders.dataUpdatedAt],
+    queryFn: () => orderViews((orders.data ?? []).map((o) => o.id)),
+    enabled: orders.isSuccess,
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  const acts = useMemo(() => Object.fromEntries((actsQ.data ?? []).map((r) => [r.id, r])), [actsQ.data]);
   const mem = useQuery({ queryKey: ["members", uid], queryFn: () => loadMembers(supabase()) as Promise<Member[]> });
   const list = useMemo(() => orders.data ?? [], [orders.data]),
     members = useMemo(() => mem.data ?? [], [mem.data]);
@@ -75,6 +87,7 @@ function Dashboard() {
         qc.refetchQueries({ queryKey: ["members", uid] }),
         qc.refetchQueries({ queryKey: ["closeout", uid] }),
       ]);
+      await qc.refetchQueries({ queryKey: ["order-actions", uid] });
     } catch (e) {
       toast((e as Error).message, true);
     }
@@ -101,16 +114,7 @@ function Dashboard() {
       await refresh();
       toast(`Passed to ${teams.find((t) => t.id === teamId)?.name || "the team"}. They will see it in their Orders.`);
     });
-  const c = {
-    admin: ctx.admin,
-    myTeams: ctx.myTeams,
-    host: ctx.host,
-    lead: auth.memberships.filter((m) => m.role === "owner" || m.role === "admin").map((m) => m.team_id),
-    boss: ctx.platform || can(auth, "orders") || can(auth, "payments"),
-    closer: ctx.platform || can(auth, "orders"),
-    payer: ctx.platform || can(auth, "payouts"),
-    proof,
-  };
+  const c = { admin: ctx.admin, myTeams: ctx.myTeams, host: ctx.host, proof, acts: actsQ.isSuccess ? acts : undefined };
   const onAct = async (a: OrderAct, o: Order) => {
     // proof and admin check (20_closeout.sql): "complete" now means "send proof screenshots"; only an admin completes
     if (a === "complete")
@@ -121,14 +125,11 @@ function Dashboard() {
       return guard(async () => {
         if (await openCloseout(o)) await refresh();
       });
-    // plain boosters: job buttons go through the database's job functions (18_lockdown.sql)
-    const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = isLead(c, o)
-      ? {}
-      : {
-          start: () => startJob(o.id),
-          release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
-        };
-    if (a === "release" && !jobs.release) return;
+    // job buttons go through the database's job functions (18_lockdown.sql)
+    const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
+      start: () => startJob(o.id),
+      release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
+    };
     const job = jobs[a];
     if (job)
       return guard(async () => {
@@ -169,7 +170,8 @@ function Dashboard() {
         events = (await loadEvents(supabase(), o.id)) as typeof events;
       } catch {}
       await openOrderDetail(o, events as never, ctx.admin, members, {
-        lead: isLead(c, o),
+        stage: acts[o.id]?.stage ?? o.stage,
+        actions: actsOf(c, o.id),
         me: uid,
         teams,
         onSave: async (ord, patch) => {
@@ -204,7 +206,6 @@ function Dashboard() {
     }
     // admin buttons: every one is a checked database function (supabase/23, 25). Nothing writes the order row directly.
     const admin: Record<string, () => Promise<unknown> | false> = {
-      start: () => startJob(o.id),
       // the server picks: back to in progress if somebody is assigned, otherwise back to new requests
       reopen: () => adminReopen(o.id, ask(`Why is order ${o.code} being reopened?`)),
       paid: () => markPaid(o),
@@ -356,6 +357,14 @@ function Dashboard() {
             </option>
           ))}
         </select>
+        <select id="dash-stage" aria-label="Stage" value={ui.stage} onChange={(e) => set({ stage: e.target.value })}>
+          <option value="">Any stage</option>
+          {ORDER_STAGES.filter((k2) => k2 !== "applied").map((k2) => (
+            <option key={k2} value={k2}>
+              {STAFF_STAGE[k2]}
+            </option>
+          ))}
+        </select>
         <select id="dash-pay" aria-label="Payment" value={ui.pay} onChange={(e) => set({ pay: e.target.value })}>
           <option value="">Any payment</option>
           {Object.entries(PAY).map(([k2, v]) => (
@@ -373,6 +382,12 @@ function Dashboard() {
           ))}
         </select>
       </div>
+      {actsQ.isError ? (
+        <p className="notice" role="status">
+          The order buttons need the latest database update: run supabase/26_order_stage.sql in Supabase → SQL Editor, then
+          press Refresh. Details still open.
+        </p>
+      ) : null}
       <div id="dash-list">
         {ui.layout === "board" ? (
           <Board orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />

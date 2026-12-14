@@ -1,3 +1,4 @@
+import type { BuyerAction, OrderStage } from "@/lib/supabase/rpc/orders";
 // Shapes returned by track_order / my_orders / order_chat / order_payments (04–17 SQL). The database decides every
 // field; the browser only shows them.
 import type { PayButtonsConfig } from "@/features/payments/PayButtons";
@@ -32,6 +33,9 @@ export type ClientOrder = {
   can_act?: boolean;
   can_review?: boolean;
   can_dispute?: boolean;
+  /** 26_order_stage.sql (order_view_code): the stage (only for whoever may act as the client) and the buyer's buttons */
+  stage?: OrderStage | null;
+  actions?: BuyerAction[];
   review?: { rating: number; body: string; status: string } | null;
   dispute?: { status: string; resolution?: string | null; amount?: number | string | null } | null;
   boosters?: Array<{ slug: string; name: string }> | null;

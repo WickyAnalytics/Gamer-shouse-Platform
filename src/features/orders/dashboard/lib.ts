@@ -9,12 +9,14 @@ export type DashUi = {
   view: "active" | "archive" | "all";
   q: string;
   status: string;
+  /** orders.stage (26_order_stage.sql) */
+  stage: string;
   pay: string;
   game: string;
   team: string;
   layout: "board" | "list";
 };
-export const DASH0: DashUi = { view: "active", q: "", status: "", pay: "", game: "", team: "", layout: "board" };
+export const DASH0: DashUi = { view: "active", q: "", status: "", stage: "", pay: "", game: "", team: "", layout: "board" };
 
 export function applyFilters(orders: Order[], ui: DashUi): Order[] {
   const q = ui.q.toLowerCase().trim();
@@ -22,6 +24,7 @@ export function applyFilters(orders: Order[], ui: DashUi): Order[] {
     (o) =>
       (ui.view === "all" || (ui.view === "archive") === !!o.archived) &&
       (!ui.status || o.status === ui.status) &&
+      (!ui.stage || o.stage === ui.stage) &&
       (!ui.pay || o.payment_status === ui.pay) &&
       (!ui.game || o.game === ui.game) &&
       (ui.team !== "none" || !o.fulfil_team) &&

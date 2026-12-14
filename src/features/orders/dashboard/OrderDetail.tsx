@@ -10,14 +10,17 @@ import { OrderChat } from "../OrderChat";
 import { fmt, PAY, STATUS } from "../types";
 import { itemsOf, type Order } from "./lib";
 import { VaultStaff } from "./VaultStaff";
+import { StageBadge } from "../StageBadge";
+import type { StaffAction } from "@/lib/supabase/rpc/orders";
 
 type Member = { user_id: string; team_id: string; display_name: string; role: string };
 type Team = { id: string; name: string };
 export type DetailCb = {
   me: string;
   teams: Team[];
-  /** false = plain booster: status and payment are read-only here (use the job buttons) */
-  lead?: boolean;
+  /** what this person can do on this order, from the database (order_views, 26_order_stage.sql) */
+  actions?: StaffAction[];
+  stage?: string | null;
   onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
 };
 type Event = { at: string; actor_name?: string | null; detail?: string | null };
@@ -43,6 +46,8 @@ function Form({
     if (err.current) err.current.textContent = t;
   };
   const items = itemsOf(o);
+  const has = (a: StaffAction) => !!cb.actions?.includes(a);
+  const canStatus = has("cancel") || has("reopen") || has("start_job");
   const jobDone = (extra = "") =>
     `Hi ${o.customer_name}! Your order ${o.code} is completed.${o.payment_status === "unpaid" ? " Payment is still due. Let us know how you’d like to pay." : " Thank you!"}${extra}`;
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -86,6 +91,7 @@ function Form({
       </div>
       <div className="ed-body">
         <p>
+          <StageBadge stage={cb.stage} who="staff" />{" "}
           <span className={`badge s-${o.status}`}>{STATUS[o.status as keyof typeof STATUS]}</span>{" "}
           <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>{" "}
           <span className="muted">
@@ -144,7 +150,7 @@ function Form({
         </p>
         <label>
           Team doing this order
-          <select id="od-team" disabled={!admin} defaultValue={o.fulfil_team || ""}>
+          <select id="od-team" disabled={!(has("take") || has("pass"))} defaultValue={o.fulfil_team || ""}>
             <option value="">No team yet</option>
             {cb.teams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -156,9 +162,9 @@ function Form({
         <div className="two">
           <label>
             Status
-            <select id="od-status" defaultValue={o.status} disabled={cb.lead === false}>
+            <select id="od-status" defaultValue={o.status} disabled={!canStatus}>
               {Object.entries(STATUS)
-                .filter(([k]) => admin || k !== "cancelled")
+                .filter(([k]) => has("cancel") || o.status === "cancelled" || k !== "cancelled")
                 .map(([k, v]) => (
                   // Completed is set only by an admin's "Checked" on the proof (20_closeout.sql), not here
                   <option key={k} value={k} disabled={k === "completed" && o.status !== "completed"}>
@@ -171,7 +177,7 @@ function Form({
           <label>
             Payment
             {/* Payment moves only unpaid -> paid here ("Mark paid", Payments permission, with a note). Everything else comes from the payment provider or a dispute. */}
-            <select id="od-pay" defaultValue={o.payment_status} disabled={cb.lead === false || o.payment_status !== "unpaid"}>
+            <select id="od-pay" defaultValue={o.payment_status} disabled={!has("mark_paid")}>
               {Object.entries(PAY)
                 .filter(([k]) => k === o.payment_status || (o.payment_status === "unpaid" && k === "paid"))
                 .map(([k, v]) => (
@@ -184,7 +190,7 @@ function Form({
         </div>
         <label>
           Assigned to
-          <select id="od-assign" disabled={!admin} defaultValue={o.assigned_to || ""}>
+          <select id="od-assign" disabled={!has("assign")} defaultValue={o.assigned_to || ""}>
             <option value="">Nobody</option>
             {members
               .filter((m) => m.team_id === o.team_id || m.team_id === o.fulfil_team)

@@ -100,3 +100,54 @@ export const openDispute = (code: string, reason: string, details: string) =>
   call("open_dispute", { p_code: code, p_reason: reason, p_details: details });
 export const submitReview = (code: string, rating: number, body: string, booster?: string | null) =>
   call("submit_review", { p_code: code, p_rating: rating, p_body: body, p_booster: booster || null });
+
+// ── one stage and server-decided buttons (26_order_stage.sql) ──
+export const ORDER_STAGES = [
+  "awaiting_payment",
+  "open",
+  "applied",
+  "assigned",
+  "in_progress",
+  "proof_review",
+  "changes_requested",
+  "awaiting_customer",
+  "completed",
+  "paid_out",
+  "disputed",
+  "cancelled",
+  "refunded",
+] as const;
+export type OrderStage = (typeof ORDER_STAGES)[number];
+/** Staff and booster buttons: each name is listed only when its database function would accept the call right now. */
+export type StaffAction =
+  | "start_job"
+  | "release_job"
+  | "send_proof"
+  | "check_proof"
+  | "uncheck_proof"
+  | "send_back_proof"
+  | "record_payout"
+  | "view_proof"
+  | "mark_paid"
+  | "assign"
+  | "cancel"
+  | "reopen"
+  | "archive"
+  | "unarchive"
+  | "take"
+  | "pass"
+  | "accept"
+  | "decline";
+/** Buyer buttons on the track page. */
+export type BuyerAction = "pay" | "confirm" | "review" | "open_dispute" | "chat";
+export type OrderActions = { id: string; stage: OrderStage | null; actions: StaffAction[] };
+
+/** Buyer: what track_order shows, plus `stage` (only for whoever may act as the client) and `actions`. */
+export const orderViewCode = <T = Json>(code: string) =>
+  call<"order_view_code", (T & { stage: OrderStage | null; actions: BuyerAction[] }) | null>("order_view_code", { p_code: code });
+/** Staff / booster: one order they can read today, plus stage and actions (null when they can't read it). */
+export const orderView = <T = Json>(orderId: string) =>
+  call<"order_view", (T & { stage: OrderStage | null; actions: StaffAction[] }) | null>("order_view", { p_order: orderId });
+/** Staff / booster: stage and actions for the dashboard list (only orders the caller can read). */
+export const orderViews = (ids: string[]) =>
+  ids.length ? call<"order_views", OrderActions[] | null>("order_views", { p_ids: ids }).then((r) => r ?? []) : Promise.resolve([] as OrderActions[]);

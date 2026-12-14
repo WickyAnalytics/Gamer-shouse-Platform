@@ -121,12 +121,15 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Description:** "Forgot password" link → `resetPasswordForEmail` (redirect to `/reset/`) → `updateUser({ password })`.
 - **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.
 
-### T-09 Order stage (full status list)
-- **Dependencies:** T-01, decision D4 · **Database:** `26_order_stage.sql`: `orders.stage` (PENDING_PAYMENT, PAID,
-  WAITING_FOR_BOOSTER, ASSIGNED, IN_PROGRESS, WAITING_FOR_CUSTOMER, PROOF_SUBMITTED, COMPLETED, CANCELLED, DISPUTED,
-  REFUND_PENDING, REFUNDED) kept in sync by trigger from existing columns + closeout state; `order_events.actor_id`.
-- **Reuse:** mapping table in `docs/PROJECT_AUDIT.md` §3. **Acceptance:** every existing order gets a correct stage; old
-  code keeps working; dashboard filter by stage.
+### T-09 Order stage (full status list): DONE IN REPO (Phase 2, 2026-12-15), not live until the owner runs 26
+- **Done:** `26_order_stage.sql`: `orders.stage` with the lowercase names of `MVP_CORE_FLOW_PLAN.md` §5.2 (decision D4,
+  2026-12-12 — they replace the uppercase list that was here): awaiting_payment, open, applied (reserved for Phase 3),
+  assigned, in_progress, proof_review, changes_requested, awaiting_customer, completed, paid_out, disputed, cancelled,
+  refunded. Kept in sync by trigger from existing columns + closeout + disputes (precedence table in
+  `DATABASE_STATUS.md`); market orders keep NULL; `order_events.actor_id`; `assert_stage`; `order_view`,
+  `order_views`, `order_view_code` (stage + `actions`). Dashboard filter by stage, `StageBadge`, buttons from `actions`.
+- **Not done (later phases):** REFUND_PENDING (T-16), `applied` (Phase 3 job board), using `assert_stage` inside the
+  order functions (only when a phase changes a rule).
 
 ### T-10 Assignment: eligibility, offer/accept, history
 - **Dependencies:** T-05, T-09 · **Database:** `27_assignments.sql`: `order_assignments` (order, booster, status

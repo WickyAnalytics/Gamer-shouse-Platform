@@ -24,7 +24,7 @@ The 2026-12-12 refresh was done by reading code and SQL; the test suites were no
 1. **Inspect the actual repository before changing anything.** Open the files you will touch. Do not trust this handoff
    over the code: if they disagree, the code wins, and you fix the handoff.
 2. **Continue with the highest-priority unfinished task** in `REMAINING_TASKS.md` (lowest ID whose dependencies are done).
-   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05.
+   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05. **Update 2026-12-15:** 19–25 are live (Phase 1, see `KNOWN_ISSUES.md`); T-09 (one order stage, `26_order_stage.sql`) is done in the repo on `phase-2-stage` and not live until the owner runs 26. New migrations start at `27_`.
 3. **Preserve all existing functionality.** Do not recreate features that already exist. Reuse the existing components,
    RPC wrappers (`src/lib/supabase/rpc/*`) and SQL functions.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data

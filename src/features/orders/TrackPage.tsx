@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { backendEnabled } from "@/lib/env";
 import { routes } from "@/lib/routes";
 import { useClientValue } from "@/lib/use-client";
-import { trackOrder } from "@/lib/supabase/rpc/orders";
+import { orderViewCode, trackOrder } from "@/lib/supabase/rpc/orders";
 import { orderPayments } from "@/lib/supabase/rpc/payments";
 import { useAuth } from "@/features/auth/store";
 import { useShell } from "@/features/catalog/use-shell";
@@ -31,7 +31,10 @@ async function fetchOrder(code: string): Promise<ClientOrder | null> {
   if (!backendEnabled) throw new Error("Order tracking isn’t connected yet.");
   const auth = useAuth.getState();
   if (!auth.team) await auth.loadTeam();
-  const o = await trackOrder<ClientOrder>(code);
+  // 26_order_stage.sql adds the stage and the buttons; before it runs, the old function still answers
+  const o = await orderViewCode<ClientOrder>(code).catch((e: Error) =>
+    /order_view_code|function|schema cache/i.test(e.message) ? trackOrder<ClientOrder>(code) : Promise.reject(e),
+  );
   if (o && o.can_act !== false && o.payment_status === "unpaid" && o.status !== "cancelled")
     o.pay = await orderPayments<OrderPay>(code).catch(() => null);
   return o;

@@ -1072,6 +1072,7 @@ export type Database = {
           actor_name: string | null
           kind: string
           detail: string | null
+          actor_id: string | null
         };
         Insert: {
           id?: number
@@ -1081,6 +1082,7 @@ export type Database = {
           actor_name?: string | null
           kind: string
           detail?: string | null
+          actor_id?: string | null
         };
         Update: {
           id?: number
@@ -1090,6 +1092,7 @@ export type Database = {
           actor_name?: string | null
           kind?: string
           detail?: string | null
+          actor_id?: string | null
         };
         Relationships: [];
       };
@@ -1288,6 +1291,7 @@ export type Database = {
           discord_channel_id: string | null
           discord_message_id: string | null
           kind: string
+          stage: string | null
         };
         Insert: {
           id?: string
@@ -1336,6 +1340,7 @@ export type Database = {
           discord_channel_id?: string | null
           discord_message_id?: string | null
           kind?: string
+          stage?: string | null
         };
         Update: {
           id?: string
@@ -1384,6 +1389,7 @@ export type Database = {
           discord_channel_id?: string | null
           discord_message_id?: string | null
           kind?: string
+          stage?: string | null
         };
         Relationships: [];
       };
@@ -2296,6 +2302,13 @@ export type Database = {
           p_experience: string | null
           p_discord: string | null
           p_note?: string | null
+        };
+        Returns: string;
+      };
+      assert_stage: {
+        Args: {
+          p_order: string | null
+          p_allowed: string[] | null
         };
         Returns: string;
       };
@@ -3369,6 +3382,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      order_buyer_actions: {
+        Args: {
+          o: string | null
+        };
+        Returns: string[];
+      };
       order_chat: {
         Args: {
           p_code: string | null
@@ -3460,11 +3479,59 @@ export type Database = {
         };
         Returns: boolean;
       };
+      order_staff_actions: {
+        Args: {
+          o: string | null
+        };
+        Returns: string[];
+      };
+      order_staff_visible: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
+      };
+      order_stage_label: {
+        Args: {
+          s: string | null
+        };
+        Returns: string;
+      };
+      order_stage_of: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
+      order_stage_sync: {
+        Args: {
+          p_order?: string | null
+        };
+        Returns: number;
+      };
       order_team: {
         Args: {
           p_order: string | null
         };
         Returns: string;
+      };
+      order_view: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: Json;
+      };
+      order_view_code: {
+        Args: {
+          p_code: string | null
+        };
+        Returns: Json;
+      };
+      order_views: {
+        Args: {
+          p_ids: string[] | null
+        };
+        Returns: Json;
       };
       order_visible_to_booster: {
         Args: {
@@ -3758,6 +3825,12 @@ export type Database = {
           p_weeks: number | null
         };
         Returns: undefined;
+      };
+      run_team_is_open: {
+        Args: {
+          p_team: string | null
+        };
+        Returns: boolean;
       };
       save_catalog_rows: {
         Args: {

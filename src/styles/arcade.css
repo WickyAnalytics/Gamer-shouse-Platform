@@ -870,3 +870,42 @@
     width: calc(50% - 7px);
   }
 }
+
+@layer components {
+  /* ── order stage pill (26_order_stage.sql): light text on a dark surface, the colour is only in the dot ── */
+  .ah-stage {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border: var(--bw-sm) solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text-1);
+    font: 600 var(--fs-xs) / 1.2 var(--body);
+    white-space: nowrap;
+  }
+  .ah-stage::before {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: 50%;
+    background: var(--text-3);
+    flex: none;
+  }
+  .ah-stage.is-wait::before {
+    background: var(--s-pending);
+  }
+  .ah-stage.is-work::before {
+    background: var(--s-progress);
+  }
+  .ah-stage.is-done::before {
+    background: var(--ok);
+  }
+  .ah-stage.is-alert {
+    border-color: var(--danger);
+  }
+  .ah-stage.is-alert::before {
+    background: var(--danger);
+  }
+}

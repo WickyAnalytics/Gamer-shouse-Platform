@@ -1,29 +1,23 @@
 "use client";
 import { btn } from "@/components/ui/Button";
-import type { CloseoutState } from "@/lib/supabase/rpc/orders";
+import type { CloseoutState, OrderStage, StaffAction } from "@/lib/supabase/rpc/orders";
+import { StageBadge } from "../StageBadge";
 import { money } from "@/features/pricing/lib/money";
 import { ago, fmt, PAY, STATUS } from "../types";
 import { itemsOf, type Order } from "./lib";
 
-// Order cards for the staff (legacy console.renderOrderList / renderBoard). Buttons only show what the person may do;
-// the database (row rules, route_order) decides again on every action.
-// lead = teams where I'm owner/admin; boss = platform admin or Orders/Payments permission. Everyone else on a team is a
-// plain booster: they only get the job buttons (18_lockdown.sql enforces the same in the database).
-// closer = may tick "Checked" (completes orders), payer = may tick "Payment sent", proof = closeout state per order id
-// (20_closeout.sql: only an admin completes an order, after checking the booster's proof screenshots).
+// Order cards for the staff (legacy console.renderOrderList / renderBoard). The buttons come from the database:
+// order_views (26_order_stage.sql) lists, per order, the actions the signed-in person can do right now (each one only when
+// its function would accept the call). The UI only draws them; every action is checked again by its function.
+// proof = closeout state per order id (20_closeout.sql), for the proof badge.
 export type Ctx = {
   admin: boolean;
   myTeams: string[];
   host: string | null;
-  lead?: string[];
-  boss?: boolean;
-  closer?: boolean;
-  payer?: boolean;
   proof?: Record<string, CloseoutState>;
+  /** order id → actions. undefined while loading; an order missing from it gets no buttons but Details. */
+  acts?: Record<string, { stage: OrderStage | null; actions: StaffAction[] }>;
 };
-/** Team leader (or admin) for this order? Plain boosters get the job buttons only. */
-export const isLead = (ctx: Ctx, o: Pick<Order, "team_id" | "fulfil_team">) =>
-  !!(ctx.boss || ctx.lead === undefined || [o.team_id, o.fulfil_team].some((t) => !!t && ctx.lead!.includes(t)));
 type Team = { id: string; name: string; is_host?: boolean | null };
 export type OrderAct =
   | "take"
@@ -41,59 +35,42 @@ export type OrderAct =
   | "details";
 const totalOf = (o: Order) => money(+(+o.total).toFixed(2));
 
+/** The actions of one order (empty when the database sent none). */
+export const actsOf = (ctx: Pick<Ctx, "acts">, id: string): StaffAction[] => ctx.acts?.[id]?.actions ?? [];
+
 function Acts({
   o,
   ctx,
-  me,
   teams,
   onAct,
   onPass,
 }: {
   o: Order;
   ctx: Ctx;
-  me: string;
   teams: Team[];
   onAct: (a: OrderAct, o: Order) => void;
   onPass: (o: Order, teamId: string) => void;
 }) {
-  const mineT = (id?: string | null) => !!id && ctx.myTeams.includes(id),
-    live = o.status === "pending" || o.status === "in_progress";
-  const canWork = ctx.admin || mineT(ctx.host) || mineT(o.fulfil_team),
-    waiting = !o.fulfil_team && mineT(o.requested_team);
-  const canAccept = waiting && !ctx.admin,
-    canDecline = !ctx.admin && (waiting || (mineT(o.fulfil_team) && o.status === "pending"));
-  const lead = isLead(ctx, o),
-    mineJob = o.assigned_to === me,
-    // pay-first: nobody can start an unpaid pay-first order (the database refuses it too)
-    awaitsPay = o.payment_plan === "upfront" && o.payment_status !== "paid",
-    canStart = canWork && o.status === "pending" && !awaitsPay && (lead || !o.assigned_to || mineJob),
-    canFinish = canWork && o.status === "in_progress" && (lead || mineJob);
-  const pr = ctx.proof?.[o.id],
-    st = pr?.work_state ?? "none",
-    needsCheck = !!ctx.closer && st === "submitted" && o.status === "in_progress",
-    needsPay = !!ctx.payer && !!pr?.checked && !pr.payout_sent;
+  const acts = actsOf(ctx, o.id),
+    has = (a: StaffAction) => acts.includes(a);
   const b = (act: OrderAct, label: string, cls = "") => (
     <button key={act} className={btn("sm " + cls)} data-oact={act} onClick={() => onAct(act, o)}>
       {label}
     </button>
   );
+  const proofWaiting = (ctx.acts?.[o.id]?.stage ?? o.stage) === "proof_review";
   return (
     <div className="ord-acts">
-      {canAccept ? b("accept", "Accept order", "primary") : null}
-      {canStart ? b("start", "Start work", "primary") : null}
-      {canFinish && st !== "submitted" && st !== "checked" ? b("complete", "Send proof", "primary") : null}
-      {canFinish && st === "submitted" && !needsCheck ? b("complete", "Add more proof", "ghost") : null}
-      {needsCheck ? b("closeout", "Check proof", "primary") : null}
-      {needsPay ? b("closeout", "Pay booster", "primary") : null}
-      {!needsCheck && !needsPay && pr && (ctx.closer || ctx.payer || lead || mineJob)
-        ? b("closeout", "Proof & payment", "ghost")
-        : null}
-      {!lead && mineJob && live ? b("release", "Release job", "ghost") : null}
-      {canWork && lead && (o.status === "completed" || o.status === "cancelled") && !(pr?.checked && !ctx.closer)
-        ? b("reopen", "Reopen", "ghost")
-        : null}
-      {ctx.admin && live && o.fulfil_team !== ctx.host ? b("take", "Take it", "ghost") : null}
-      {ctx.admin && live ? (
+      {has("accept") ? b("accept", "Accept order", "primary") : null}
+      {has("start_job") ? b("start", "Start work", "primary") : null}
+      {has("send_proof") ? b("complete", proofWaiting ? "Add more proof" : "Send proof", proofWaiting ? "ghost" : "primary") : null}
+      {has("check_proof") ? b("closeout", "Check proof", "primary") : null}
+      {has("record_payout") ? b("closeout", "Pay booster", "primary") : null}
+      {has("view_proof") && !has("check_proof") && !has("record_payout") ? b("closeout", "Proof & payment", "ghost") : null}
+      {has("release_job") ? b("release", "Release job", "ghost") : null}
+      {has("reopen") ? b("reopen", "Reopen", "ghost") : null}
+      {has("take") ? b("take", "Take it", "ghost") : null}
+      {has("pass") ? (
         <select
           className="pass-sel"
           data-pass
@@ -111,17 +88,11 @@ function Acts({
             ))}
         </select>
       ) : null}
-      {canDecline ? b("decline", "Pass back to the owner", "ghost danger-b") : null}
-      {(ctx.admin || (canWork && lead)) && o.payment_status !== "paid" && o.status !== "cancelled"
-        ? b("paid", "Mark paid", "ghost")
-        : null}
-      {ctx.admin && !o.archived && (o.status === "completed" || o.status === "cancelled")
-        ? b("archive", "Archive", "ghost")
-        : null}
-      {ctx.admin && o.archived ? b("unarchive", "Restore", "ghost") : null}
-      {ctx.admin && (o.status === "pending" || o.status === "in_progress")
-        ? b("cancel", "Cancel", "ghost danger-b")
-        : null}
+      {has("decline") ? b("decline", "Pass back to the owner", "ghost danger-b") : null}
+      {has("mark_paid") ? b("paid", "Mark paid", "ghost") : null}
+      {has("archive") ? b("archive", "Archive", "ghost") : null}
+      {has("unarchive") ? b("unarchive", "Restore", "ghost") : null}
+      {has("cancel") ? b("cancel", "Cancel", "ghost danger-b") : null}
       {b("details", "Details", "ghost")}
     </div>
   );
@@ -177,7 +148,8 @@ export function OrderList({
       {orders.map((o) => {
         const items = itemsOf(o),
           mine = !!o.assigned_to && o.assigned_to === me,
-          acts = <Acts o={o} ctx={ctx} me={me} teams={teams} onAct={onAct} onPass={onPass} />;
+          stage = ctx.acts?.[o.id]?.stage ?? o.stage,
+          acts = <Acts o={o} ctx={ctx} teams={teams} onAct={onAct} onPass={onPass} />;
         if (compact)
           return (
             <article key={o.id} className={`kcard st-${o.status}`} data-oid={o.id}>
@@ -207,6 +179,7 @@ export function OrderList({
               ) : null}
               <p className="kfoot">
                 <b>{items.length ? totalOf(o) : "Quote"}</b>
+                <StageBadge stage={stage} who="staff" />
                 <ProofBadge s={ctx.proof?.[o.id]} />
                 <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
                 {o.status === "pending" && o.payment_plan === "upfront" && o.payment_status !== "paid" ? (
@@ -222,6 +195,7 @@ export function OrderList({
           <article key={o.id} className={`ord st-${o.status} ${o.archived ? "arch" : ""}`} data-oid={o.id}>
             <header>
               <b className="code">{o.code}</b>
+              <StageBadge stage={stage} who="staff" />
               <span className={`badge s-${o.status}`}>{STATUS[o.status as keyof typeof STATUS]}</span>
               <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
               {o.fulfil_team ? (

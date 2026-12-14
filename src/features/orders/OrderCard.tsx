@@ -6,15 +6,31 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
 import { safeUrl } from "@/lib/url";
-import { confirmOrder, openDispute, submitReview } from "@/lib/supabase/rpc/orders";
+import { confirmOrder, openDispute, submitReview, type BuyerAction } from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
 import { PayButtons } from "@/features/payments/PayButtons";
 import { payMethods } from "@/features/payments/PayChips";
 import { OrderChat } from "./OrderChat";
+import { StageBadge } from "./StageBadge";
 import { fmt, PAY, STATUS, type ClientOrder, type OrderPay } from "./types";
 
 const CONFIRM_NOTE = "Press the button once the work is really done. Your team then knows you are happy.";
 const STEPS = ["pending", "in_progress", "completed"] as const;
+
+/** May the buyer use this button? The track page gets `actions` from the database (order_view_code, 26_order_stage.sql);
+ *  My orders (my_orders) and a database without 26 don't send it, so those fall back to the flags they always sent. */
+export const buyerCan = (o: ClientOrder, a: BuyerAction) =>
+  o.actions
+    ? o.actions.includes(a)
+    : a === "confirm"
+      ? o.status === "completed" && !o.client_confirmed_at
+      : a === "review"
+        ? !!o.can_review
+        : a === "open_dispute"
+          ? !!o.can_dispute
+          : a === "pay"
+            ? !!o.pay?.can_pay
+            : true;
 
 /** Tell the support chat widget (step 8) to open the thread a problem report created. */
 export const attachSupportChat = (thread: string, token: string) =>
@@ -34,7 +50,7 @@ export function OrderCard({
   market?: React.ReactNode;
 }) {
   const at = STEPS.indexOf(o.status as (typeof STEPS)[number]);
-  const needConfirm = o.status === "completed" && !o.client_confirmed_at;
+  const needConfirm = buyerCan(o, "confirm");
   const d = safeUrl(discord);
   const confirm = async () => {
     try {
@@ -52,7 +68,10 @@ export function OrderCard({
           <b className="code">{o.code}</b>
           <span className="muted"> · {o.game || "Custom request"}</span>
         </div>
-        <span className={`badge s-${o.status}`}>{STATUS[o.status]}</span>
+        <span className="oc-badges">
+          <StageBadge stage={o.stage} />
+          <span className={`badge s-${o.status}`}>{STATUS[o.status]}</span>
+        </span>
       </div>
       {o.status === "cancelled" ? (
         <p className="notice">This order was cancelled. Contact us on Discord if you think that’s a mistake.</p>
@@ -173,7 +192,7 @@ function PayBox({ o }: { o: ClientOrder & { pay?: OrderPay | null } }) {
   const p = o.pay;
   if (!p) return null;
   const cfg = p.config || {},
-    online = p.can_pay && payMethods(cfg).length > 0,
+    online = buyerCan(o, "pay") && !!p.can_pay && payMethods(cfg).length > 0,
     list = (p.payments || []).filter((x) => x.status !== "created");
   if (!online && !list.length && !cfg.manual) return null;
   return (
@@ -262,7 +281,7 @@ function TrustBoxes({ o, refresh }: { o: ClientOrder; refresh: () => unknown }) 
           </span>
           <p dir="auto">{o.review.body}</p>
         </div>
-      ) : o.can_review ? (
+      ) : buyerCan(o, "review") ? (
         <form className="rv-form card-sub" data-code={o.code} onSubmit={(e) => void send(e, "rv")}>
           <h4>How did it go?</h4>
           <p className="muted small">
@@ -324,7 +343,7 @@ function TrustBoxes({ o, refresh }: { o: ClientOrder; refresh: () => unknown }) 
             : `Problem report closed: ${RES[o.dispute.resolution ?? ""] || o.dispute.status}${o.dispute.amount ? ` (${money(+o.dispute.amount)})` : ""}.`}
         </p>
       ) : null}
-      {o.can_dispute ? (
+      {buyerCan(o, "open_dispute") ? (
         <details className="dp-box">
           <summary>Report a problem with this order</summary>
           <form className="dp-form" data-code={o.code} onSubmit={(e) => void send(e, "dp")}>
