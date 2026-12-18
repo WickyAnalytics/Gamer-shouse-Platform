@@ -5,6 +5,8 @@ Generated 2026-12-11 from repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51
 Live Supabase could not be reached from the inspection sandbox, so anything that depends on what was actually run in the
 live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 
+> Update 2026-12-18 (Phase 3, branch `phase-3-jobs`, IN REPO, NOT LIVE until the owner runs 27): job board without customer contacts, apply/accept, game matching, job limits, application history and SEC-5. Rows marked "IN REPO" are not on the live site yet. Live = 01–26.
+
 **Statuses:** IMPLEMENTED · PARTIALLY IMPLEMENTED · UI ONLY · BACKEND ONLY · MOCKED · BROKEN · NOT IMPLEMENTED · NEEDS VERIFICATION
 **Priority** (of the missing work): P0 critical · P1 core MVP · P2 operational · P3 later · – nothing to do.
 
@@ -40,7 +42,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Profiles | IMPLEMENTED | table `profiles` (own read/update RLS), `/account`, `/me/profile` (booster public profile) | – | – |
 | User roles | IMPLEMENTED | `platform_roles` (owner/admin/support + perms), `team_members` (owner/admin/booster), `10_roles.sql` | – | – |
 | Admin permissions | IMPLEMENTED | `has_perm()`, `preset_perms`, `mfa_ok()` requires TOTP for owners/admins/team leaders when the MFA rule is on, `/roles` | – | – |
-| Booster permissions | PARTIALLY IMPLEMENTED | `18_lockdown.sql`: policy "orders booster scope", trigger `orders_zzz_lockdown`, RPCs `start_job`/`complete_job`/`release_job`; `test_lockdown.sql` | Boosters still see customer contacts on **open** jobs; team leaders can mark paid; 18 live NEEDS VERIFICATION | P0 |
+| Booster permissions | IMPLEMENTED IN REPO (Phase 3, 2026-12-18), NOT LIVE until 27 runs | `18_lockdown.sql` (job buttons only) + `25_admin_order_rpcs.sql` (admin actions checked) + `27_job_board.sql`: plain boosters read only orders assigned to them (RESTRICTIVE policy, SEC-5), apply on the job board, start only assigned jobs in "apply" mode, give back a started job only through an admin-approved release request; `test_job_board.sql`, `test_lockdown.sql` | Live (01–26) still shows open-job contacts until 27 runs. SEC-15/16 (team ledger, Discord posts) still leak contacts | P0 (run 27) |
 | Protected routes | IMPLEMENTED | Client gates (`src/features/admin/StaffGate.tsx`, page-level checks); real enforcement is RLS + RPC checks | – | – |
 | RLS enforcement | IMPLEMENTED | RLS is on for all 49 public tables; 79 policies (see `DATABASE_STATUS.md`) | Some policies too broad (see Security) | P0 |
 | Privilege-escalation prevention | IMPLEMENTED | `set_platform_role`, owner-transfer guard, `profiles` cannot set role; `supabase/tests/test_roles.sql` passes | – | – |
@@ -131,7 +133,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Availability | NOT IMPLEMENTED | No availability column/table | Add to `booster_profiles` | P2 |
 | Booster dashboard | IMPLEMENTED | `/dashboard` (scoped by 18), `/hub` | – | – |
 | Assigned jobs | IMPLEMENTED | "orders booster scope" policy, `OrderList.tsx` | – | – |
-| Job accept / reject | PARTIALLY IMPLEMENTED | `start_job` (take open job, row lock), `release_job` | No offer → accept/decline flow | P1 |
+| Job accept / reject | IMPLEMENTED IN REPO (Phase 3, 2026-12-18), NOT LIVE | Decision D8: boosters apply (`apply_for_job`, optional note), withdraw; an Orders admin accepts (`accept_application`: assigns through the same code as `admin_assign`, declines the others) or declines with a reason. Setting `assignment_mode` = apply (default) / first_come (apply accepts at once). Applications expire when the order is assigned another way, cancelled, archived, refunded or unpaid (trigger `orders_jobs_follow`). Release: before start at once, after start a request an admin approves/rejects. Screens: `/jobs/` (Job board / My applications / My jobs), Applicants and release requests in the order details, stage filter "Applied" with applicant counts, Members → Roles → Jobs settings. `test_job_board.sql`, `tests/unit/jobs.test.tsx`, `tests/e2e/jobs.spec.ts` | Two-session race tested by row lock + unique index + sequential proof (PGlite has one connection); notifications not built (later phase) | – (run 27) |
 | Order progress | PARTIALLY IMPLEMENTED | Status + order chat + staff notes | No progress % / milestones | P3 |
 | Completion evidence | IMPLEMENTED | "Send proof" screenshot upload (`Closeout.tsx`, `submit_job_proof`) | – | – |
 | Boosters cannot create services or set prices | PARTIALLY IMPLEMENTED | Plain boosters: no write policy on `items`, `discount_codes`, `runs` | **Team owners/admins can** insert/update `items` (`items admin insert/update` = `is_team_admin`), manage `discount_codes`, and `save_run` prices (D1) | P0 |
@@ -142,10 +144,10 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 |---|---|---|---|---|
 | Automatic assignment | NOT IMPLEMENTED | – | Later; manual first | P3 |
 | Manual assignment | IMPLEMENTED | Dashboard assign, `bulk_assign`, `route_order` (between teams), Discord "claim" button (`discord` Edge Function) | – | – |
-| Game qualification matching | NOT IMPLEMENTED | – | Eligibility = booster games ∩ order game | P1 |
+| Game qualification matching | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `job_game_ok` / `job_apply_problem` in 27: `booster_profiles.games` must include the order's game (slug or name match); no games = no jobs, the Jobs page links to My public profile; admins can still assign anyone | Boosters with no games on live must add them (owner query in the Phase 3 report) | – |
 | Availability matching | NOT IMPLEMENTED | – | Needs availability (G) | P2 |
-| Workload limits | NOT IMPLEMENTED | – | Max active jobs per booster | P2 |
-| Assignment history | PARTIALLY IMPLEMENTED | `order_events` lines on assignment change | No `order_assignments` table | P1 |
+| Workload limits | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `job_settings.max_active_jobs` (default 3) + `booster_profiles.max_active_jobs` override (`set_booster_max_jobs`, Settings or Teams permission, audited). Active = assigned / in progress / proof review / changes requested (boost orders). Checked on apply and on accept | Admin assign ignores the limit on purpose (admins can override) | – |
+| Assignment history | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `order_applications` (who applied, note, status, decided by/at, reason) and `order_release_requests` keep the history; every assign/accept/decline/release writes an `order_events` line with `actor_id`. Admins see earlier applications in the order details | No separate `order_assignments` table (the applications table covers it) | – |
 | Reassignment | IMPLEMENTED | Staff reassign; `release_job` | – | – |
 | Concurrency protection | IMPLEMENTED | `start_job` uses `select … for update` (18) | No automated concurrency test | P2 |
 | Duplicate assignment prevention | PARTIALLY IMPLEMENTED | Single `orders.assigned_to`; `order_shares` allows several boosters per order (by design for runs) | – | P3 |
@@ -224,7 +226,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | RLS policies | PARTIALLY IMPLEMENTED | 79 policies on 01–18 (+ Phase 1: restrictive `orders never deleted`, `items need permission …`, `discounts need permission …`, `runs only open teams`; none dropped) | Team-admin write policies still exist, now narrowed by the restrictive ones (live since 2026-12-12) | P1 |
 | Server-side authorization | IMPLEMENTED | 218 `security definer` functions, **all** with a fixed `search_path`; checks via `has_perm`, `is_team_admin`, `is_platform_admin` | – | – |
 | Role validation | IMPLEMENTED | `test_roles.sql` | – | – |
-| Sensitive data protection | PARTIALLY IMPLEMENTED | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices | Booster sees customer email/Discord on open jobs | P0 |
+| Sensitive data protection | PARTIALLY IMPLEMENTED (open-job contacts fixed in repo by 27, not live) | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices; SEC-5 policy + `job_board()` without contacts (27) | SEC-15 `team_ledger` and SEC-16 Discord posts still show customer contacts | P0 |
 | Storage security | PARTIALLY IMPLEMENTED | Public bucket `site` (team admin or catalog/content/teams perm); private `order-proofs` (20) with signed reads | Booster docs bucket (T-19) | P2 |
 | IDOR protection | IMPLEMENTED | Orders by owner or by random code; RLS on all reads | Order code is a bearer secret (8 hex chars); acceptable for MVP | P3 |
 | Price manipulation prevention | IMPLEMENTED (LIVE 2026-12-12) | Server pricing + freeze triggers; Phase 1: only Catalog/Discounts permission write items, codes and run prices; customers order from the host team only; solo-team runs refused | – | – |

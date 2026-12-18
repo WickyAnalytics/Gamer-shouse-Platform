@@ -24,13 +24,13 @@ The 2026-12-12 refresh was done by reading code and SQL; the test suites were no
 1. **Inspect the actual repository before changing anything.** Open the files you will touch. Do not trust this handoff
    over the code: if they disagree, the code wins, and you fix the handoff.
 2. **Continue with the highest-priority unfinished task** in `REMAINING_TASKS.md` (lowest ID whose dependencies are done).
-   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05. **Update 2026-12-15:** 19–25 are live (Phase 1, see `KNOWN_ISSUES.md`); T-09 (one order stage, `26_order_stage.sql`) is done in the repo on `phase-2-stage` and not live until the owner runs 26. New migrations start at `27_`.
+   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05. **Update 2026-12-15:** 19–25 are live (Phase 1, see `KNOWN_ISSUES.md`); T-09 (one order stage, `26_order_stage.sql`) is done in the repo on `phase-2-stage` and not live until the owner runs 26. New migrations start at `27_`. **Update 2026-12-18:** Phase 2 (26) is merged and live (live = 01–26). Phase 3 (T-05 + T-10, job board) is done in the repo on `phase-3-jobs`: `27_job_board.sql` and the optional `28_discord_assignment_mode.sql`, not live until the owner runs them. **New migrations start at `29_`.**
 3. **Preserve all existing functionality.** Do not recreate features that already exist. Reuse the existing components,
    RPC wrappers (`src/lib/supabase/rpc/*`) and SQL functions.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (**`23_` is next**: `22_seller_market.sql` took 22). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (**`29_` is next** as of 2026-12-18; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

@@ -156,6 +156,7 @@ export type Database = {
           views: number
           created_at: string
           updated_at: string
+          max_active_jobs: number | null
         };
         Insert: {
           user_id: string
@@ -173,6 +174,7 @@ export type Database = {
           views?: number
           created_at?: string
           updated_at?: string
+          max_active_jobs?: number | null
         };
         Update: {
           user_id?: string
@@ -190,6 +192,7 @@ export type Database = {
           views?: number
           created_at?: string
           updated_at?: string
+          max_active_jobs?: number | null
         };
         Relationships: [];
       };
@@ -781,6 +784,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      job_settings: {
+        Row: {
+          id: number
+          assignment_mode: string
+          max_active_jobs: number
+          updated_at: string
+          updated_by: string | null
+        };
+        Insert: {
+          id?: number
+          assignment_mode?: string
+          max_active_jobs?: number
+          updated_at?: string
+          updated_by?: string | null
+        };
+        Update: {
+          id?: number
+          assignment_mode?: string
+          max_active_jobs?: number
+          updated_at?: string
+          updated_by?: string | null
+        };
+        Relationships: [];
+      };
       market_categories: {
         Row: {
           id: string
@@ -988,6 +1015,42 @@ export type Database = {
           unpaid_hours?: number
           updated_by?: string | null
           updated_at?: string
+        };
+        Relationships: [];
+      };
+      order_applications: {
+        Row: {
+          id: string
+          order_id: string
+          booster_id: string
+          note: string | null
+          status: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+        };
+        Insert: {
+          id?: string
+          order_id: string
+          booster_id: string
+          note?: string | null
+          status?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+        };
+        Update: {
+          id?: string
+          order_id?: string
+          booster_id?: string
+          note?: string | null
+          status?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
         };
         Relationships: [];
       };
@@ -1207,6 +1270,42 @@ export type Database = {
           by_user?: string | null
           by_name?: string | null
           at?: string
+        };
+        Relationships: [];
+      };
+      order_release_requests: {
+        Row: {
+          id: string
+          order_id: string
+          booster_id: string
+          reason: string | null
+          status: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+        };
+        Insert: {
+          id?: string
+          order_id: string
+          booster_id: string
+          reason?: string | null
+          status?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+        };
+        Update: {
+          id?: string
+          order_id?: string
+          booster_id?: string
+          reason?: string | null
+          status?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
         };
         Relationships: [];
       };
@@ -2195,6 +2294,12 @@ export type Database = {
     Views: {
     };
     Functions: {
+      accept_application: {
+        Args: {
+          p_application: string | null
+        };
+        Returns: undefined;
+      };
       add_team_member: {
         Args: {
           p_team: string | null
@@ -2304,6 +2409,20 @@ export type Database = {
           p_note?: string | null
         };
         Returns: string;
+      };
+      apply_for_job: {
+        Args: {
+          p_order: string | null
+          p_note?: string | null
+        };
+        Returns: Json;
+      };
+      approve_release: {
+        Args: {
+          p_request: string | null
+          p_note?: string | null
+        };
+        Returns: undefined;
       };
       assert_stage: {
         Args: {
@@ -2936,6 +3055,13 @@ export type Database = {
         };
         Returns: string;
       };
+      decline_application: {
+        Args: {
+          p_application: string | null
+          p_reason?: string | null
+        };
+        Returns: undefined;
+      };
       delete_order_login: {
         Args: {
           p_code: string | null
@@ -3089,17 +3215,128 @@ export type Database = {
         };
         Returns: string;
       };
+      job_accept_core: {
+        Args: {
+          o: string | null
+          a: string | null
+          p_detail: string | null
+        };
+        Returns: undefined;
+      };
+      job_active_count: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
+      };
+      job_apply_problem: {
+        Args: {
+          o: string | null
+          p_user: string | null
+        };
+        Returns: string;
+      };
+      job_board: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      job_booster_card: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: Json;
+      };
+      job_booster_check: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
+      job_boosters_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       job_check: {
         Args: {
           o: string | null
         };
         Returns: undefined;
       };
+      job_earnings: {
+        Args: {
+          o: string | null
+        };
+        Returns: number;
+      };
+      job_game_ok: {
+        Args: {
+          p_games: string[] | null
+          o: string | null
+        };
+        Returns: boolean;
+      };
+      job_is_open: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
+      };
+      job_lines: {
+        Args: {
+          o: string | null
+        };
+        Returns: Json;
+      };
+      job_max_for: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
+      };
+      job_member: {
+        Args: {
+          o: string | null
+          p_user: string | null
+        };
+        Returns: boolean;
+      };
+      job_mode: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
       job_name: {
         Args: {
           o: string | null
         };
         Returns: string;
+      };
+      job_public: {
+        Args: {
+          o: string | null
+        };
+        Returns: Json;
+      };
+      job_ref: {
+        Args: {
+          p_id: string | null
+        };
+        Returns: string;
+      };
+      job_release_request_core: {
+        Args: {
+          o: string | null
+          p_reason: string | null
+        };
+        Returns: string;
+      };
+      job_settings_get: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      job_settings_save: {
+        Args: {
+          p_mode: string | null
+          p_max: number | null
+        };
+        Returns: Json;
       };
       join_order: {
         Args: {
@@ -3299,6 +3536,14 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      my_job_applications: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      my_jobs: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       my_orders: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -3376,9 +3621,34 @@ export type Database = {
         };
         Returns: string[];
       };
+      order_applicants: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: Json;
+      };
+      order_assign_to: {
+        Args: {
+          o: string | null
+          p_user: string | null
+          p_reason: string | null
+        };
+        Returns: string;
+      };
       order_awaits_payment: {
         Args: {
           o: string | null
+        };
+        Returns: boolean;
+      };
+      order_booster_own_job: {
+        Args: {
+          p_id: string | null
+          p_team: string | null
+          p_fulfil: string | null
+          p_req: string | null
+          p_assigned: string | null
+          p_client: string | null
         };
         Returns: boolean;
       };
@@ -3710,6 +3980,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      reject_release: {
+        Args: {
+          p_request: string | null
+          p_reason?: string | null
+        };
+        Returns: undefined;
+      };
       release_job: {
         Args: {
           p_order: string | null
@@ -3722,6 +3999,13 @@ export type Database = {
           p_user: string | null
         };
         Returns: undefined;
+      };
+      request_release: {
+        Args: {
+          p_order: string | null
+          p_reason?: string | null
+        };
+        Returns: string;
       };
       resolve_dispute: {
         Args: {
@@ -3938,6 +4222,13 @@ export type Database = {
         Args: {
           p_order: string | null
           p_note: string | null
+        };
+        Returns: undefined;
+      };
+      set_booster_max_jobs: {
+        Args: {
+          p_user: string | null
+          p_max: number | null
         };
         Returns: undefined;
       };
@@ -4187,6 +4478,12 @@ export type Database = {
           p_team: string | null
         };
         Returns: string;
+      };
+      withdraw_application: {
+        Args: {
+          p_application: string | null
+        };
+        Returns: undefined;
       };
       withdraw_booster_application: {
         Args: Record<PropertyKey, never>;

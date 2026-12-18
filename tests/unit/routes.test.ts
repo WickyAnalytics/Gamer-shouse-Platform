@@ -23,6 +23,7 @@ const CASES: Array<[string, string | null]> = [
   ["#/page/cookies", "/page/cookies/"],
   ["#/pages", "/pages/"],
   ["#/dashboard", "/dashboard/"],
+  ["#/jobs", "/jobs/"],
   ["#/hub", "/hub/"],
   ["#/admin", "/admin/"],
   ["#/account", "/account/"],

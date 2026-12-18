@@ -137,9 +137,14 @@ export function MobileSheetMenu({
             </>
           ) : null}
           {ctx.booster ? (
-            <L onPick={close} href={routes.myProfile()} icon="🪪">
-              My public profile
-            </L>
+            <>
+              <L onPick={close} href={routes.jobs()} icon="🧰">
+                Jobs
+              </L>
+              <L onPick={close} href={routes.myProfile()} icon="🪪">
+                My public profile
+              </L>
+            </>
           ) : null}
         </>
       ) : null}

@@ -16,7 +16,7 @@ export type Ctx = {
   host: string | null;
   proof?: Record<string, CloseoutState>;
   /** order id → actions. undefined while loading; an order missing from it gets no buttons but Details. */
-  acts?: Record<string, { stage: OrderStage | null; actions: StaffAction[] }>;
+  acts?: Record<string, { stage: OrderStage | null; actions: StaffAction[]; applicants?: number | null; release_requested?: boolean }>;
 };
 type Team = { id: string; name: string; is_host?: boolean | null };
 export type OrderAct =
@@ -27,6 +27,7 @@ export type OrderAct =
   | "complete"
   | "closeout"
   | "release"
+  | "request_release"
   | "reopen"
   | "paid"
   | "archive"
@@ -59,6 +60,7 @@ function Acts({
     </button>
   );
   const proofWaiting = (ctx.acts?.[o.id]?.stage ?? o.stage) === "proof_review";
+  const applicants = ctx.acts?.[o.id]?.applicants ?? 0;
   return (
     <div className="ord-acts">
       {has("accept") ? b("accept", "Accept order", "primary") : null}
@@ -68,6 +70,18 @@ function Acts({
       {has("record_payout") ? b("closeout", "Pay booster", "primary") : null}
       {has("view_proof") && !has("check_proof") && !has("record_payout") ? b("closeout", "Proof & payment", "ghost") : null}
       {has("release_job") ? b("release", "Release job", "ghost") : null}
+      {has("request_release") ? b("request_release", "Ask to release", "ghost") : null}
+      {/* the job board (27_job_board.sql): applicants and release requests are answered in Details */}
+      {has("approve_release") ? (
+        <button key="rel" className={btn("sm p1")} data-oact="release-request" onClick={() => onAct("details", o)}>
+          Release request
+        </button>
+      ) : null}
+      {has("accept_application") ? (
+        <button key="apps" className={btn("sm p1")} data-oact="applicants" onClick={() => onAct("details", o)}>
+          {applicants === 1 ? "1 applicant" : `${applicants} applicants`}
+        </button>
+      ) : null}
       {has("reopen") ? b("reopen", "Reopen", "ghost") : null}
       {has("take") ? b("take", "Take it", "ghost") : null}
       {has("pass") ? (

@@ -137,10 +137,25 @@ export type StaffAction =
   | "take"
   | "pass"
   | "accept"
-  | "decline";
+  | "decline"
+  // the job board (27_job_board.sql, rpc/jobs.ts)
+  | "apply"
+  | "withdraw_application"
+  | "accept_application"
+  | "decline_application"
+  | "request_release"
+  | "approve_release"
+  | "reject_release";
 /** Buyer buttons on the track page. */
 export type BuyerAction = "pay" | "confirm" | "review" | "open_dispute" | "chat";
-export type OrderActions = { id: string; stage: OrderStage | null; actions: StaffAction[] };
+/** applicants: active applications (Orders permission only, else null); release_requested: a pending release request. */
+export type OrderActions = {
+  id: string;
+  stage: OrderStage | null;
+  actions: StaffAction[];
+  applicants?: number | null;
+  release_requested?: boolean;
+};
 
 /** Buyer: what track_order shows, plus `stage` (only for whoever may act as the client) and `actions`. */
 export const orderViewCode = <T = Json>(code: string) =>

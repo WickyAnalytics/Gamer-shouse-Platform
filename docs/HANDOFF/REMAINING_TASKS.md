@@ -7,6 +7,8 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 
 **Phase 1 DONE and LIVE (2026-12-12; PR #6 merged `109a691`; live has 01–25):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.
 
+**Phase 2 (T-09) is merged and LIVE (live = 01–26, owner ran 26 on 2026-12-15).** **Phase 3 (2026-12-18): IN REPO on branch `phase-3-jobs`, NOT LIVE** until the owner runs `27_job_board.sql` (and, with his OK, the optional `28_discord_assignment_mode.sql`) and merges the branch. It does T-05 and T-10.
+
 **Migration numbers:** `22_seller_market.sql` took number 22 after this roadmap was written, so every new-migration name below is shifted by one (the roadmap first said `22_archive_only`, it is now `23_archive_only`, and so on). Always use the next free number.
 Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
 drops a policy/column, deletes data, or changes live payments needs george's explicit OK first.
@@ -93,7 +95,10 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Acceptance:** SQL test: team admin without perms cannot insert/update a service, change a run price, create a code, or
   mark paid; platform staff can.
 
-### T-05 Job board without customer contacts
+### T-05 Job board without customer contacts: DONE IN REPO (Phase 3, 2026-12-18), not live until the owner runs 27
+- **Done:** `27_job_board.sql`: `job_board()` (game, lines + options, qty/runs, created, ETA, applicant count, estimated
+  earnings; no name/e-mail/Discord/notes/client id/order code) and the RESTRICTIVE policy "orders boosters see own jobs
+  only" (SEC-5). Tests: `test_job_board.sql` A–B, `tests/e2e/jobs.spec.ts`. Still leaking elsewhere: SEC-15, SEC-16.
 - **Priority:** P0 · **Dependencies:** T-01
 - **Description:** Open jobs are shown to boosters through an RPC/view that returns game, service, options, price share and
   ETA but no name/email/Discord. The booster policy then only returns their assigned jobs.
@@ -131,7 +136,14 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Not done (later phases):** REFUND_PENDING (T-16), `applied` (Phase 3 job board), using `assert_stage` inside the
   order functions (only when a phase changes a rule).
 
-### T-10 Assignment: eligibility, offer/accept, history
+### T-10 Assignment: eligibility, offer/accept, history: DONE IN REPO (Phase 3, 2026-12-18), not live until 27 runs
+- **Done (decision D8, boosters apply, an admin accepts):** `order_applications` (instead of `order_assignments`),
+  `order_release_requests`, `job_settings` (assignment mode apply/first_come, max active jobs), per-booster limit,
+  eligibility by `booster_profiles.games`, RPCs `apply_for_job`, `withdraw_application`, `accept_application`,
+  `decline_application`, `request_release`, `approve_release`, `reject_release`, stage `applied`, `/jobs/` page,
+  applicants in the order details, Jobs settings tab. Discord claim: optional `28_discord_assignment_mode.sql` (owner OK).
+  The two-session race is covered by the row lock + unique index + a sequential proof (PGlite has one connection).
+- **Original plan (kept for reference):**
 - **Dependencies:** T-05, T-09 · **Database:** `27_assignments.sql`: `order_assignments` (order, booster, status
   offered/accepted/declined/released/removed, by, at), unique partial index "one active assignee", RPCs
   `offer_job`, `accept_job`, `decline_job` with `for update`; eligibility = booster `booster_profiles.games` contains the

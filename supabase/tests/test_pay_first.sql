@@ -66,8 +66,15 @@ select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 update public.orders set payment_status = 'paid' where code = pf.v('o1');
 select set_config('request.jwt.claims', '', false);
 select pf.ok(public.discord_order_payload(pf.v('id1')::uuid)->'message'->'embeds'->0->>'title' ~* 'paid' and public.discord_order_payload(pf.v('id1')::uuid)->'message'->'embeds'->0->>'title' !~* 'waiting', 'Discord title says paid');
+-- (27_job_board.sql: open jobs are on the job board, not readable as orders (SEC-5), and in 'apply' mode an admin picks
+--  the booster; here the owner assigns it, then the booster starts it)
+-- discord_order_action (section 4) set request.jwt.claim.sub for the rest of this transaction: clear it
+select set_config('request.jwt.claim.sub', '', false);
 select pf.as_user(pf.u('192'));
-select pf.ok((select count(*) from public.orders where code = pf.v('o1')) = 1, 'paid order is on the open job list');
+select pf.ok((select count(*) from public.orders where code = pf.v('o1')) = 0, 'paid open order is not readable as an order (job board only)');
+reset role;
+select pf.as_user(pf.u('0a')); select public.admin_assign(pf.v('id1')::uuid, pf.u('192'), 'picked'); reset role;
+select pf.as_user(pf.u('192'));
 select public.start_job(pf.v('id1')::uuid);
 reset role;
 -- (20_closeout.sql: only an admin completes, after checking proof; here the database itself completes it)
@@ -99,8 +106,10 @@ insert into pf.box values ('o3', public.create_order('gamers-house', 'wow', 'Old
 reset role;
 alter table public.orders enable trigger orders_pay_first_new;
 select pf.ok((select payment_plan = 'after' from public.orders where code = pf.v('o3')), 'older order keeps pay after');
+-- (27: the booster gets it from an admin; an unpaid pay-after order is not on the job board, which lists paid orders only)
+select pf.as_user(pf.u('0a')); select public.admin_assign((select id from public.orders where code = pf.v('o3')), pf.u('192'), 'picked'); reset role;
 select pf.as_user(pf.u('192'));
-select pf.ok((select count(*) from public.orders where code = pf.v('o3')) = 1, 'older unpaid order still on the open list');
+select pf.ok((select count(*) from public.orders where code = pf.v('o3')) = 1, 'older unpaid order visible once assigned');
 select public.start_job((select id from public.orders where code = pf.v('o3')));
 reset role;
 select pf.ok((select status = 'in_progress' from public.orders where code = pf.v('o3')), 'older pay-after order starts unpaid');

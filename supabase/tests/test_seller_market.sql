@@ -229,6 +229,8 @@ select sm.as_anon();
 insert into sm.box values ('b1', public.create_order('gamers-house', 'wow', 'Boost Client', 'bc#1', null, '[]', 'normal boost order', 'after'));
 reset role;
 update public.orders set payment_status = 'paid' where code = sm.v('b1');
+-- (27_job_board.sql: in 'apply' mode an admin picks the booster; open jobs are read through job_board(), not the table)
+select sm.as_user(sm.u('0a')); select public.admin_assign((select id from public.orders where code = sm.v('b1')), sm.u('307'), 'picked'); reset role;
 select sm.as_user(sm.u('307'));
 select public.start_job((select id from public.orders where code = sm.v('b1')));
 reset role;

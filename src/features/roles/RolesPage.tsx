@@ -15,6 +15,7 @@ import * as R from "@/lib/supabase/rpc/roles";
 import { routes } from "@/lib/routes";
 import { download } from "@/features/hub/lib";
 import { Members } from "./Members";
+import { JobSettings } from "@/features/jobs/JobSettings";
 import { PermBoxes, RoleOptions } from "./RoleDialogs";
 import { auditCsv, diff, ROLE_NAME, whenFmt, type AuditRow } from "./lib";
 
@@ -54,12 +55,15 @@ export function RolesPage() {
   const sp = useSearchParams();
   const canUsers = can(auth, "users"), canTeams = can(auth, "teams"), owner = !!a.owner;
   const canMarket = owner || canUsers || can(auth, "catalog") || can(auth, "payouts") || can(auth, "settings");
+  // the job board settings (27_job_board.sql): Settings saves the mode and limit; Settings or Teams sets a booster's own limit
+  const canJobs = owner || can(auth, "settings") || canTeams;
   const tabs = (
     [
       canUsers && ["people", "Members"],
       canUsers && ["invites", "Invites"],
       (canTeams || a.team_leader) && ["apps", "Booster applications"],
       canMarket && ["market", "Marketplace"],
+      canJobs && ["jobs", "Jobs"],
       ["security", "Two-factor sign-in"],
       owner && ["audit", "Audit log"],
     ] as ([string, string] | false)[]
@@ -95,6 +99,7 @@ export function RolesPage() {
           {tab === "invites" ? <Invites owner={owner} /> : null}
           {tab === "apps" ? <Apps canTeams={canTeams} /> : null}
           {tab === "market" ? <MarketAdmin owner={owner} /> : null}
+          {tab === "jobs" ? <JobSettings canLimits={owner || can(auth, "settings") || canTeams} /> : null}
           {tab === "audit" ? <Audit /> : null}
           {tab === "security" ? <Security owner={owner} /> : null}
         </div>

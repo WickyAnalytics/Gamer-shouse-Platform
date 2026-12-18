@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
@@ -34,6 +35,8 @@ import { STAFF_STAGE } from "../StageBadge";
 import { openOrderDetail } from "./OrderDetail";
 import { openCloseout, openSendProof } from "./Closeout";
 import { money } from "@/features/pricing/lib/money";
+import { routes } from "@/lib/routes";
+import { requestRelease } from "@/lib/supabase/rpc/jobs";
 
 type Member = { user_id: string; team_id: string; display_name: string; role: string };
 
@@ -129,6 +132,11 @@ function Dashboard() {
     const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
       start: () => startJob(o.id),
       release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
+      // after the start an admin decides (27_job_board.sql)
+      request_release: () => {
+        const why = window.prompt(`Why do you need to give order ${o.code} back? An admin reads this before deciding.`);
+        return why !== null && requestRelease(o.id, why);
+      },
     };
     const job = jobs[a];
     if (job)
@@ -141,6 +149,7 @@ function Dashboard() {
           {
             start: "You took this job. Good luck!",
             release: "Job released.",
+            request_release: "Request sent. An admin will answer soon.",
           }[a as "start"],
         );
       });
@@ -174,6 +183,7 @@ function Dashboard() {
         actions: actsOf(c, o.id),
         me: uid,
         teams,
+        onChanged: refresh,
         onSave: async (ord, patch) => {
           const { __team, ...p } = patch as Record<string, unknown> & { __team?: string };
           if (__team !== undefined)
@@ -225,6 +235,16 @@ function Dashboard() {
   };
 
   const rows = useMemo(() => applyFilters(list, ui), [list, ui]);
+  // how many orders are in each stage (the stage filter shows it), and the applicants waiting (27_job_board.sql)
+  const stageCount = useMemo(() => {
+    const n: Partial<Record<string, number>> = {};
+    for (const o of list) {
+      const s = acts[o.id]?.stage ?? o.stage;
+      if (s && !o.archived) n[s] = (n[s] ?? 0) + 1;
+    }
+    return n;
+  }, [list, acts]);
+  const applicantsTotal = useMemo(() => Object.values(acts).reduce((t, a) => t + (a.applicants ?? 0), 0), [acts]);
   const k = kpisOf(list);
   const set = (p: Partial<DashUi>) => setUi((u) => ({ ...u, ...p }));
   const tile = (v: React.ReactNode, l: string, cls: string) => (
@@ -241,6 +261,11 @@ function Dashboard() {
           <p className="muted">New requests, work in progress and payments in one place.</p>
         </div>
         <div className="dash-actions">
+          {ctx.booster ? (
+            <Link className={btn("ghost sm")} href={routes.jobs()} data-act="jobs">
+              Job board
+            </Link>
+          ) : null}
           {ctx.admin ? (
             <>
               <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>
@@ -359,9 +384,10 @@ function Dashboard() {
         </select>
         <select id="dash-stage" aria-label="Stage" value={ui.stage} onChange={(e) => set({ stage: e.target.value })}>
           <option value="">Any stage</option>
-          {ORDER_STAGES.filter((k2) => k2 !== "applied").map((k2) => (
+          {ORDER_STAGES.map((k2) => (
             <option key={k2} value={k2}>
               {STAFF_STAGE[k2]}
+              {stageCount[k2] ? ` (${stageCount[k2]}${k2 === "applied" && applicantsTotal ? ` · ${applicantsTotal} applicants` : ""})` : ""}
             </option>
           ))}
         </select>
