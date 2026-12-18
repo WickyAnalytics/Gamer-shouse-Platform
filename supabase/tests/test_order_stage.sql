@@ -234,10 +234,11 @@ select os.as_user(os.u('b01')); select public.submit_job_proof(os.id('o15'), arr
 select os.is('o15', 'proof_review', 'new proof');
 select os.as_user(os.u('a01')); select public.review_order_proof(os.id('o15'), true, 'fine'); select os.as_db();
 select os.is('o15', 'awaiting_customer', 'review_order_proof (Checked)');
-select os.as_user(os.u('a02')); select public.record_payout(os.id('o15'), array[os.v('o15') || '/payout/one.png'], 20, 'PayPal'); select os.as_db();
-select os.is('o15', 'paid_out', 'record_payout');
+-- 29 (payout gate, D9): the client confirms first, then the booster is paid
 select os.as_user(os.u('c01')); select public.confirm_order(os.v('code_o15')); select os.as_db();
-select os.is('o15', 'paid_out', 'confirm_order after the payout');
+select os.is('o15', 'completed', 'confirm_order');
+select os.as_user(os.u('a02')); select public.record_payout(os.id('o15'), array[os.v('o15') || '/payout/one.png'], 20, 'PayPal'); select os.as_db();
+select os.is('o15', 'paid_out', 'record_payout after the confirmation');
 -- o16: mark paid → booster starts → proof → check → client confirms → dispute → redo (reopen with a nested closeout reset)
 select os.as_user(os.u('a02')); select public.admin_mark_paid(os.id('o16'), 'bank transfer seen'); select os.as_db();
 select os.is('o16', 'open', 'admin_mark_paid');
@@ -364,16 +365,16 @@ grant execute on function os.same_visibility(text) to authenticated;
 
 -- 1. a guest buyer with the code (and a visitor without it learns nothing new)
 select os.as_anon();
-select os.ok((public.order_view_code(os.v('code_g1')) - 'stage' - 'actions') = public.track_order(os.v('code_g1')), 'guest: the same fields as track_order');
+select os.ok((public.order_view_code(os.v('code_g1')) - 'stage' - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_g1')), 'guest: the same fields as track_order');
 select os.ok(public.order_view_code(os.v('code_g1'))->>'stage' = 'awaiting_payment', 'guest: sees the stage of their order');
 select os.eq(os.check('guest', 'g1', 'buyer'), array['pay', 'open_dispute', 'chat'], 'guest: pay, report a problem, chat');
 select os.ok(public.order_view_code(os.v('code_p1'))->>'stage' is null and public.order_view_code(os.v('code_p1'))->'actions' = '[]', 'a visitor with a signed-in client''s code: no stage, no buttons');
-select os.ok((public.order_view_code(os.v('code_p1')) - 'stage' - 'actions') = public.track_order(os.v('code_p1')), 'and no more than track_order');
+select os.ok((public.order_view_code(os.v('code_p1')) - 'stage' - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_p1')), 'and no more than track_order');
 select os.ok(public.order_view_code('GH-NOPE0000') is null, 'unknown code: nothing');
 select os.expect('visitors cannot use the staff view', format($q$select public.order_view(%L)$q$, os.id('p1')), 'permission denied');
 -- 2. the signed-in client
 select os.as_user(os.u('c01'));
-select os.ok((public.order_view_code(os.v('code_p1')) - 'stage' - 'actions') = public.track_order(os.v('code_p1')), 'client: the same fields as track_order');
+select os.ok((public.order_view_code(os.v('code_p1')) - 'stage' - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_p1')), 'client: the same fields as track_order');
 select os.eq(os.check('client p1', 'p1', 'buyer'), array['pay', 'open_dispute', 'chat'], 'client, unpaid: pay, report a problem, chat');
 select os.eq(os.check('client p2', 'p2', 'buyer'), array['open_dispute', 'chat'], 'client, paid: no pay button');
 select os.eq(os.check('client p6', 'p6', 'buyer'), array['confirm', 'review', 'open_dispute', 'chat'], 'client, done: confirm, review, report, chat');
@@ -408,7 +409,7 @@ select os.eq(os.check('orders mk', 'mk', 'staff'), '{}', 'orders admin, market o
 select os.as_user(os.u('a02'));
 select os.same_visibility('payments admin');
 select os.eq(os.check('pay p1', 'p1', 'staff'), array['mark_paid'], 'payments admin, unpaid: Mark paid');
-select os.eq(os.check('pay p6', 'p6', 'staff'), array['record_payout', 'view_proof'], 'payouts admin, checked: Pay booster');
+select os.eq(os.check('pay p6', 'p6', 'staff'), array['view_proof'], 'payouts admin, checked but the client has not confirmed: no Pay booster yet (29)');
 select os.eq(os.check('pay p2', 'p2', 'staff'), '{}', 'payments admin, paid and open: nothing');
 -- (also) a team leader of the host team
 select os.as_user(os.u('101'));

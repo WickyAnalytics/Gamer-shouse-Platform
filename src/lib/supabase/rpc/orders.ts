@@ -42,24 +42,34 @@ export const claimOrder = (code: string) => call("claim_order", { p_code: code }
 
 // Booster job buttons (18_lockdown.sql). Boosters can't change orders directly; these check the rules in SQL.
 export const startJob = (orderId: string) => call("start_job", { p_order: orderId });
-export const completeJob = (orderId: string, note?: string | null) => call("complete_job", { p_order: orderId, p_note: note || null });
+export const completeJob = (orderId: string, note?: string | null) =>
+  call("complete_job", { p_order: orderId, p_note: note || null });
 export const releaseJob = (orderId: string) => call("release_job", { p_order: orderId });
 
 // Admin order actions (23_archive_only.sql, 25_admin_order_rpcs.sql). Each checks the permission in SQL, locks the order, writes an
 // order event and refuses marketplace orders. The dashboard never writes status, payment, assignment or archive directly.
-export const adminArchive = (orderId: string, reason?: string | null) => call("admin_archive", { p_order: orderId, p_reason: reason || null });
-export const adminUnarchive = (orderId: string, reason?: string | null) => call("admin_unarchive", { p_order: orderId, p_reason: reason || null });
+export const adminArchive = (orderId: string, reason?: string | null) =>
+  call("admin_archive", { p_order: orderId, p_reason: reason || null });
+export const adminUnarchive = (orderId: string, reason?: string | null) =>
+  call("admin_unarchive", { p_order: orderId, p_reason: reason || null });
 /** Orders permission. userId null = take the order off its booster (back to pending). */
 export const adminAssign = (orderId: string, userId: string | null, reason?: string | null) =>
   call("admin_assign", { p_order: orderId, p_user: userId, p_reason: reason || null });
 /** Payments permission. The note (how it was paid) is required. */
-export const adminMarkPaid = (orderId: string, note: string) => call("admin_mark_paid", { p_order: orderId, p_note: note });
-export const adminCancel = (orderId: string, reason: string) => call("admin_cancel", { p_order: orderId, p_reason: reason });
+export const adminMarkPaid = (orderId: string, note: string) =>
+  call("admin_mark_paid", { p_order: orderId, p_note: note });
+export const adminCancel = (orderId: string, reason: string) =>
+  call("admin_cancel", { p_order: orderId, p_reason: reason });
 export const adminReopen = (orderId: string, reason: string, status?: "pending" | "in_progress" | null) =>
   call("admin_reopen", { p_order: orderId, p_reason: reason, p_status: status || null });
 
 // Admin check and payout (20_closeout.sql). Only an admin completes an order, after checking the booster's proof screenshots.
-export type CloseoutState = { order_id: string; work_state: "none" | "submitted" | "sent_back" | "checked"; checked: boolean; payout_sent: boolean };
+export type CloseoutState = {
+  order_id: string;
+  work_state: "none" | "submitted" | "sent_back" | "checked";
+  checked: boolean;
+  payout_sent: boolean;
+};
 export type Closeout = {
   closeout: {
     work_state: CloseoutState["work_state"];
@@ -84,12 +94,28 @@ export const submitJobProof = (orderId: string, paths: string[], note?: string |
   call("submit_job_proof", { p_order: orderId, p_paths: paths, p_note: note || null });
 export const reviewOrderProof = (orderId: string, checked: boolean, note?: string | null) =>
   call("review_order_proof", { p_order: orderId, p_checked: checked, p_note: note || null });
-export const sendBackProof = (orderId: string, note: string) => call("send_back_proof", { p_order: orderId, p_note: note });
-export const recordPayout = (orderId: string, paths: string[], amount: number | null, method?: string | null, note?: string | null) =>
-  call("record_payout", { p_order: orderId, p_paths: paths, p_amount: amount, p_method: method || null, p_note: note || null });
-export const orderCloseout = (orderId: string) => call<"order_closeout_get", Closeout>("order_closeout_get", { p_order: orderId });
-export const closeoutStates = () => call<"closeout_states", CloseoutState[] | null>("closeout_states").then((r) => r ?? []);
-export const orderChat = <T = Json>(code: string) => call<"order_chat", T[] | null>("order_chat", { p_code: code }).then((r) => r ?? []);
+export const sendBackProof = (orderId: string, note: string) =>
+  call("send_back_proof", { p_order: orderId, p_note: note });
+export const recordPayout = (
+  orderId: string,
+  paths: string[],
+  amount: number | null,
+  method?: string | null,
+  note?: string | null,
+) =>
+  call("record_payout", {
+    p_order: orderId,
+    p_paths: paths,
+    p_amount: amount,
+    p_method: method || null,
+    p_note: note || null,
+  });
+export const orderCloseout = (orderId: string) =>
+  call<"order_closeout_get", Closeout>("order_closeout_get", { p_order: orderId });
+export const closeoutStates = () =>
+  call<"closeout_states", CloseoutState[] | null>("closeout_states").then((r) => r ?? []);
+export const orderChat = <T = Json>(code: string) =>
+  call<"order_chat", T[] | null>("order_chat", { p_code: code }).then((r) => r ?? []);
 export const postOrderMessage = (code: string, body: string, pass: string | null = null) =>
   pass
     ? call("post_order_message_checked", { p_captcha: pass, p_code: code, p_body: body })
@@ -155,14 +181,47 @@ export type OrderActions = {
   actions: StaffAction[];
   applicants?: number | null;
   release_requested?: boolean;
+  /** 29: when the order confirms itself (done, waiting for the client); null otherwise */
+  confirm_due?: string | null;
+  /** 29 (Payouts permission): why the booster can't be paid yet, e.g. waiting for the client or an open dispute */
+  payout_wait?: string | null;
+};
+
+/** 29_confirm_and_payout_gate.sql: confirms the orders whose protection period ended with no problem report. Anyone may
+ *  call it (it only applies what is due); the pages call it before showing orders. Never fails the page: before 29 is
+ *  run it simply does nothing. */
+export const orderTick = () => call<"order_tick", number>("order_tick", {}).catch(() => 0);
+
+/** One step of the client's timeline on the track page (29). */
+export type TimelineStep = {
+  key: "paid" | "assigned" | "in_progress" | "proof" | "confirm" | "completed";
+  label: string;
+  state: "done" | "now" | "todo";
+  at: string | null;
 };
 
 /** Buyer: what track_order shows, plus `stage` (only for whoever may act as the client) and `actions`. */
 export const orderViewCode = <T = Json>(code: string) =>
-  call<"order_view_code", (T & { stage: OrderStage | null; actions: BuyerAction[] }) | null>("order_view_code", { p_code: code });
+  orderTick().then(() =>
+    call<
+      "order_view_code",
+      | (T & {
+          stage: OrderStage | null;
+          actions: BuyerAction[];
+          timeline?: TimelineStep[] | null;
+          confirm_due?: string | null;
+        })
+      | null
+    >("order_view_code", { p_code: code }),
+  );
 /** Staff / booster: one order they can read today, plus stage and actions (null when they can't read it). */
 export const orderView = <T = Json>(orderId: string) =>
-  call<"order_view", (T & { stage: OrderStage | null; actions: StaffAction[] }) | null>("order_view", { p_order: orderId });
+  call<"order_view", (T & { stage: OrderStage | null; actions: StaffAction[] }) | null>("order_view", {
+    p_order: orderId,
+  });
 /** Staff / booster: stage and actions for the dashboard list (only orders the caller can read). */
 export const orderViews = (ids: string[]) =>
-  ids.length ? call<"order_views", OrderActions[] | null>("order_views", { p_ids: ids }).then((r) => r ?? []) : Promise.resolve([] as OrderActions[]);
+  ids.length
+    ? // the dashboard runs orderTick (29) before it loads the list, so the buttons see the same orders
+      call<"order_views", OrderActions[] | null>("order_views", { p_ids: ids }).then((r) => r ?? [])
+    : Promise.resolve([] as OrderActions[]);

@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import {
   jobBoostersAdmin,
   jobSettingsGet,
+  jobProtectionSave,
   jobSettingsSave,
   jobsFriendly,
   setBoosterMaxJobs,
@@ -47,7 +48,10 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
           const f = new FormData(e.currentTarget);
           setBusy(true);
           try {
-            const r = await jobSettingsSave(String(f.get("mode")) as AssignmentMode, Number(f.get("max")));
+            let r = await jobSettingsSave(String(f.get("mode")) as AssignmentMode, Number(f.get("max")));
+            // 29: the buyer protection period (only shown once 29 is run)
+            if (f.has("protection") && Number(f.get("protection")) !== r.protection_days)
+              r = await jobProtectionSave(Number(f.get("protection")));
             qc.setQueryData(["job-settings"], r);
             toast("Saved");
           } catch (er) {
@@ -62,25 +66,56 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
           <label className="row l">
             <input type="radio" name="mode" value="apply" defaultChecked={s.assignment_mode === "apply"} />
             <span>
-              <b>Boosters apply, an admin picks</b> (recommended). Boosters apply on the job board; an admin with the Orders
-              permission accepts one in the order details.
+              <b>Boosters apply, an admin picks</b> (recommended). Boosters apply on the job board; an admin with the
+              Orders permission accepts one in the order details.
             </span>
           </label>
           <label className="row l">
             <input type="radio" name="mode" value="first_come" defaultChecked={s.assignment_mode === "first_come"} />
             <span>
-              <b>First come, first served.</b> The first booster who takes the job gets it at once (they still need the game on
-              their profile and room under their job limit).
+              <b>First come, first served.</b> The first booster who takes the job gets it at once (they still need the
+              game on their profile and room under their job limit).
             </span>
           </label>
         </fieldset>
         <label>
           Most active jobs per booster
-          <input name="max" type="number" min={1} max={50} defaultValue={s.max_active_jobs} required disabled={!s.can_edit || busy} />
+          <input
+            name="max"
+            type="number"
+            min={1}
+            max={50}
+            defaultValue={s.max_active_jobs}
+            required
+            disabled={!s.can_edit || busy}
+          />
         </label>
         <p className="muted">
-          Active = assigned, in progress, proof waiting or proof sent back. You can give one booster a different number below.
+          Active = assigned, in progress, proof waiting or proof sent back. You can give one booster a different number
+          below.
         </p>
+        {s.protection_days != null ? (
+          <>
+            <label>
+              Buyer protection period (days)
+              <input
+                name="protection"
+                type="number"
+                min={1}
+                max={30}
+                defaultValue={s.protection_days}
+                required
+                disabled={!s.can_edit || busy}
+                aria-describedby="js-protection-help"
+              />
+            </label>
+            <p className="muted" id="js-protection-help">
+              After you check the proof, the client has this many days to confirm or report a problem. With no report,
+              the order confirms itself. The booster can be paid only after that, and never while a problem report is
+              open.
+            </p>
+          </>
+        ) : null}
         <div className="row l">
           {s.can_edit ? (
             <button className={btn("primary sm")} disabled={busy}>
@@ -96,8 +131,8 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
       {boosters.error ? <p className="err">{jobsFriendly(boosters.error)}</p> : null}
       {noGames.length ? (
         <p className="notice" role="status">
-          {noGames.length === 1 ? "1 booster has" : `${noGames.length} boosters have`} no games on their profile, so they see no jobs:{" "}
-          {noGames.map((b) => b.name).join(", ")}. Ask them to fill in{" "}
+          {noGames.length === 1 ? "1 booster has" : `${noGames.length} boosters have`} no games on their profile, so
+          they see no jobs: {noGames.map((b) => b.name).join(", ")}. Ask them to fill in{" "}
           <Link href={routes.myProfile()} className="link-btn">
             My public profile
           </Link>

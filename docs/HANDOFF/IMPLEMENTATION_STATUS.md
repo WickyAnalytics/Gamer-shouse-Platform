@@ -7,6 +7,8 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 
 > Update 2026-12-18 (Phase 3, branch `phase-3-jobs`, IN REPO, NOT LIVE until the owner runs 27): job board without customer contacts, apply/accept, game matching, job limits, application history and SEC-5. Rows marked "IN REPO" are not on the live site yet. Live = 01–26.
 
+**Phase 4 (2026-12-18): IN REPO on branch `phase-4-confirm`, NOT LIVE** until the owner runs `29_confirm_and_payout_gate.sql` and the branch is merged. Decision D9 (owner, 2026-12-18): a booster is paid only after the client confirms, or after the protection period (default **3 days**, setting in Members → Roles → Jobs) ends with no open problem report; never while a dispute is open. Orders already checked and waiting when 29 first runs get the full 3 days from that moment. Old orders (completed before 20, or already paid out) are left as they are. Track page: six-step timeline + "confirms itself on …"; dashboard: "Ready to pay out" filter, payout note on waiting orders. **Next free migration number: 30.**
+
 **Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
 
 **Statuses:** IMPLEMENTED · PARTIALLY IMPLEMENTED · UI ONLY · BACKEND ONLY · MOCKED · BROKEN · NOT IMPLEMENTED · NEEDS VERIFICATION
@@ -116,6 +118,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Order events | IMPLEMENTED | `order_events` via triggers, Discord posts. Phase 2 (26, in repo): `order_events.actor_id` filled from `auth.uid()` on every new event (NULL for the database/Discord bot and for old rows) | Not shown in the UI yet | P2 |
 | Cancellation | PARTIALLY IMPLEMENTED | Staff set `cancelled`; run seats released | No customer-initiated cancel request; no automatic refund link | P2 |
 | Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | – | P0 |
+| Buyer confirmation and protection period | IMPLEMENTED IN REPO (Phase 4, 2026-12-18), NOT LIVE until 29 runs | `29_confirm_and_payout_gate.sql`: after "Checked" the client confirms on the track page, or the order confirms itself after `job_settings.protection_days` (default 3) with no open dispute (`order_tick`, "Confirmed automatically" by System). Track page: six-step timeline (`order_timeline`) and "confirms itself on …" (`confirm_due`). `test_payout_gate.sql`, `tests/unit/payout-gate.test.tsx`, `tests/e2e/payout-gate.spec.ts` | No real timer: confirms on the next page load (NOTE-13) | – (run 29) |
 | Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing | P2 |
 | Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
 | Order deletion protection | IMPLEMENTED (LIVE 2026-12-12) | `23_archive_only.sql`: restrictive delete policy + `orders_no_delete` trigger; `admin_archive`/`admin_unarchive` (Orders permission, order event); dashboard Archive/Unarchive. A team with orders or payouts can't be deleted | Browser test of the new dashboard flow still to be run | P0 |
@@ -168,7 +171,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
 | Financial ledger | NOT IMPLEMENTED | No append-only ledger table | `ledger_entries` | P1 |
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
-| Payout approval | PARTIALLY IMPLEMENTED | Per order: `record_payout` with screenshot (20, "Pay booster" dialog); team batches `make_payout_batch` (06) | Link to a ledger (T-11) | P1 |
+| Payout approval | PARTIALLY IMPLEMENTED (payout gate in repo, Phase 4, not live) | Per order: `record_payout` with screenshot (20, "Pay booster" dialog), and since 29 only after the client confirmed or the protection period ended, never during an open dispute; dashboard "Ready to pay out" filter and a note on waiting orders; team batches `make_payout_batch` (06, not gated) | Link to a ledger (T-11); batches are not gated | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
 | Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | – | P0 |
 

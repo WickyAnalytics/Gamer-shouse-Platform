@@ -42,7 +42,7 @@ export const STAFF_STAGE: Record<OrderStage, string> = {
   proof_review: "Proof to check",
   changes_requested: "Proof sent back",
   awaiting_customer: "Waiting for client",
-  completed: "Client confirmed",
+  completed: "Client confirmed · ready to pay out",
   paid_out: "Booster paid",
   disputed: "Disputed",
   cancelled: "Cancelled",
