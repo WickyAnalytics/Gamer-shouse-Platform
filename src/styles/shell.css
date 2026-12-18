@@ -723,3 +723,146 @@ header.top .acct {
   color: var(--ink);
   font-weight: 700;
 }
+
+/* notification bell (Phase 6, T-18): same slate key as the cart, a gold coin for the unread count */
+.bell {
+  position: relative;
+}
+.hdr-bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--slate);
+  border: var(--bw-sm) solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  color: var(--text-1);
+  cursor: pointer;
+}
+.hdr-bell:hover {
+  filter: brightness(1.15);
+}
+.hdr-bell:active {
+  transform: translateY(2px);
+  box-shadow: var(--sh-key-down);
+}
+.hdr-bell .cnt {
+  position: absolute;
+  top: -9px;
+  inset-inline-end: -7px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  border: var(--bw-sm) solid var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff6c9, var(--gold) 55%, #d9a400);
+  color: var(--ink);
+  font: 700 var(--fs-pixel) / 1 var(--pixel);
+}
+.bell-panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 10px);
+  z-index: 60;
+  width: min(380px, 92vw);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  background: var(--surface-1);
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--sh-sticker);
+  border-radius: var(--r-card);
+  padding: 12px;
+}
+.bell-panel[hidden] {
+  display: none;
+}
+.bell-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.bell-head h2 {
+  margin: 0;
+  font: 400 var(--fs-lg, 20px) / 1.1 var(--title);
+}
+.bell-all {
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  color: var(--text-1);
+  font: 600 var(--fs-sm, 14px) / 1 var(--ui);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.bell-all:disabled {
+  opacity: 0.6;
+  cursor: default;
+  text-decoration: none;
+}
+.bell-empty {
+  margin: 0;
+  padding: 8px 4px 12px;
+  color: var(--text-2);
+}
+.bell-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.bell-item > a,
+.bell-item > button {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: start;
+  background: var(--surface-2);
+  border: var(--bw-sm) solid var(--ink);
+  border-radius: var(--r-md, 12px);
+  color: var(--text-1);
+  font: 400 var(--fs-sm, 14px) / 1.35 var(--ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.bell-item.new > a,
+.bell-item.new > button {
+  border-inline-start-width: 6px;
+  border-inline-start-color: var(--gold);
+}
+.bell-item b {
+  font-weight: 700;
+}
+.bell-item span {
+  color: var(--text-2);
+}
+.bell-item time {
+  color: var(--text-3);
+  font-size: var(--fs-xs, 12px);
+}
+.bell-item > a:hover,
+.bell-item > button:hover {
+  filter: brightness(1.12);
+}
+/* on a phone the panel spans the screen under the header instead of hanging off the bell */
+@media (max-width: 700px) {
+  .bell {
+    position: static;
+  }
+  .bell-panel {
+    position: fixed;
+    inset-inline: 12px;
+    top: 88px;
+    width: auto;
+    max-height: calc(100dvh - 104px);
+  }
+}

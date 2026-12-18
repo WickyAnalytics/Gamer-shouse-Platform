@@ -14,6 +14,7 @@ import { MegaMenu } from "./MegaMenu";
 import { GlobalSearch } from "./GlobalSearch";
 import { AccountLinks } from "./AccountLinks";
 import { MobileSheetMenu } from "./MobileSheetMenu";
+import { Bell } from "@/features/notifications/Bell";
 
 /** Brand name in two colours: first word violet (boosting), the rest blue (market). */
 function Wordmark({ text }: { text: string }) {
@@ -131,6 +132,7 @@ export function Header({ logo }: { logo?: React.ReactNode }) {
             </>
           )}
         </button>
+        {ctx.signed && <Bell />}
         {ctx.signed ? (
           <div className="acct">
             <button
