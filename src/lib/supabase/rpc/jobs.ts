@@ -93,19 +93,29 @@ export type ReleaseRequest = BoosterCard & {
   decision_note: string | null;
 };
 export type OrderApplicants = { applications: Applicant[]; release_requests: ReleaseRequest[] };
-export type JobSettings = { assignment_mode: AssignmentMode; max_active_jobs: number; updated_at: string; can_edit: boolean };
+export type JobSettings = {
+  assignment_mode: AssignmentMode;
+  max_active_jobs: number;
+  updated_at: string;
+  can_edit: boolean;
+  /** 29_confirm_and_payout_gate.sql: days the client has to report a problem before the order confirms itself */
+  protection_days?: number;
+};
 
 export const jobBoard = () => call<"job_board", JobBoard>("job_board");
-export const myJobApplications = () => call<"my_job_applications", MyApplication[] | null>("my_job_applications").then((r) => r ?? []);
+export const myJobApplications = () =>
+  call<"my_job_applications", MyApplication[] | null>("my_job_applications").then((r) => r ?? []);
 export const myJobs = () => call<"my_jobs", MyJob[] | null>("my_jobs").then((r) => r ?? []);
 export const applyForJob = (orderId: string, note?: string | null) =>
   call<"apply_for_job", { application_id: string; status: ApplicationStatus; assigned: boolean }>("apply_for_job", {
     p_order: orderId,
     p_note: note || undefined,
   });
-export const withdrawApplication = (applicationId: string) => call("withdraw_application", { p_application: applicationId });
+export const withdrawApplication = (applicationId: string) =>
+  call("withdraw_application", { p_application: applicationId });
 /** Orders permission. */
-export const acceptApplication = (applicationId: string) => call("accept_application", { p_application: applicationId });
+export const acceptApplication = (applicationId: string) =>
+  call("accept_application", { p_application: applicationId });
 /** Orders permission. */
 export const declineApplication = (applicationId: string, reason?: string | null) =>
   call("decline_application", { p_application: applicationId, p_reason: reason || undefined });
@@ -119,16 +129,21 @@ export const approveRelease = (requestId: string, note?: string | null) =>
 export const rejectRelease = (requestId: string, reason?: string | null) =>
   call("reject_release", { p_request: requestId, p_reason: reason || undefined });
 /** Orders permission: applicants and release requests of one order. */
-export const orderApplicants = (orderId: string) => call<"order_applicants", OrderApplicants>("order_applicants", { p_order: orderId });
+export const orderApplicants = (orderId: string) =>
+  call<"order_applicants", OrderApplicants>("order_applicants", { p_order: orderId });
 export const jobSettingsGet = () => call<"job_settings_get", JobSettings>("job_settings_get");
 /** Settings permission. */
 export const jobSettingsSave = (mode: AssignmentMode, maxActiveJobs: number) =>
   call<"job_settings_save", JobSettings>("job_settings_save", { p_mode: mode, p_max: maxActiveJobs });
+/** Settings permission (29): the buyer protection period, 1–30 days. */
+export const jobProtectionSave = (days: number) =>
+  call<"job_protection_save", JobSettings>("job_protection_save", { p_days: days });
 /** Settings or Teams permission. null = the default limit; 0 = no new jobs for now. */
 export const setBoosterMaxJobs = (userId: string, max: number | null) =>
   call("set_booster_max_jobs", { p_user: userId, p_max: max as number });
 /** Settings, Teams or Orders permission: every booster of the main team, with games and workload. */
-export const jobBoostersAdmin = () => call<"job_boosters_admin", BoosterCard[] | null>("job_boosters_admin").then((r) => r ?? []);
+export const jobBoostersAdmin = () =>
+  call<"job_boosters_admin", BoosterCard[] | null>("job_boosters_admin").then((r) => r ?? []);
 
 /** Friendly text when the database update has not been run yet. */
 export const jobsFriendly = (e: unknown) => {

@@ -6,7 +6,13 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
 import { safeUrl } from "@/lib/url";
-import { confirmOrder, openDispute, submitReview, type BuyerAction } from "@/lib/supabase/rpc/orders";
+import {
+  confirmOrder,
+  openDispute,
+  submitReview,
+  type BuyerAction,
+  type TimelineStep,
+} from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
 import { PayButtons } from "@/features/payments/PayButtons";
 import { payMethods } from "@/features/payments/PayChips";
@@ -31,6 +37,29 @@ export const buyerCan = (o: ClientOrder, a: BuyerAction) =>
           : a === "pay"
             ? !!o.pay?.can_pay
             : true;
+
+/** The client's steps (29_confirm_and_payout_gate.sql, order_timeline): Paid → Booster assigned → In progress → Proof under
+ *  review → Done, please confirm → Completed. The database decides each step's state and date. */
+export function Timeline({ steps }: { steps: TimelineStep[] }) {
+  return (
+    <ol className="progress order-steps" aria-label="Order progress">
+      {steps.map((s) => (
+        <li
+          key={s.key}
+          className={s.state === "todo" ? undefined : s.state}
+          aria-current={s.state === "now" ? "step" : undefined}
+        >
+          <span className="dot">{s.state === "done" ? <Icon name="check" size={14} /> : null}</span>
+          <b>{s.label}</b>
+          {s.at && s.state === "done" ? <small className="muted">{fmt(s.at)}</small> : null}
+          <span className="sr-only">
+            {s.state === "done" ? " (done)" : s.state === "now" ? " (current step)" : " (not yet)"}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 /** Tell the support chat widget (step 8) to open the thread a problem report created. */
 export const attachSupportChat = (thread: string, token: string) =>
@@ -77,16 +106,20 @@ export function OrderCard({
         <p className="notice">This order was cancelled. Contact us on Discord if you think that’s a mistake.</p>
       ) : (
         <>
-          <ol className="progress" aria-label="Order progress">
-            {STEPS.map((s, i) => (
-              <li key={s} className={i < at ? "done" : i === at ? "now" : undefined}>
-                <span className="dot">
-                  {i < at || (i === at && s === "completed") ? <Icon name="check" size={14} /> : null}
-                </span>
-                <b>{STATUS[s]}</b>
-              </li>
-            ))}
-          </ol>
+          {o.timeline?.length && !market ? (
+            <Timeline steps={o.timeline} />
+          ) : (
+            <ol className="progress" aria-label="Order progress">
+              {STEPS.map((s, i) => (
+                <li key={s} className={i < at ? "done" : i === at ? "now" : undefined}>
+                  <span className="dot">
+                    {i < at || (i === at && s === "completed") ? <Icon name="check" size={14} /> : null}
+                  </span>
+                  <b>{STATUS[s]}</b>
+                </li>
+              ))}
+            </ol>
+          )}
           {market ? (
             market
           ) : (
@@ -111,6 +144,12 @@ export function OrderCard({
                     Confirm the job is done
                   </button>
                   <small className="muted">{CONFIRM_NOTE}</small>
+                  {o.confirm_due ? (
+                    <small className="muted" data-confirm-due={o.confirm_due}>
+                      If you don’t press it and don’t report a problem, the order confirms itself on{" "}
+                      {fmt(o.confirm_due)}.
+                    </small>
+                  ) : null}
                 </div>
               ) : null}
             </>

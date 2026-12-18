@@ -131,6 +131,11 @@ select tc.file(tc.v('id1') || '/payout/paypal.png');
 select tc.as_user(tc.u('202'));
 select tc.expect_error(format($q$select public.record_payout(%L, array[%L], 20)$q$, tc.v('id1'), tc.v('id1') || '/payout/paypal.png'), 'Payouts permission');
 reset role;
+-- 29 (payout gate, D9): no payment before the client confirms (or the protection period ends)
+select tc.as_user(tc.u('205'));
+select tc.expect_error(format($q$select public.record_payout(%L, array[%L], 20)$q$, tc.v('id1'), tc.v('id1') || '/payout/paypal.png'), 'Waiting for the client to confirm');
+reset role;
+select public.confirm_order(tc.v('o1'));
 select tc.as_user(tc.u('205'));
 select tc.ok(public.proof_can_upload(tc.v('id1') || '/payout/p.png'), 'payout admin may upload payment proof');
 select tc.expect_error(format($q$select public.record_payout(%L, '{}', 20)$q$, tc.v('id1')), 'at least one');

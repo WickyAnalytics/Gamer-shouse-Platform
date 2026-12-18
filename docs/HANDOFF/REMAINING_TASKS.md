@@ -9,6 +9,8 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 
 **Phase 2 (T-09) is merged and LIVE (live = 01–26, owner ran 26 on 2026-12-15).** **Phase 3 (2026-12-18): IN REPO on branch `phase-3-jobs`, NOT LIVE** until the owner runs `27_job_board.sql` (and, with his OK, the optional `28_discord_assignment_mode.sql`) and merges the branch. It does T-05 and T-10.
 
+**Phase 4 (2026-12-18): IN REPO on branch `phase-4-confirm`, NOT LIVE** until the owner runs `29_confirm_and_payout_gate.sql` and the branch is merged. Decision D9 (owner, 2026-12-18): a booster is paid only after the client confirms, or after the protection period (default **3 days**, setting in Members → Roles → Jobs) ends with no open problem report; never while a dispute is open. Orders already checked and waiting when 29 first runs get the full 3 days from that moment. Old orders (completed before 20, or already paid out) are left as they are. Track page: six-step timeline + "confirms itself on …"; dashboard: "Ready to pay out" filter, payout note on waiting orders. **Next free migration number: 30.**
+
 **Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
 
 **Migration numbers:** `22_seller_market.sql` took number 22 after this roadmap was written, so every new-migration name below is shifted by one (the roadmap first said `22_archive_only`, it is now `23_archive_only`, and so on). Always use the next free number.
@@ -152,6 +154,8 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
   order game.
 - **Reuse:** `start_job`, `release_job`, `bulk_assign`, `route_order`, Discord claim. **Acceptance:** SQL tests incl. two
   sessions accepting at once (one wins); history visible in order detail.
+
+> **Phase 4 (2026-12-18, in repo, not live):** the payout gate of T-11/T-16 is done in `29_confirm_and_payout_gate.sql` (payout only after the client confirms or 3 days with no dispute). The ledger, commission (D6), refunds and payout requests are still open.
 
 ### T-11 Financial ledger and commission
 - **Dependencies:** T-01, decision D6 · **Database:** `28_ledger.sql`: `ledger_entries` (append-only: no update/delete

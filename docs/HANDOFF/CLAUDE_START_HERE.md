@@ -9,6 +9,8 @@ at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e7279
 seller marketplace phases 1–3). Phase 4 of the marketplace (`c3713c6`) was merged into `main` afterwards.
 The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
+**Phase 4 (2026-12-18): IN REPO on branch `phase-4-confirm`, NOT LIVE** until the owner runs `29_confirm_and_payout_gate.sql` and the branch is merged. Decision D9 (owner, 2026-12-18): a booster is paid only after the client confirms, or after the protection period (default **3 days**, setting in Members → Roles → Jobs) ends with no open problem report; never while a dispute is open. Orders already checked and waiting when 29 first runs get the full 3 days from that moment. Old orders (completed before 20, or already paid out) are left as they are. Track page: six-step timeline + "confirms itself on …"; dashboard: "Ready to pay out" filter, payout note on waiting orders. **Next free migration number: 30.**
+
 **Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
 
 ## Read these, in this order
@@ -32,7 +34,7 @@ The 2026-12-12 refresh was done by reading code and SQL; the test suites were no
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (**`29_` is next** as of 2026-12-18; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (**`30_` is next** as of 2026-12-18, Phase 4; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

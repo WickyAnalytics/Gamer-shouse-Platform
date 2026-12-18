@@ -15,6 +15,7 @@ import {
   adminUnarchive,
   closeoutStates,
   ORDER_STAGES,
+  orderTick,
   orderViews,
   releaseJob,
   routeOrder,
@@ -59,7 +60,8 @@ function Dashboard() {
   const [ui, setUi] = useState<DashUi>(DASH0);
   const orders = useQuery({
     queryKey: ["orders", uid],
-    queryFn: () => loadOrders(supabase()) as Promise<Order[]>,
+    // 29: confirm the orders whose protection period ended before reading them, so the list and the buttons agree
+    queryFn: () => orderTick().then(() => loadOrders(supabase()) as Promise<Order[]>),
     refetchInterval: () => (document.hidden ? false : 45000),
   });
   // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.
@@ -109,7 +111,8 @@ function Dashboard() {
     if (v.trim().length < 3) throw new Error("Please write a few words. It is saved in the order history.");
     return v.trim();
   };
-  const markPaid = (o: Order) => adminMarkPaid(o.id, ask(`How was order ${o.code} paid? (for example: bank transfer, cash)`));
+  const markPaid = (o: Order) =>
+    adminMarkPaid(o.id, ask(`How was order ${o.code} paid? (for example: bank transfer, cash)`));
 
   const onPass = (o: Order, teamId: string) =>
     guard(async () => {
@@ -197,14 +200,21 @@ function Dashboard() {
             if (p.payment_status !== "paid") throw new Error("Payment can only be marked paid here.");
             await markPaid(ord);
           }
-          if (p.assigned_to !== undefined && p.status !== "in_progress") await adminAssign(ord.id, (p.assigned_to as string | null) || null);
+          if (p.assigned_to !== undefined && p.status !== "in_progress")
+            await adminAssign(ord.id, (p.assigned_to as string | null) || null);
           if (p.status !== undefined) {
             if (p.status === "cancelled") await adminCancel(ord.id, ask(`Why is order ${ord.code} cancelled?`));
             else if (p.status === "in_progress" && ord.status === "pending") {
               if (p.assigned_to && p.assigned_to !== uid) await adminAssign(ord.id, p.assigned_to as string);
               await startJob(ord.id);
             } else if (p.status === "pending" || p.status === "in_progress")
-              await adminReopen(ord.id, ask(`Why is order ${ord.code} going back to ${p.status === "pending" ? "new requests" : "in progress"}?`), p.status);
+              await adminReopen(
+                ord.id,
+                ask(
+                  `Why is order ${ord.code} going back to ${p.status === "pending" ? "new requests" : "in progress"}?`,
+                ),
+                p.status,
+              );
             else throw new Error("That status can't be set here.");
           }
           if (p.staff_notes !== undefined) await saveOrderNotes(ord.id, String(p.staff_notes));
@@ -234,7 +244,15 @@ function Dashboard() {
     });
   };
 
-  const rows = useMemo(() => applyFilters(list, ui), [list, ui]);
+  // filter by the stage the database sent with the buttons (fresher than the list's own copy)
+  const rows = useMemo(
+    () =>
+      applyFilters(
+        list.map((o) => (acts[o.id]?.stage ? { ...o, stage: acts[o.id]!.stage as string } : o)),
+        ui,
+      ),
+    [list, ui, acts],
+  );
   // how many orders are in each stage (the stage filter shows it), and the applicants waiting (27_job_board.sql)
   const stageCount = useMemo(() => {
     const n: Partial<Record<string, number>> = {};
@@ -245,6 +263,11 @@ function Dashboard() {
     return n;
   }, [list, acts]);
   const applicantsTotal = useMemo(() => Object.values(acts).reduce((t, a) => t + (a.applicants ?? 0), 0), [acts]);
+  // 29 (payout gate): orders whose booster can be paid now (the client confirmed, or the protection period ended)
+  const readyToPay = useMemo(
+    () => Object.values(acts).filter((a) => a.actions.includes("record_payout")).length,
+    [acts],
+  );
   const k = kpisOf(list);
   const set = (p: Partial<DashUi>) => setUi((u) => ({ ...u, ...p }));
   const tile = (v: React.ReactNode, l: string, cls: string) => (
@@ -261,6 +284,16 @@ function Dashboard() {
           <p className="muted">New requests, work in progress and payments in one place.</p>
         </div>
         <div className="dash-actions">
+          {readyToPay ? (
+            <button
+              className={btn("p1 sm")}
+              data-act="ready-to-pay"
+              aria-pressed={ui.stage === "completed"}
+              onClick={() => set({ stage: ui.stage === "completed" ? "" : "completed" })}
+            >
+              Ready to pay out ({readyToPay})
+            </button>
+          ) : null}
           {ctx.booster ? (
             <Link className={btn("ghost sm")} href={routes.jobs()} data-act="jobs">
               Job board
@@ -387,7 +420,9 @@ function Dashboard() {
           {ORDER_STAGES.map((k2) => (
             <option key={k2} value={k2}>
               {STAFF_STAGE[k2]}
-              {stageCount[k2] ? ` (${stageCount[k2]}${k2 === "applied" && applicantsTotal ? ` · ${applicantsTotal} applicants` : ""})` : ""}
+              {stageCount[k2]
+                ? ` (${stageCount[k2]}${k2 === "applied" && applicantsTotal ? ` · ${applicantsTotal} applicants` : ""})`
+                : ""}
             </option>
           ))}
         </select>
@@ -410,8 +445,8 @@ function Dashboard() {
       </div>
       {actsQ.isError ? (
         <p className="notice" role="status">
-          The order buttons need the latest database update: run supabase/26_order_stage.sql in Supabase → SQL Editor, then
-          press Refresh. Details still open.
+          The order buttons need the latest database update: run supabase/26_order_stage.sql in Supabase → SQL Editor,
+          then press Refresh. Details still open.
         </p>
       ) : null}
       <div id="dash-list">

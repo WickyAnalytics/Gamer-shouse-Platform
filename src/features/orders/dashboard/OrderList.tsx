@@ -16,7 +16,17 @@ export type Ctx = {
   host: string | null;
   proof?: Record<string, CloseoutState>;
   /** order id → actions. undefined while loading; an order missing from it gets no buttons but Details. */
-  acts?: Record<string, { stage: OrderStage | null; actions: StaffAction[]; applicants?: number | null; release_requested?: boolean }>;
+  acts?: Record<
+    string,
+    {
+      stage: OrderStage | null;
+      actions: StaffAction[];
+      applicants?: number | null;
+      release_requested?: boolean;
+      confirm_due?: string | null;
+      payout_wait?: string | null;
+    }
+  >;
 };
 type Team = { id: string; name: string; is_host?: boolean | null };
 export type OrderAct =
@@ -65,10 +75,20 @@ function Acts({
     <div className="ord-acts">
       {has("accept") ? b("accept", "Accept order", "primary") : null}
       {has("start_job") ? b("start", "Start work", "primary") : null}
-      {has("send_proof") ? b("complete", proofWaiting ? "Add more proof" : "Send proof", proofWaiting ? "ghost" : "primary") : null}
+      {has("send_proof")
+        ? b("complete", proofWaiting ? "Add more proof" : "Send proof", proofWaiting ? "ghost" : "primary")
+        : null}
       {has("check_proof") ? b("closeout", "Check proof", "primary") : null}
       {has("record_payout") ? b("closeout", "Pay booster", "primary") : null}
-      {has("view_proof") && !has("check_proof") && !has("record_payout") ? b("closeout", "Proof & payment", "ghost") : null}
+      {/* 29: payout gate — why the booster can't be paid yet (Payouts permission only) */}
+      {ctx.acts?.[o.id]?.payout_wait ? (
+        <p className="payout-wait" data-payout-wait>
+          {ctx.acts?.[o.id]?.payout_wait}
+        </p>
+      ) : null}
+      {has("view_proof") && !has("check_proof") && !has("record_payout")
+        ? b("closeout", "Proof & payment", "ghost")
+        : null}
       {has("release_job") ? b("release", "Release job", "ghost") : null}
       {has("request_release") ? b("request_release", "Ask to release", "ghost") : null}
       {/* the job board (27_job_board.sql): applicants and release requests are answered in Details */}
@@ -292,7 +312,8 @@ export function Board(props: Omit<React.ComponentProps<typeof OrderList>, "compa
     </section>
   );
   return (
-    <div className="board">
+    // focusable so keyboard users can scroll the columns sideways (axe: scrollable-region-focusable)
+    <div className="board" tabIndex={0} role="region" aria-label="Orders by status">
       {col(
         "New requests",
         "c-new",

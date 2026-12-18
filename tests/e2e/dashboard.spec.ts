@@ -47,7 +47,11 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
   page.once("dialog", (d) => void d.accept("bank transfer, seen in the account"));
   await card.getByRole("button", { name: "Mark paid" }).click();
   await expect.poll(() => psql(`select payment_status from orders where code=${lit(code)}`)).toBe("paid");
-  expect(await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.detail ilike '%bank transfer%'`)).toBe("1");
+  expect(
+    await psql(
+      `select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.detail ilike '%bank transfer%'`,
+    ),
+  ).toBe("1");
   await card.getByRole("button", { name: "Start work" }).click();
   await expect(page.locator(".bcol.c-work").locator("article", { hasText: code })).toBeVisible();
   expect(await psql(`select status || ',' || coalesce(assigned_name,'') from orders where code=${lit(code)}`)).toMatch(
@@ -77,6 +81,8 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
   page.once("dialog", (d) => void d.accept());
   await ck.locator('[data-ck="checked"]').click();
   await expect.poll(() => psql(`select status from orders where code=${lit(code)}`)).toBe("completed");
+  // 29 (payout gate, D9): the booster is paid only after the client confirms (here the guest, with the order code)
+  await rpc("confirm_order", { p_code: code });
   await ck.locator('[data-ck="paid"]').check();
   await ck
     .locator("#pay-files")
@@ -134,7 +140,13 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
   expect(await psql(`select count(*) from orders where code=${lit(code)}`)).toBe("1");
   expect(await psql(`select archived from orders where code=${lit(code)}`)).toBe("t");
   // the order history has the archive entry (the older row trigger and admin_archive each write one)
-  expect(Number(await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='archive'`))).toBeGreaterThanOrEqual(1);
+  expect(
+    Number(
+      await psql(
+        `select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='archive'`,
+      ),
+    ),
+  ).toBeGreaterThanOrEqual(1);
 });
 
 test("discord & members dialog: team code and members list", async ({ page }) => {
@@ -170,7 +182,9 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
   await expect(card(a)).toHaveCount(0);
-  await psql(`update orders set assigned_to = ${lit(uid)}, assigned_name = 'Lock Booster' where code in (${lit(a)}, ${lit(b)})`);
+  await psql(
+    `update orders set assigned_to = ${lit(uid)}, assigned_name = 'Lock Booster' where code in (${lit(a)}, ${lit(b)})`,
+  );
   await page.reload();
   await expect(card(a)).toBeVisible();
   await expect(card(a).getByRole("button", { name: "Mark paid" })).toHaveCount(0);

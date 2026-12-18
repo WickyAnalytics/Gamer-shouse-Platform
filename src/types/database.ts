@@ -791,6 +791,8 @@ export type Database = {
           max_active_jobs: number
           updated_at: string
           updated_by: string | null
+          protection_days: number
+          gate_start: string | null
         };
         Insert: {
           id?: number
@@ -798,6 +800,8 @@ export type Database = {
           max_active_jobs?: number
           updated_at?: string
           updated_by?: string | null
+          protection_days?: number
+          gate_start?: string | null
         };
         Update: {
           id?: number
@@ -805,6 +809,8 @@ export type Database = {
           max_active_jobs?: number
           updated_at?: string
           updated_by?: string | null
+          protection_days?: number
+          gate_start?: string | null
         };
         Relationships: [];
       };
@@ -3308,6 +3314,12 @@ export type Database = {
         };
         Returns: string;
       };
+      job_protection_save: {
+        Args: {
+          p_days: number | null
+        };
+        Returns: Json;
+      };
       job_public: {
         Args: {
           o: string | null
@@ -3676,6 +3688,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      order_confirm_due: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
       order_embed: {
         Args: {
           o: string | null
@@ -3691,6 +3709,12 @@ export type Database = {
           p_code: string | null
         };
         Returns: string;
+      };
+      order_has_open_dispute: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: boolean;
       };
       order_is_lead: {
         Args: {
@@ -3741,6 +3765,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      order_payout_problem: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
       order_plain_booster: {
         Args: {
           p_team: string | null
@@ -3784,6 +3814,18 @@ export type Database = {
           p_order: string | null
         };
         Returns: string;
+      };
+      order_tick: {
+        Args: {
+          p_order?: string | null
+        };
+        Returns: number;
+      };
+      order_timeline: {
+        Args: {
+          o: string | null
+        };
+        Returns: Json;
       };
       order_view: {
         Args: {
