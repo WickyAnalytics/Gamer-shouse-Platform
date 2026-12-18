@@ -1076,3 +1076,48 @@
     font: inherit;
   }
 }
+
+@layer components {
+  /* money ledger (Phase 7): the booster's earnings tab and the staff ledger */
+  .ledger-stats {
+    list-style: none;
+    margin: 0 0 12px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .ledger-stats li {
+    display: grid;
+    gap: 4px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border: var(--bw-sm) solid var(--ink);
+    border-radius: var(--r-md, 12px);
+  }
+  .ledger-stats small {
+    color: var(--text-2);
+  }
+  .ledger-stats b {
+    font: 400 var(--fs-xl, 26px) / 1.1 var(--title);
+  }
+  .ledger .neg {
+    color: #ff9a9a;
+  }
+  .ledger .pos {
+    color: #8ff0b0;
+  }
+  .ledger-tbl button.link {
+    min-height: 44px;
+    background: none;
+    border: 0;
+    padding: 0 4px;
+    color: var(--text-1);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+  }
+  .ledger-tbl button.link[aria-pressed="true"] {
+    font-weight: 700;
+  }
+}
