@@ -146,6 +146,36 @@ test("the whole loop: order → job → proof → confirm → payout → review,
   panel = await openBell(page);
   await expect(panel.locator("li", { hasText: ref }).filter({ hasText: "Payout recorded" })).toBeVisible();
   await rpc("submit_review", { p_code: code, p_rating: 5, p_body: "Fast and friendly" }, as(client, clientEmail));
+  // 7. the ledger: earned when the work was checked, paid out when the admin paid; the booster sees both
+  const earned = Number(
+    await psql(`select amount from ledger_entries where order_id = ${lit(oid)} and kind = 'earning'`),
+  );
+  expect(await psql(`select sum(amount) from ledger_entries where order_id = ${lit(oid)} and kind = 'payout'`)).toBe(
+    "-20.00",
+  );
+  await page.goto("./jobs/");
+  await page.getByRole("tab", { name: "My earnings" }).click();
+  const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
+  await expect(page.locator("[data-balance]")).toHaveText(money(earned - 20));
+  const rows = page.locator(".ledger-tbl tbody tr");
+  await expect(rows.filter({ hasText: "Earned" }).first()).toContainText(ref);
+  await expect(rows.filter({ hasText: "Paid out" }).first()).toContainText("−$20");
+  await expect(page.locator(".ledger")).not.toContainText(code);
+  {
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+  // staff see the same entries on the Money ledger page
+  await loginAs(page, OWNER_EMAIL);
+  await page.goto("./trust/ledger/");
+  await expect(page.getByRole("heading", { name: "Money ledger", level: 1 })).toBeVisible();
+  await expect(page.locator(".ledger-tbl tbody tr", { hasText: code }).first()).toBeVisible();
+  {
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
   expect(await psql(`select count(*) from order_events where kind = 'review' and order_id = ${lit(oid)}`)).not.toBe(
     "0",
   );

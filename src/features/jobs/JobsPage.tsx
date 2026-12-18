@@ -28,6 +28,7 @@ import {
   type MyApplication,
   type MyJob,
 } from "@/lib/supabase/rpc/jobs";
+import { MyEarningsPanel } from "@/features/ledger/Ledger";
 import { StageBadge } from "@/features/orders/StageBadge";
 import { openCloseout, openSendProof } from "@/features/orders/dashboard/Closeout";
 import type { Order } from "@/features/orders/dashboard/lib";
@@ -36,7 +37,7 @@ import { ago, fmt } from "@/features/orders/types";
 // The booster Jobs page (27_job_board.sql, decision D8): the job board (open, paid jobs for your games, without any
 // customer details), your applications, and your own jobs with their buttons. The database decides everything; this page
 // shows it and refreshes every 30 s while it is open (no Realtime).
-type Tab = "board" | "applications" | "jobs";
+type Tab = "board" | "applications" | "jobs" | "earnings";
 const POLL = pollEvery(PollMs.jobs);
 
 export function JobsPage() {
@@ -57,7 +58,12 @@ function Jobs() {
   const uid = useAuth((s) => s.session?.user.id ?? "");
   const [tab, setTab] = useState<Tab>("board");
   const board = useQuery({ queryKey: jobKeys.board(uid), queryFn: jobBoard, refetchInterval: POLL, retry: false });
-  const apps = useQuery({ queryKey: jobKeys.applications(uid), queryFn: myJobApplications, refetchInterval: POLL, retry: false });
+  const apps = useQuery({
+    queryKey: jobKeys.applications(uid),
+    queryFn: myJobApplications,
+    refetchInterval: POLL,
+    retry: false,
+  });
   const jobs = useQuery({ queryKey: jobKeys.mine(uid), queryFn: myJobs, refetchInterval: POLL, retry: false });
   const err = board.error ?? apps.error ?? jobs.error;
   const activeApps = (apps.data ?? []).filter((a) => a.status === "applied").length;
@@ -92,12 +98,26 @@ function Jobs() {
           ["board", `Job board${board.data ? ` (${board.data.jobs.length})` : ""}`],
           ["applications", `My applications${activeApps ? ` (${activeApps})` : ""}`],
           ["jobs", `My jobs${openJobs ? ` (${openJobs})` : ""}`],
+          ["earnings", "My earnings"],
         ]}
       />
-      <div className="jobs-body" role="tabpanel" aria-label={tab === "board" ? "Job board" : tab === "applications" ? "My applications" : "My jobs"}>
+      <div
+        className="jobs-body"
+        role="tabpanel"
+        aria-label={
+          tab === "board"
+            ? "Job board"
+            : tab === "applications"
+              ? "My applications"
+              : tab === "earnings"
+                ? "My earnings"
+                : "My jobs"
+        }
+      >
         {tab === "board" ? <Board q={board} /> : null}
         {tab === "applications" ? <Applications list={apps.data} loading={apps.isPending} /> : null}
         {tab === "jobs" ? <MyJobsList list={jobs.data} loading={jobs.isPending} /> : null}
+        {tab === "earnings" ? <MyEarningsPanel /> : null}
       </div>
     </section>
   );
@@ -191,12 +211,15 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
       </p>
       {full ? (
         <p className="notice" role="status">
-          You have {b.active} active jobs, the most you can hold at once. Finish one (send proof and get it checked) before you take
-          another.
+          You have {b.active} active jobs, the most you can hold at once. Finish one (send proof and get it checked)
+          before you take another.
         </p>
       ) : null}
       {!b.jobs.length ? (
-        <EmptyState title="No open jobs right now" text="New paid orders for your games show up here. This page checks again every 30 seconds." />
+        <EmptyState
+          title="No open jobs right now"
+          text="New paid orders for your games show up here. This page checks again every 30 seconds."
+        />
       ) : (
         <ul className="job-grid">
           {b.jobs.map((j) => (
@@ -207,8 +230,8 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
         </ul>
       )}
       <p className="muted job-foot">
-        Estimated earnings use today&apos;s split: the order total minus the site&apos;s commission. The site keeps no commission yet,
-        so it is the order total. Customer details appear only once the job is yours.
+        Estimated earnings use today&apos;s split: the order total minus the site&apos;s commission. The site keeps no
+        commission yet, so it is the order total. Customer details appear only once the job is yours.
       </p>
     </>
   );
@@ -225,7 +248,11 @@ export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) 
     <article className="ah-panel job-card" data-job={j.ref} aria-label={`Job ${j.ref}`}>
       <JobFacts j={j} />
       <p className="muted">
-        {j.applicants === 0 ? "No applicants yet" : j.applicants === 1 ? "1 booster applied" : `${j.applicants} boosters applied`}
+        {j.applicants === 0
+          ? "No applicants yet"
+          : j.applicants === 1
+            ? "1 booster applied"
+            : `${j.applicants} boosters applied`}
       </p>
       <Earnings v={j.earnings} />
       {mine ? (
@@ -255,7 +282,9 @@ export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) 
             setBusy(true);
             await attempt(
               () => applyForJob(j.id, note),
-              take ? "The job is yours. Find it under My jobs and press Start work." : "Applied. An admin will pick a booster soon.",
+              take
+                ? "The job is yours. Find it under My jobs and press Start work."
+                : "Applied. An admin will pick a booster soon.",
               refresh,
             );
             setBusy(false);
@@ -264,7 +293,13 @@ export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) 
           {!take ? (
             <label>
               Note for the admin <span className="muted">(optional)</span>
-              <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="When you can start, your rank…" />
+              <textarea
+                rows={2}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="When you can start, your rank…"
+              />
             </label>
           ) : null}
           <button className={btn("p1 sm")} disabled={busy} data-jact="apply">
@@ -283,7 +318,13 @@ const APP_LABEL: Record<ApplicationStatus, string> = {
   withdrawn: "Withdrawn",
   expired: "Closed",
 };
-const APP_TONE: Record<ApplicationStatus, string> = { applied: "is-work", accepted: "is-done", declined: "is-end", withdrawn: "is-end", expired: "is-end" };
+const APP_TONE: Record<ApplicationStatus, string> = {
+  applied: "is-work",
+  accepted: "is-done",
+  declined: "is-end",
+  withdrawn: "is-end",
+  expired: "is-end",
+};
 
 function Applications({ list, loading }: { list?: MyApplication[]; loading: boolean }) {
   const refresh = useRefresh();
@@ -293,7 +334,13 @@ function Applications({ list, loading }: { list?: MyApplication[]; loading: bool
         Loading…
       </p>
     );
-  if (!list?.length) return <EmptyState title="No applications yet" text="Apply for a job on the Job board. Your applications and their answers show here." />;
+  if (!list?.length)
+    return (
+      <EmptyState
+        title="No applications yet"
+        text="Apply for a job on the Job board. Your applications and their answers show here."
+      />
+    );
   return (
     <ul className="job-grid">
       {list.map((a) => (
@@ -335,7 +382,12 @@ function MyJobsList({ list, loading }: { list?: MyJob[]; loading: boolean }) {
       </p>
     );
   if (!list?.length)
-    return <EmptyState title="No jobs yet" text="When an admin accepts your application, the job shows here with the client's details and its buttons." />;
+    return (
+      <EmptyState
+        title="No jobs yet"
+        text="When an admin accepts your application, the job shows here with the client's details and its buttons."
+      />
+    );
   return (
     <ul className="job-grid">
       {list.map((j) => (
@@ -376,12 +428,18 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
       <Earnings v={j.earnings} />
       {j.release_request ? (
         <p className="notice" role="status">
-          You asked to give this job back {ago(j.release_request.created_at)}. An admin will answer; keep the client updated meanwhile.
+          You asked to give this job back {ago(j.release_request.created_at)}. An admin will answer; keep the client
+          updated meanwhile.
         </p>
       ) : null}
       <div className="ord-acts">
         {has("start_job") ? (
-          <button type="button" className={btn("p1 sm")} data-jact="start" onClick={() => attempt(() => startJob(j.id), "Started. Good luck!", refresh)}>
+          <button
+            type="button"
+            className={btn("p1 sm")}
+            data-jact="start"
+            onClick={() => attempt(() => startJob(j.id), "Started. Good luck!", refresh)}
+          >
             Start work
           </button>
         ) : null}
@@ -414,7 +472,8 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
             className={btn("ghost sm")}
             data-jact="release"
             onClick={() =>
-              confirm(`Give job ${j.ref} back? It goes back on the job board.`) && attempt(() => releaseJob(j.id), "Job released", refresh)
+              confirm(`Give job ${j.ref} back? It goes back on the job board.`) &&
+              attempt(() => releaseJob(j.id), "Job released", refresh)
             }
           >
             Release job

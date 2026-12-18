@@ -793,6 +793,7 @@ export type Database = {
           updated_by: string | null
           protection_days: number
           gate_start: string | null
+          commission_percent: number
         };
         Insert: {
           id?: number
@@ -802,6 +803,7 @@ export type Database = {
           updated_by?: string | null
           protection_days?: number
           gate_start?: string | null
+          commission_percent?: number
         };
         Update: {
           id?: number
@@ -811,6 +813,52 @@ export type Database = {
           updated_by?: string | null
           protection_days?: number
           gate_start?: string | null
+          commission_percent?: number
+        };
+        Relationships: [];
+      };
+      ledger_entries: {
+        Row: {
+          id: string
+          created_at: string
+          order_id: string
+          kind: string
+          account: string
+          user_id: string | null
+          amount: number
+          currency: string
+          percent: number | null
+          reverses: string | null
+          note: string | null
+          by_user: string | null
+        };
+        Insert: {
+          id?: string
+          created_at?: string
+          order_id: string
+          kind: string
+          account: string
+          user_id?: string | null
+          amount: number
+          currency?: string
+          percent?: number | null
+          reverses?: string | null
+          note?: string | null
+          by_user?: string | null
+        };
+        Update: {
+          id?: string
+          created_at?: string
+          order_id?: string
+          kind?: string
+          account?: string
+          user_id?: string | null
+          amount?: number
+          currency?: string
+          percent?: number | null
+          reverses?: string | null
+          note?: string | null
+          by_user?: string | null
         };
         Relationships: [];
       };
@@ -3053,6 +3101,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      commission_save: {
+        Args: {
+          p_percent: number | null
+        };
+        Returns: number;
+      };
       complete_job: {
         Args: {
           p_order: string | null
@@ -3399,6 +3453,67 @@ export type Database = {
         };
         Returns: string;
       };
+      ledger_admin: {
+        Args: {
+          p_user?: string | null
+          p_limit?: number | null
+        };
+        Returns: Json;
+      };
+      ledger_backfill: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
+      ledger_book: {
+        Args: {
+          o: string | null
+          p_by?: string | null
+        };
+        Returns: boolean;
+      };
+      ledger_can_see: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      ledger_entry_json: {
+        Args: {
+          e: string | null
+        };
+        Returns: Json;
+      };
+      ledger_net: {
+        Args: {
+          p_order: string | null
+          p_account: string | null
+        };
+        Returns: number;
+      };
+      ledger_payee: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
+      ledger_percent: {
+        Args: {
+          o: string | null
+        };
+        Returns: number;
+      };
+      ledger_reverse: {
+        Args: {
+          o: string | null
+          p_why: string | null
+          p_by?: string | null
+        };
+        Returns: number;
+      };
+      ledger_sync_order: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: Json;
+      };
       lock_split: {
         Args: {
           p_order: string | null
@@ -3586,6 +3701,12 @@ export type Database = {
       };
       my_context: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      my_earnings: {
+        Args: {
+          p_limit?: number | null
+        };
         Returns: Json;
       };
       my_job_applications: {

@@ -8,6 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { can, useAuth } from "@/features/auth/store";
 import { StaffGate } from "@/features/admin/StaffGate";
 import { runAdminAction } from "@/features/admin/actions";
+import { LedgerAdminPanel } from "@/features/ledger/Ledger";
 import { ReviewCard } from "@/features/trust/ReviewCard";
 import { money } from "@/features/pricing/lib/money";
 import * as T from "@/lib/supabase/rpc/trust";
@@ -43,6 +44,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
       (can(auth, "orders") || can(auth, "payments") || can(auth, "chat")) && ["disputes", "Problem reports"],
       can(auth, "content") && ["settings", "Settings"],
       can(auth, "payments") && ["payments", "Payments"],
+      (can(auth, "payments") || can(auth, "payouts")) && ["ledger", "Money ledger"],
     ] as ([string, string] | false)[]
   ).filter((x): x is [string, string] => !!x);
   const want = tabParam ?? p.tab ?? "reviews";
@@ -59,7 +61,12 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
       <div className="wrap support trust">
         <div className="sec-head">
           <div>
-            {tab === "payments" ? (
+            {tab === "ledger" ? (
+              <>
+                <h1>Money ledger</h1>
+                <p className="muted">What each booster earned, what the house kept and what was paid. Append-only.</p>
+              </>
+            ) : tab === "payments" ? (
               <>
                 <h1>Payments</h1>
                 <p className="muted">Online payments by PayPal and crypto. An order becomes “Paid” only when PayPal or NOWPayments confirms the full amount.</p>
@@ -77,6 +84,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
         {tab === "disputes" ? <Disputes /> : null}
         {tab === "settings" ? <Settings /> : null}
         {tab === "payments" ? <Payments /> : null}
+        {tab === "ledger" ? <LedgerAdminPanel /> : null}
       </div>
     </StaffGate>
   );
