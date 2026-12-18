@@ -1061,3 +1061,18 @@
     margin: 6px 0 0;
   }
 }
+
+/* Phase 5: the "Forgot your password?" link in the sign-in form (44px target) */
+@layer components {
+  .dlg-form [data-forgot] {
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: 0;
+    color: var(--p1-hi);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+  }
+}

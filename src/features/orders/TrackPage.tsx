@@ -1,4 +1,5 @@
 "use client";
+import { orderKeys, POLL } from "./api";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -50,14 +51,14 @@ export function TrackPage() {
   const saved = useClientValue(() => JSON.stringify(loadSaved()), "[]");
   const input = useRef<HTMLInputElement>(null);
   const q = useQuery({
-    queryKey: ["track", code],
+    queryKey: orderKeys.track(code),
     queryFn: () => fetchOrder(code),
     enabled: !!code,
     retry: false,
     // refresh the status every 20 s until the order is finished (the vault form keeps what is typed in it)
     refetchInterval: (qq) => {
       const o = qq.state.data;
-      return o && o.status !== "completed" && o.status !== "cancelled" ? 20_000 : false;
+      return o && o.status !== "completed" && o.status !== "cancelled" ? POLL.normal : false;
     },
   });
   useEffect(() => {

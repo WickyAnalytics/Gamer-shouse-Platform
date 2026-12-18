@@ -1,4 +1,5 @@
 "use client";
+import { jobKeys } from "@/features/orders/api";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
@@ -56,7 +57,7 @@ export function Applicants({
 }) {
   // always fresh: the dialog is opened again after changes, and a cached list would show old applicants
   const q = useQuery({
-    queryKey: ["applicants", orderId],
+    queryKey: jobKeys.applicants(orderId),
     queryFn: () => orderApplicants(orderId),
     retry: false,
     gcTime: 0,

@@ -19,6 +19,7 @@ export const routes = {
   account: () => "/account/",
   login: () => "/login/",
   signup: () => "/signup/",
+  reset: () => "/reset/",
   twoFactor: () => "/two-factor/",
   apply: () => "/apply/",
   myProfile: () => "/me/profile/",

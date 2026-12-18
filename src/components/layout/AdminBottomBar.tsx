@@ -1,12 +1,11 @@
 "use client";
+import { ordersQuery } from "@/features/orders/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
-import { supabase } from "@/lib/supabase/client";
-import { loadOrders } from "@/lib/supabase/table-reads";
 import { can, needsMfa, useAuth } from "@/features/auth/store";
 import { signOut } from "@/features/auth/actions";
 import { useCtx } from "@/features/auth/use-ctx";
@@ -30,11 +29,7 @@ export function AdminBottomBar() {
     store?.catalog.source === "empty" &&
     !store.catalog.teamMissing;
   const noAccess = signed && !c.staff && a.profile?.account_type === "team";
-  const orders = useQuery({
-    queryKey: ["orders", a.session?.user.id ?? ""],
-    queryFn: () => loadOrders(supabase()),
-    enabled: c.staff,
-  });
+  const orders = useQuery(ordersQuery(a.session?.user.id ?? "", c.staff));
   if (!(c.staff || needImport || noAccess)) return null;
 
   const out = async () => {

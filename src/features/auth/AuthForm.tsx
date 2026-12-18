@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { authToken } from "@/features/spam/turnstile";
-import { mfaFactors, mfaVerify, signIn, signUp } from "./actions";
+import { mfaFactors, mfaVerify, requestPasswordReset, signIn, signUp } from "./actions";
 
 type Factor = { id: string };
 export type AuthResult = { created?: boolean; user?: unknown } | null;
@@ -23,6 +23,7 @@ export function AuthForm({
   const [factor, setFactor] = useState<Factor | null>(startFactor);
   const [msg, setMsg] = useState<{ text: string; ok?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const up = mode === "up";
 
@@ -53,6 +54,25 @@ export function AuthForm({
       const fac = (await mfaFactors().catch(() => [])).filter((x) => x.status === "verified");
       if (!fac.length || !fac[0]) return onDone({ user });
       setFactor(fac[0]);
+    } catch (err) {
+      setMsg({ text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendReset(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = e.currentTarget;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await requestPasswordReset(String(new FormData(f).get("email") ?? "").trim(), await authToken(f));
+      // the same answer whether or not the address has an account
+      setMsg({
+        text: "If that address has an account, we sent it a link to choose a new password. Check your inbox and spam.",
+        ok: true,
+      });
     } catch (err) {
       setMsg({ text: (err as Error).message });
     } finally {
@@ -107,6 +127,34 @@ export function AuthForm({
       </form>
     );
 
+  if (forgot)
+    return (
+      <form className="dlg-form" onSubmit={sendReset}>
+        <h3>Forgot your password?</h3>
+        <p className="muted">Type your email and we will send you a link to choose a new one.</p>
+        <label>
+          Email
+          <input type="email" name="email" required autoComplete="username" autoFocus />
+        </label>
+        <p className={msg?.ok ? "err ok" : "err"} role="alert">
+          {msg?.text}
+        </p>
+        <div className="row">
+          <Button
+            onClick={() => {
+              setForgot(false);
+              setMsg(null);
+            }}
+          >
+            Back to sign in
+          </Button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            {busy ? "Sending…" : "Send reset link"}
+          </Button>
+        </div>
+      </form>
+    );
+
   return (
     <form ref={form} className="dlg-form" onSubmit={submit} key={mode}>
       <div className="seg auth-tabs" role="tablist">
@@ -153,6 +201,19 @@ export function AuthForm({
           autoComplete={up ? "new-password" : "current-password"}
         />
       </label>
+      {!up && (
+        <button
+          type="button"
+          className="link-btn"
+          data-forgot
+          onClick={() => {
+            setForgot(true);
+            setMsg(null);
+          }}
+        >
+          Forgot your password?
+        </button>
+      )}
       <p className={msg?.ok ? "err ok" : "err"} role="alert">
         {msg?.text}
       </p>

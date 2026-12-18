@@ -347,6 +347,8 @@ export async function mockSupabase(
           : fail(401, "not signed in");
       }
       if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
+      // password reset: the e-mail is not sent in tests; the request is what the tests look at
+      if (path === "/auth/v1/recover") return route.fulfill({ json: {} });
       if (path.startsWith("/auth/v1/factors") || path.startsWith("/auth/v1/mfa"))
         return route.fulfill({ json: { all: [], totp: [] } });
       // Storage, only the private "order-proofs" bucket (20_closeout.sql): upload, signed link, and the file itself.

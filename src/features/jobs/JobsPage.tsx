@@ -1,4 +1,5 @@
 "use client";
+import { jobKeys, POLL as PollMs, pollEvery } from "@/features/orders/api";
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +37,7 @@ import { ago, fmt } from "@/features/orders/types";
 // customer details), your applications, and your own jobs with their buttons. The database decides everything; this page
 // shows it and refreshes every 30 s while it is open (no Realtime).
 type Tab = "board" | "applications" | "jobs";
-const POLL = () => (typeof document !== "undefined" && document.hidden ? false : 30000);
+const POLL = pollEvery(PollMs.jobs);
 
 export function JobsPage() {
   const ctx = useCtx();
@@ -55,9 +56,9 @@ export function JobsPage() {
 function Jobs() {
   const uid = useAuth((s) => s.session?.user.id ?? "");
   const [tab, setTab] = useState<Tab>("board");
-  const board = useQuery({ queryKey: ["job-board", uid], queryFn: jobBoard, refetchInterval: POLL, retry: false });
-  const apps = useQuery({ queryKey: ["job-apps", uid], queryFn: myJobApplications, refetchInterval: POLL, retry: false });
-  const jobs = useQuery({ queryKey: ["my-jobs", uid], queryFn: myJobs, refetchInterval: POLL, retry: false });
+  const board = useQuery({ queryKey: jobKeys.board(uid), queryFn: jobBoard, refetchInterval: POLL, retry: false });
+  const apps = useQuery({ queryKey: jobKeys.applications(uid), queryFn: myJobApplications, refetchInterval: POLL, retry: false });
+  const jobs = useQuery({ queryKey: jobKeys.mine(uid), queryFn: myJobs, refetchInterval: POLL, retry: false });
   const err = board.error ?? apps.error ?? jobs.error;
   const activeApps = (apps.data ?? []).filter((a) => a.status === "applied").length;
   const openJobs = (jobs.data ?? []).filter((j) => j.status === "pending" || j.status === "in_progress").length;
@@ -107,9 +108,9 @@ function useRefresh() {
   const uid = useAuth((s) => s.session?.user.id ?? "");
   return () =>
     Promise.all([
-      qc.refetchQueries({ queryKey: ["job-board", uid] }),
-      qc.refetchQueries({ queryKey: ["job-apps", uid] }),
-      qc.refetchQueries({ queryKey: ["my-jobs", uid] }),
+      qc.refetchQueries({ queryKey: jobKeys.board(uid) }),
+      qc.refetchQueries({ queryKey: jobKeys.applications(uid) }),
+      qc.refetchQueries({ queryKey: jobKeys.mine(uid) }),
     ]);
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { orderKeys } from "@/features/orders/api";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,7 +24,7 @@ export function AccountPage() {
   const shell = useShell();
   const openLogin = useUi((u) => u.openLogin);
   const uid = auth.session?.user.id ?? "";
-  const q = useQuery({ queryKey: ["my-orders", uid], queryFn: async () => (await myOrders<ClientOrder>()) ?? [], enabled: !!uid && auth.ready, retry: false });
+  const q = useQuery({ queryKey: orderKeys.mine(uid), queryFn: async () => (await myOrders<ClientOrder>()) ?? [], enabled: !!uid && auth.ready, retry: false });
   const [did, setDid] = useState<{ msg: string; ok: boolean }>({ msg: "", ok: false });
   if (!auth.ready) return <div className="wrap narrow track account" aria-busy="true" />;
   if (!auth.session)
