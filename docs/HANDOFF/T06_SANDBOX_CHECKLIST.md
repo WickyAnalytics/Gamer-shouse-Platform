@@ -1,0 +1,62 @@
+# T-06: sandbox payment checklist (owner, browser only)
+
+Goal: one PayPal **test** payment and one NOWPayments **test** payment on the live site, both ending as `paid` in the
+`payments` table (T-06 acceptance). Stay in **Test (sandbox)** mode the whole time: no real money moves. Never switch to Live
+without telling the agent. Never paste a key or secret into chat; the agent only needs the NAMES of secrets and what the
+screens say. The Edge Function `payments` is already deployed on live (it answers "Bad request" to an empty call).
+
+## 0. Before you start (5 minutes)
+1. Site → `/trust/payments/` (sign in as owner). "Where clients come back after paying" must read
+   `https://wickyanalytics.github.io/Gamer-shouse-Platform` (https, no `#`, no trailing slash needed). Fix and Save if not.
+2. Supabase → **Edge Functions → Secrets**. Look for these five NAMES (don't open the values): `PAYPAL_CLIENT_ID`,
+   `PAYPAL_SECRET`, `PAYPAL_WEBHOOK_ID`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`. Missing ones are created in Part A / B.
+3. Supabase → **Edge Functions → payments**: JWT verification must be **OFF** (PayPal and NOWPayments call it without a login).
+   Copy the function URL (ends in `/functions/v1/payments`); you need it twice below.
+
+## A. PayPal sandbox
+1. developer.paypal.com → log in → **Apps & Credentials** → switch to **Sandbox** → open your app (or **Create App**).
+   Copy **Client ID** and **Secret** (Show) into Supabase → Edge Functions → Secrets as `PAYPAL_CLIENT_ID` / `PAYPAL_SECRET`.
+2. Same app → **Webhooks → Add Webhook**. Webhook URL: `<function URL>?hook=paypal`. Tick these events:
+   Checkout order approved, Payment capture completed, Payment capture pending, Payment capture denied,
+   Payment capture refunded, Payment capture reversed. Save, then copy the **Webhook ID** into the secret `PAYPAL_WEBHOOK_ID`.
+3. developer.paypal.com → **Testing tools → Sandbox accounts**: use the **Personal** (buyer) account. Click ⋮ → View account to
+   get its test e-mail and password. This is the account you pay with. (The Business account is the seller; it must belong to the same app.)
+4. Site → `/trust/payments/`: tick **Offer PayPal**, Mode **Test (sandbox, no real money)**, **Save payment settings**.
+5. In a private window, open the live site, add a cheap item to the cart and check out as a guest. At the end click
+   **Pay with PayPal or card**. You should see "Test mode: no real money is taken." Log in with the sandbox **buyer** account and approve.
+6. You land back on the order's track page. Wait up to a minute (the webhook is asynchronous).
+
+**Expected:** the track page shows the order as paid; `/trust/payments/` → Payment attempts shows PayPal + `test` + **paid**;
+the order's history has "Paid online (PayPal, TEST) $…"; the order moves from "waiting for payment" to open (and a booster who plays
+that game gets a "New job" bell message).
+
+## B. NOWPayments sandbox
+1. Make a separate **sandbox** account at the NOWPayments sandbox site (their docs: "Sandbox"). Real and sandbox accounts are separate.
+2. There: **Store settings → API keys → create** a key → Supabase secret `NOWPAYMENTS_API_KEY`. **Store settings → IPN →
+   generate/copy the IPN secret** → Supabase secret `NOWPAYMENTS_IPN_SECRET`. (The callback address is sent with every invoice by the site;
+   if their form asks for one, use `<function URL>?hook=crypto`.)
+3. Site → `/trust/payments/`: tick **Offer crypto**, Mode **Test (sandbox)**, Save.
+4. New private-window order → **Pay with crypto**. NOWPayments opens an invoice page; pick a coin and follow its sandbox instructions
+   to simulate the payment (their sandbox docs explain the test coins). If you are not sure what a screen wants, tell the agent what it says.
+5. Return to the track page and wait for the status to change: waiting → confirming → finished.
+
+**Expected:** Payment attempts shows Crypto + `test` + **paid** (NOWPayments status `finished`); the order is paid as in Part A.
+
+## C. Pay-first still works
+On each paid test order: sign in as a booster → the job appears on `/jobs/` (unpaid orders never do) → Apply → (admin) Accept → **Start work** is allowed.
+
+## D. If something fails (do not retry ten times)
+| What you see | Likely cause | What to do |
+|---|---|---|
+| "PayPal keys are missing" / "PayPal sign-in failed" | wrong Client ID/Secret, or live keys in sandbox | recreate under **Sandbox** and update the secrets |
+| Paid in PayPal, order stays unpaid | webhook not set, wrong Webhook ID, or JWT verification is ON | check Part 0 step 3 and A2; Supabase → Edge Functions → payments → **Logs** |
+| "Signature check failed" in Logs | Webhook ID / IPN secret does not match the app | copy it again |
+| "Crypto payments are not set up yet" | `NOWPAYMENTS_API_KEY` missing | Part B2 |
+| Buttons missing on checkout | method off, or "where clients come back" empty | Part 0.1 and A4 / B3 |
+
+Send the agent: which part failed, the exact on-screen message, the Payment attempts row (status), and the last few lines of the
+function Logs (no keys). Then the agent records the result here and in `REMAINING_TASKS.md` (T-06).
+
+## Result (fill in)
+- PayPal sandbox: ☐ paid ☐ failed: ____
+- NOWPayments sandbox: ☐ paid ☐ failed: ____
