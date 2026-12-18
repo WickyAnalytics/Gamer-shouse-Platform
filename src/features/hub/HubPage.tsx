@@ -188,6 +188,9 @@ function Hub() {
           <Link className={btn("ghost sm")} href={routes.dashboard()}>
             Orders board
           </Link>
+          <Link className={btn("ghost sm")} href={routes.jobs()}>
+            Job board
+          </Link>
           <button className={btn("ghost sm")} title="Reload" onClick={() => void refresh()}>
             <Icon name="clock" size={16} /> Refresh
           </button>

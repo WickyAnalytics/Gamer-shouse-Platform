@@ -12,6 +12,7 @@ import { itemsOf, type Order } from "./lib";
 import { VaultStaff } from "./VaultStaff";
 import { StageBadge } from "../StageBadge";
 import type { StaffAction } from "@/lib/supabase/rpc/orders";
+import { Applicants } from "@/features/jobs/Applicants";
 
 type Member = { user_id: string; team_id: string; display_name: string; role: string };
 type Team = { id: string; name: string };
@@ -22,6 +23,8 @@ export type DetailCb = {
   actions?: StaffAction[];
   stage?: string | null;
   onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
+  /** after an applicant or release decision (27_job_board.sql): reload the list */
+  onChanged?: () => Promise<void>;
 };
 type Event = { at: string; actor_name?: string | null; detail?: string | null };
 const totalOf = (o: Order) => money(+(+o.total).toFixed(2));
@@ -188,6 +191,17 @@ function Form({
             </select>
           </label>
         </div>
+        {has("assign") || has("accept_application") || has("approve_release") ? (
+          <Applicants
+            orderId={o.id}
+            canAccept={has("accept_application")}
+            canRelease={has("approve_release")}
+            onChanged={async () => {
+              await cb.onChanged?.();
+              done();
+            }}
+          />
+        ) : null}
         <label>
           Assigned to
           <select id="od-assign" disabled={!has("assign")} defaultValue={o.assigned_to || ""}>

@@ -32,6 +32,8 @@ export const routes = {
     `/support/${tab || thread ? "?" : ""}${tab ? `tab=${enc(tab)}` : ""}${tab && thread ? "&" : ""}${thread ? `thread=${enc(thread)}` : ""}`,
   trust: (tab = "reviews") => `/trust/${enc(tab)}/`,
   dashboard: () => "/dashboard/",
+  /** Boosters: job board, applications and their own jobs (27_job_board.sql). */
+  jobs: () => "/jobs/",
   hub: () => "/hub/",
   admin: () => "/admin/",
   catalogImport: () => "/admin/catalog/import/",
@@ -64,6 +66,7 @@ export function hashToPath(hash: string): string | null {
   if ((m = p.match(/^\/page\/([a-z0-9-]+)/))) return add(routes.page(m[1]!));
   if (p.startsWith("/pages")) return add(routes.pages());
   if (p.startsWith("/dashboard")) return add(routes.dashboard());
+  if (p.startsWith("/jobs")) return add(routes.jobs());
   if (p.startsWith("/hub")) return add(routes.hub());
   if (p.startsWith("/admin")) return add(routes.admin());
   if (p.startsWith("/account")) return add(routes.account());

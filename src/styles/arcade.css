@@ -909,3 +909,111 @@
     background: var(--danger);
   }
 }
+
+@layer components {
+  /* ── booster Jobs page (27_job_board.sql) ── */
+  .jobs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block-end: 16px;
+  }
+  .jobs-body {
+    margin-block-start: 16px;
+  }
+  .jobs-games {
+    margin-block-end: 12px;
+  }
+  .job-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    padding: 0;
+    margin: 0 0 16px;
+    list-style: none;
+  }
+  .job-grid > li {
+    display: flex;
+  }
+  .job-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    inline-size: 100%;
+  }
+  .job-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .job-top h2 {
+    margin: 0;
+    font: 400 var(--fs-xl) / 1.15 var(--title);
+  }
+  .job-lines {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .job-lines small {
+    display: block;
+    color: var(--text-2);
+  }
+  .job-meta {
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+  .job-pay {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    color: var(--text-2);
+  }
+  .job-pay b {
+    font: 400 var(--fs-xl) / 1 var(--title);
+    color: var(--gold);
+  }
+  .job-why {
+    margin: 0;
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--s-pending);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text-1);
+  }
+  .job-apply {
+    display: grid;
+    gap: 8px;
+    margin-block-start: auto;
+  }
+  .job-foot {
+    font-size: var(--fs-sm);
+  }
+  /* admin: applicants and release requests in the order details */
+  .applicants {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    margin: 6px 0 0;
+    list-style: none;
+  }
+  .applicant {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border: var(--bw-sm) solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+  .applicant .row {
+    margin: 0;
+  }
+}

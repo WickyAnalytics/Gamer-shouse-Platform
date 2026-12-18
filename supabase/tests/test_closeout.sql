@@ -40,6 +40,9 @@ insert into tc.box select 'id' || right(k, 1), (select id::text from public.orde
 update public.orders set payment_status = 'paid' where code in (tc.v('o1'), tc.v('o2'));
 
 -- 1. the booster starts; nobody but an admin can set Completed
+-- (27_job_board.sql: starting an open job yourself is the 'first_come' mode, for a booster who plays the game)
+update public.job_settings set assignment_mode = 'first_come' where id = 1;
+insert into public.booster_profiles(user_id, slug, display_name, games) values (tc.u('202'), 'proof-booster', 'Proof Booster', array['wow']);
 select tc.as_user(tc.u('202'));
 select public.start_job(tc.v('id1')::uuid);
 select tc.expect_error(format($q$select public.complete_job(%L)$q$, tc.v('id1')), 'Send proof');

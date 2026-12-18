@@ -9,14 +9,68 @@ import type { Page, Route } from "@playwright/test";
 
 export const E2E_DB = process.env.E2E_DB || "gh_e2e";
 
+// E2E_PGLITE=1: no Postgres server needed. The same migrations + fixtures.sql are loaded once per test worker into an
+// in-memory PGlite (supabase/tests/pglite-db.mjs), and every query runs there. Output is shaped like `psql -qAt`.
+type PgLite = {
+  exec: (
+    q: string,
+  ) => Promise<Array<{ rows: Array<Record<string, unknown>>; fields: Array<{ name: string; dataTypeID: number }> }>>;
+};
+let lite: Promise<PgLite> | null = null;
+function liteDb(): Promise<PgLite> {
+  lite ??= (async () => {
+    const helper = new URL("../../../supabase/tests/pglite-db.mjs", import.meta.url).href;
+    const { migratedDb } = (await import(helper)) as { migratedDb: () => Promise<PgLite> };
+    const db = await migratedDb();
+    const { readFileSync } = await import("node:fs");
+    await db.exec(readFileSync(new URL("./fixtures.sql", import.meta.url), "utf8"));
+    return db;
+  })();
+  return lite;
+}
+// json (114) and jsonb (3802) print as JSON text, as psql does (PGlite hands them over already parsed)
+const cell = (v: unknown, type = 0) =>
+  (type === 114 || type === 3802) && v !== null && v !== undefined
+    ? JSON.stringify(v)
+    : v === null || v === undefined
+      ? ""
+      : typeof v === "boolean"
+        ? v
+          ? "t"
+          : "f"
+        : v instanceof Date
+          ? v.toISOString()
+          : typeof v === "object"
+            ? JSON.stringify(v)
+            : String(v);
+async function litePsql(sql: string): Promise<string> {
+  const db = await liteDb();
+  try {
+    const res = await db.exec(sql);
+    return res
+      .filter((r) => r.fields.length)
+      .flatMap((r) => r.rows.map((row) => r.fields.map((f) => cell(row[f.name], f.dataTypeID)).join("|")))
+      .join("\n")
+      .trim();
+  } catch (e) {
+    await db.exec("rollback; reset role;").catch(() => {});
+    throw new Error(((e as Error).message || "SQL error").split("\n")[0]);
+  }
+}
+
 export function psql(sql: string, db = E2E_DB): Promise<string> {
+  if (process.env.E2E_PGLITE) return litePsql(sql);
   return new Promise((resolve, reject) => {
     const p = spawn("psql", ["-qAtX", "-v", "ON_ERROR_STOP=1", "-d", db], { stdio: ["pipe", "pipe", "pipe"] });
     let out = "",
       err = "";
     p.stdout.on("data", (d) => (out += d));
     p.stderr.on("data", (d) => (err += d));
-    p.on("close", (code) => (code ? reject(new Error(err.replace(/^(psql:[^\n]*?)?ERROR:\s+/m, "").split("\n")[0] || "SQL error")) : resolve(out.trim())));
+    p.on("close", (code) =>
+      code
+        ? reject(new Error(err.replace(/^(psql:[^\n]*?)?ERROR:\s+/m, "").split("\n")[0] || "SQL error"))
+        : resolve(out.trim()),
+    );
     p.stdin.end(sql);
   });
 }
@@ -62,10 +116,17 @@ export async function rpc(fn: string, args: Record<string, unknown>, who: Who = 
   const cand = (await signatures(ident(fn)))
     .filter((s) => keys.every((k) => s.names.includes(k)) && s.nargs - s.ndefaults <= keys.length)
     .sort((a, b) => a.nargs - b.nargs)[0];
-  if (!cand) throw Object.assign(new Error(`Could not find the function public.${fn} with those arguments`), { code: "PGRST202" });
+  if (!cand)
+    throw Object.assign(new Error(`Could not find the function public.${fn} with those arguments`), {
+      code: "PGRST202",
+    });
   const j = lit(JSON.stringify(args));
   const call = `public.${fn}(${keys.map((k) => `${ident(k)} => ${argExpr(j, k, cand.types[cand.names.indexOf(k)]!)}`).join(", ")})`;
-  const sel = cand.retset ? `select coalesce(json_agg(r), '[]'::json) from ${call} r` : cand.ret === "void" ? `select ${call}` : `select to_json(${call})`;
+  const sel = cand.retset
+    ? `select coalesce(json_agg(r), '[]'::json) from ${call} r`
+    : cand.ret === "void"
+      ? `select ${call}`
+      : `select to_json(${call})`;
   const out = await psql(asRole(who, sel));
   return cand.ret === "void" || out === "" ? null : JSON.parse(out);
 }
@@ -80,7 +141,11 @@ function cond(col: string, expr: string): string {
     op === "is"
       ? `${c} is ${v === "null" ? "null" : v === "true" ? "true" : "false"}`
       : op === "in"
-        ? `${c}::text in (${v.replace(/^\(|\)$/g, "").split(",").map((x) => lit(x.replace(/^"|"$/g, ""))).join(",")})`
+        ? `${c}::text in (${v
+            .replace(/^\(|\)$/g, "")
+            .split(",")
+            .map((x) => lit(x.replace(/^"|"$/g, "")))
+            .join(",")})`
         : op === "like" || op === "ilike"
           ? `${c}::text ${op} ${lit(v.replace(/\*/g, "%"))}`
           : `${c} ${OPS[op]} ${lit(v)}`;
@@ -132,7 +197,14 @@ export async function select(table: string, params: URLSearchParams, who: Who = 
 
 /** Table writes the way PostgREST does them (insert / upsert / update / delete with filters), as the caller's role,
  *  so row-level security applies. Only the fenced table-writes.ts uses these. */
-export async function write(method: string, table: string, params: URLSearchParams, body: unknown, who: Who, prefer: string) {
+export async function write(
+  method: string,
+  table: string,
+  params: URLSearchParams,
+  body: unknown,
+  who: Who,
+  prefer: string,
+) {
   const where: string[] = [];
   let onConflict = "";
   for (const [k, v] of params) {
@@ -149,12 +221,19 @@ export async function write(method: string, table: string, params: URLSearchPara
     const j = lit(JSON.stringify(rows));
     const upsert = prefer.includes("resolution=merge-duplicates") && onConflict;
     q = `insert into ${t} (${cols.map(ident).join(", ")}) select ${cols.map(ident).join(", ")} from json_populate_recordset(null::${t}, ${j})${
-      upsert ? ` on conflict (${onConflict.split(",").map(ident).join(", ")}) do update set ${cols.filter((c) => !onConflict.split(",").includes(c)).map((c) => `${ident(c)} = excluded.${ident(c)}`).join(", ")}` : ""
+      upsert
+        ? ` on conflict (${onConflict.split(",").map(ident).join(", ")}) do update set ${cols
+            .filter((c) => !onConflict.split(",").includes(c))
+            .map((c) => `${ident(c)} = excluded.${ident(c)}`)
+            .join(", ")}`
+        : ""
     }${ret}`;
   } else if (method === "PATCH") {
     const b = body as Record<string, unknown>;
     const j = lit(JSON.stringify(b));
-    q = `update ${t} set ${Object.keys(b).map((c) => `${ident(c)} = (json_populate_record(null::${t}, ${j})).${ident(c)}`).join(", ")}${where.length ? " where " + where.join(" and ") : ""}${ret}`;
+    q = `update ${t} set ${Object.keys(b)
+      .map((c) => `${ident(c)} = (json_populate_record(null::${t}, ${j})).${ident(c)}`)
+      .join(", ")}${where.length ? " where " + where.join(" and ") : ""}${ret}`;
   } else q = `delete from ${t}${where.length ? " where " + where.join(" and ") : ""}${ret}`;
   const out = await psql(asRole(who, ret ? `with w as (${q}) select coalesce(json_agg(w), '[]'::json) from w` : q));
   return ret ? (JSON.parse(out || "[]") as unknown[]) : null;
@@ -167,7 +246,11 @@ const whoOf = (route: Route): Who => {
   const a = route.request().headers()["authorization"] || "";
   const tok = a.replace(/^Bearer\s+/i, "").split(".")[1];
   try {
-    const p = JSON.parse(Buffer.from(tok || "", "base64url").toString()) as { role?: string; sub?: string; email?: string };
+    const p = JSON.parse(Buffer.from(tok || "", "base64url").toString()) as {
+      role?: string;
+      sub?: string;
+      email?: string;
+    };
     if (p.role === "authenticated" && p.sub) return { role: "authenticated", sub: p.sub, email: p.email };
   } catch {
     /* anon key */
@@ -188,13 +271,17 @@ export async function ensureUser(email: string, name = "") {
 export const PNG1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 export type MockLog = { rpc: Array<{ fn: string; args: Record<string, unknown> }> };
 /** Route every Supabase call of `page` to the local database. Returns a log of the RPCs made. */
-export async function mockSupabase(page: Page, opts: { overrides?: Record<string, (args: Record<string, unknown>) => unknown> } = {}): Promise<MockLog> {
+export async function mockSupabase(
+  page: Page,
+  opts: { overrides?: Record<string, (args: Record<string, unknown>) => unknown> } = {},
+): Promise<MockLog> {
   const log: MockLog = { rpc: [] };
   await page.route("**/*.supabase.co/**", async (route) => {
     const req = route.request(),
       url = new URL(req.url()),
       path = url.pathname;
-    const fail = (status: number, message: string, code = "P0001") => route.fulfill({ status, json: { code, message, details: null, hint: null } });
+    const fail = (status: number, message: string, code = "P0001") =>
+      route.fulfill({ status, json: { code, message, details: null, hint: null } });
     try {
       if (path.startsWith("/rest/v1/rpc/")) {
         const fn = path.slice("/rest/v1/rpc/".length),
@@ -204,40 +291,83 @@ export async function mockSupabase(page: Page, opts: { overrides?: Record<string
         return route.fulfill({ json: await rpc(fn, args, whoOf(route)) });
       }
       if (path.startsWith("/rest/v1/") && ["POST", "PATCH", "DELETE"].includes(req.method())) {
-        const out = await write(req.method(), path.slice("/rest/v1/".length), url.searchParams, req.postDataJSON(), whoOf(route), req.headers()["prefer"] || "");
+        const out = await write(
+          req.method(),
+          path.slice("/rest/v1/".length),
+          url.searchParams,
+          req.postDataJSON(),
+          whoOf(route),
+          req.headers()["prefer"] || "",
+        );
         return out ? route.fulfill({ status: 201, json: out }) : route.fulfill({ status: 204, body: "" });
       }
       if (path.startsWith("/rest/v1/") && req.method() === "GET") {
         const single = (req.headers()["accept"] || "").includes("vnd.pgrst.object");
-        return route.fulfill({ json: await select(path.slice("/rest/v1/".length), url.searchParams, whoOf(route), single) });
+        return route.fulfill({
+          json: await select(path.slice("/rest/v1/".length), url.searchParams, whoOf(route), single),
+        });
       }
       if (path === "/auth/v1/token" || path === "/auth/v1/signup") {
         const b = (req.postDataJSON() as { email?: string } | null) ?? {};
         const email = b.email || "client@example.com";
         const id = await ensureUser(email);
-        const user = { id, email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-        return route.fulfill({ json: { access_token: fakeJwt(id, email), token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "r-" + id, user } });
+        const user = {
+          id,
+          email,
+          aud: "authenticated",
+          role: "authenticated",
+          app_metadata: {},
+          user_metadata: {},
+          created_at: new Date().toISOString(),
+        };
+        return route.fulfill({
+          json: {
+            access_token: fakeJwt(id, email),
+            token_type: "bearer",
+            expires_in: 3600,
+            expires_at: Math.floor(Date.now() / 1000) + 3600,
+            refresh_token: "r-" + id,
+            user,
+          },
+        });
       }
       if (path === "/auth/v1/user") {
         const w = whoOf(route);
-        return w.sub ? route.fulfill({ json: { id: w.sub, email: w.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } }) : fail(401, "not signed in");
+        return w.sub
+          ? route.fulfill({
+              json: {
+                id: w.sub,
+                email: w.email,
+                aud: "authenticated",
+                role: "authenticated",
+                app_metadata: {},
+                user_metadata: {},
+              },
+            })
+          : fail(401, "not signed in");
       }
       if (path === "/auth/v1/logout") return route.fulfill({ status: 204, body: "" });
-      if (path.startsWith("/auth/v1/factors") || path.startsWith("/auth/v1/mfa")) return route.fulfill({ json: { all: [], totp: [] } });
+      if (path.startsWith("/auth/v1/factors") || path.startsWith("/auth/v1/mfa"))
+        return route.fulfill({ json: { all: [], totp: [] } });
       // Storage, only the private "order-proofs" bucket (20_closeout.sql): upload, signed link, and the file itself.
       // The bucket's own rules are checked with the same SQL functions the storage policies use.
       const sto = path.match(/^\/storage\/v1\/object\/(sign\/)?(order-proofs)\/(.+)$/);
       if (sto) {
         const [, sign, bucket, name] = sto as unknown as [string, string | undefined, string, string];
         const file = decodeURIComponent(name);
-        if (req.method() === "GET") return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from(PNG1, "base64") });
+        if (req.method() === "GET")
+          return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from(PNG1, "base64") });
         if (sign) {
           const ok = await psql(asRole(whoOf(route), `select public.proof_can_read(${lit(file)})`));
-          return ok === "t" ? route.fulfill({ json: { signedURL: `/object/sign/${bucket}/${name}?token=e2e` } }) : fail(400, "Object not found", "404");
+          return ok === "t"
+            ? route.fulfill({ json: { signedURL: `/object/sign/${bucket}/${name}?token=e2e` } })
+            : fail(400, "Object not found", "404");
         }
         const ok = await psql(asRole(whoOf(route), `select public.proof_can_upload(${lit(file)})`));
         if (ok !== "t") return fail(403, "new row violates row-level security policy", "403");
-        await psql(`insert into storage.objects(bucket_id, name, owner) values (${lit(bucket)}, ${lit(file)}, ${whoOf(route).sub ? lit(whoOf(route).sub!) : "null"})`);
+        await psql(
+          `insert into storage.objects(bucket_id, name, owner) values (${lit(bucket)}, ${lit(file)}, ${whoOf(route).sub ? lit(whoOf(route).sub!) : "null"})`,
+        );
         return route.fulfill({ json: { Key: `${bucket}/${file}`, Id: file } });
       }
       if (path.startsWith("/realtime/")) return route.abort();

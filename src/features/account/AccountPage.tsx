@@ -178,6 +178,9 @@ function ApplyCard({ app, isBooster, games }: { app: Application | null | undefi
         <b>You&apos;re a booster now.</b> Sign out and in again if the Team hub doesn&apos;t show yet.{" "}
         <Link className={btn("ghost sm")} href={routes.hub()}>
           Team hub
+        </Link>{" "}
+        <Link className={btn("ghost sm")} href={routes.jobs()}>
+          Job board
         </Link>
       </div>
     );

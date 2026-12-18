@@ -41,14 +41,23 @@ update public.orders set total = 50 where code in (tl.v('o1'), tl.v('o2'), tl.v(
 
 -- 1. a booster can no longer change orders directly
 select tl.as_user(tl.u('182'));
-select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 3, 'open jobs are visible to boosters');
-select tl.expect_error(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
-select tl.expect_error(format($q$update public.orders set status = 'completed' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
-select tl.expect_error(format($q$update public.orders set assigned_to = %L where code = %L$q$, tl.u('182'), tl.v('o1')), 'Boosters change orders');
+-- (27_job_board.sql, SEC-5: a plain booster no longer reads orders nobody is assigned to; open jobs come from job_board(),
+--  without contacts. So a direct write can't even find the row. The lockdown message itself is checked in section 4.)
+select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 0, 'open jobs are not readable by boosters');
+update public.orders set payment_status = 'paid' where code = tl.v('o1');
+update public.orders set status = 'completed' where code = tl.v('o1');
+update public.orders set assigned_to = tl.u('182') where code = tl.v('o1');
 reset role;
 select tl.ok((select payment_status = 'unpaid' and status = 'pending' and assigned_to is null from public.orders where code = tl.v('o1')), 'order one untouched');
 
 -- 2. start_job takes the job; a second booster can't take it or see it
+-- (27: in the default 'apply' mode a booster gets an open job from an admin, here admin_assign; test_job_board.sql has the board)
+select tl.as_user(tl.u('182'));
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id1')), 'Apply for this job');
+reset role;
+select tl.as_user(tl.u('0a'));
+select public.admin_assign(tl.v('id1')::uuid, tl.u('182'), 'test');
+reset role;
 select tl.as_user(tl.u('182'));
 select public.start_job(tl.v('id1')::uuid);
 reset role;
@@ -79,10 +88,11 @@ reset role;
 -- 4. notes: own job yes, someone else's no
 select tl.as_user(tl.u('182'));
 update public.orders set staff_notes = 'logged in, starting now' where code = tl.v('o1');
-select tl.expect_error(format($q$update public.orders set staff_notes = 'x' where code = %L$q$, tl.v('o3')), 'Boosters change orders');
+update public.orders set staff_notes = 'x' where code = tl.v('o3');   -- 27: an open job is not readable, so this finds no row
 select tl.expect_error(format($q$update public.orders set staff_notes = 'x', payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
 reset role;
 select tl.ok((select staff_notes = 'logged in, starting now' and payment_status = 'unpaid' from public.orders where code = tl.v('o1')), 'notes saved, payment unchanged');
+select tl.ok((select staff_notes is null from public.orders where code = tl.v('o3')), 'someone else''s job notes unchanged');
 
 -- 5. complete with proof; release a job
 select tl.as_user(tl.u('182'));
@@ -132,9 +142,10 @@ select tl.as_user(tl.u('185'));
 select tl.expect_error(format($q$select public.claim_order(%L)$q$, tl.v('o3')), 'not available to claim');
 reset role;
 
--- 9. a booster who used to see a claimed, open order of their team still does (it's open), but never someone else's finished one
+-- 9. a claimed, open order of the team is not readable by a booster (27, SEC-5: open jobs only through job_board()),
+--    and neither is someone else's finished one
 select tl.as_user(tl.u('183'));
-select tl.ok((select count(*) from public.orders where code = tl.v('o3')) = 1, 'open job still visible');
+select tl.ok((select count(*) from public.orders where code = tl.v('o3')) = 0, 'open job not readable (job board only)');
 select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 0, 'someone else''s finished job hidden');
 reset role;
 

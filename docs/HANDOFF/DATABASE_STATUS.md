@@ -59,6 +59,8 @@ After Phase 1, `npm run test:sql:lite` runs 01–25 (08+ twice) and 14 test file
 | File | Purpose |
 |---|---|
 | `26_order_stage.sql` | One order stage (decision D4). Column `orders.stage` (check `orders_stage_known`: 13 values below; index `orders_stage`; check `orders_stage_set`: every non-market order has a stage) and `order_events.actor_id uuid` (filled from `auth.uid()` by trigger `order_events_actor`; old rows NULL). Functions: `order_stage_of(order)`, `order_stage_label(stage)`, `order_stage_sync(order or null)` (quiet refresh; also the back-fill), `assert_stage(order, stages[])` (not used by existing functions), `order_staff_visible`, `order_staff_actions`, `order_buyer_actions`, and for the app: `order_view(id)` / `order_views(ids[])` (signed-in staff and boosters: what they can already read + `stage` + `actions`) and `order_view_code(code)` (anon + signed in: exactly `track_order` + `stage` + `actions`). Triggers: `orders_zzzzzzz_stage` (before insert/update on orders, fires last; refuses direct writes of `stage`), `order_closeout_stage` and `disputes_stage` (after insert/update/delete; refresh the stage unless they run inside an orders update). Nothing dropped or replaced. Needs 25. Test: `tests/test_order_stage.sql` |
+| `27_job_board.sql` | **Phase 3 (2026-12-18), IN REPO, NOT LIVE.** Job board and applications (D8, T-05, T-10, SEC-5). New tables `job_settings` (one row: `assignment_mode` apply/first_come, `max_active_jobs` 1–50 default 3), `order_applications` (order, booster, note ≤500, status applied/accepted/declined/withdrawn/expired, decided by/at, decision note; unique partial index `order_applications_one_active`), `order_release_requests` (pending/approved/rejected/cancelled; one pending per order). New column `booster_profiles.max_active_jobs` (NULL = default). RLS: own rows + Orders permission read; no direct writes. RPCs: `job_board`, `my_job_applications`, `my_jobs`, `apply_for_job`, `withdraw_application`, `accept_application`, `decline_application`, `request_release`, `approve_release`, `reject_release`, `order_applicants`, `job_settings_get`/`job_settings_save` (Settings), `set_booster_max_jobs` (Settings or Teams), `job_boosters_admin`; helper `order_assign_to`. Trigger `orders_jobs_follow` (expires applications / closes release requests) and `order_applications_stage`. RESTRICTIVE policy "orders boosters see own jobs only" (SEC-5). Re-created with the same signature: `order_stage_of` (+applied), `order_staff_visible`, `order_staff_actions`, `order_views`, `admin_assign` (same behaviour), `start_job` (plain boosters can't start unassigned orders in apply mode), `release_job` (after start → request). Nothing dropped. Needs 26. Test: `tests/test_job_board.sql` |
+| `28_discord_assignment_mode.sql` | **Optional, IN REPO, NOT LIVE; run only after the owner's OK** (changes Discord behaviour). Re-creates `discord_order_action`: 'start' on an unassigned order is refused in apply mode with a reply pointing to the Jobs page; in both modes an existing assignee is kept (BUG-13). No Edge Function change. Needs 27. Test: `test_job_board.sql` section J |
 
 **Stage precedence** (`order_stage_of`; first match wins):
 
@@ -76,10 +78,12 @@ After Phase 1, `npm run test:sql:lite` runs 01–25 (08+ twice) and 14 test file
 | 9 | in_progress | `status = 'in_progress'` |
 | 10 | awaiting_payment | `status = 'pending'` and `order_awaits_payment` (upfront, unpaid) |
 | 11 | assigned | `status = 'pending'`, `assigned_to` set |
-| 12 | open | `status = 'pending'`, nobody assigned |
-| – | applied | reserved for Phase 3; nothing produces it |
+| 12 | applied | `status = 'pending'`, nobody assigned, at least one `order_applications` row with status applied (27) |
+| 13 | open | `status = 'pending'`, nobody assigned, no active application |
 
 paid_out needs `status = 'completed'` because `admin_reopen` can reopen an order after its payout (`payout_sent` stays true). **Quiet refresh:** `order_stage_sync` clears the JWT claims for one UPDATE (as `discord_order_action` does) so the guards see the database itself, and the last trigger copies every other column back from the old row: `updated_at` does not change, and no `order_events`, Discord post or money-audit row is written (proved in `test_order_stage.sql` sections B–D). The back-fill at the end of 26 is the same call, so it is quiet and safe to run twice (the second run updates 0 rows).
+
+After Phase 3 (2026-12-18), `npm run test:sql:lite` runs 01–28 (08+ twice, 27 and 28 included) and 18 test files, all passing (new: `test_job_board.sql`). **Live = 01–26** (owner ran 26 on 2026-12-15); 27 and 28 are in the repo only. **The next free number is 29.**
 
 After Phase 2, `npm run test:sql:lite` runs 01–26 (08+ twice) and 16 test files, all passing locally on 2026-12-15 (new: `test_order_stage.sql`).
 
@@ -252,9 +256,9 @@ All additive and re-runnable. Never drop, rename or delete data without written 
    (dropping a *policy* still needs the owner's OK: D5).
 3. DONE and LIVE (Phase 1, as `24_booster_model.sql` + `25_admin_order_rpcs.sql`): limit `items`/`discount_codes` writes and `save_run` prices to platform staff with the
    `catalog`/`discounts` perms (decision D1).
-4. `25_job_board.sql`: a view/RPC for open jobs without customer contacts; booster policy then excludes open jobs.
+4. DONE IN REPO (Phase 3, 2026-12-18, not live): `27_job_board.sql` (job board without contacts + SEC-5 policy).
 5. DONE IN REPO (Phase 2, 2026-12-15, not live yet): `26_order_stage.sql`: `orders.stage` column kept in sync by trigger + `order_events.actor_id` + `order_view*`. **The next free number is 27**; the numbers in items 4 and 6–8 are the old plan's and shift when used.
-6. `27_assignments.sql`: `order_assignments` history, eligibility (booster games), offer/accept/decline RPCs.
+6. DONE IN REPO (Phase 3, in `27_job_board.sql`): applications history, eligibility (booster games), apply/accept/decline RPCs. Optional `28_discord_assignment_mode.sql`. **Next free number: 29** (items 7–8 shift).
 7. `28_ledger.sql`: `ledger_entries` append-only, platform default commission, earnings booked on admin closeout.
 8. `29_refunds.sql`, `30_payout_requests.sql`, `31_notifications.sql`, `32_booster_docs.sql` (private bucket).
 

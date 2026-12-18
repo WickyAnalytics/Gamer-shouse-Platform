@@ -1,0 +1,439 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { btn } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { TabBar } from "@/components/ui/Tabs";
+import { toast } from "@/components/ui/Toast";
+import { routes } from "@/lib/routes";
+import { useAuth } from "@/features/auth/store";
+import { useCtx } from "@/features/auth/use-ctx";
+import { StaffGate } from "@/features/admin/StaffGate";
+import { money } from "@/features/pricing/lib/money";
+import { releaseJob, startJob } from "@/lib/supabase/rpc/orders";
+import {
+  applyForJob,
+  jobBoard,
+  jobsFriendly,
+  myJobApplications,
+  myJobs,
+  requestRelease,
+  withdrawApplication,
+  type ApplicationStatus,
+  type BoardJob,
+  type JobBoard,
+  type JobPublic,
+  type MyApplication,
+  type MyJob,
+} from "@/lib/supabase/rpc/jobs";
+import { StageBadge } from "@/features/orders/StageBadge";
+import { openCloseout, openSendProof } from "@/features/orders/dashboard/Closeout";
+import type { Order } from "@/features/orders/dashboard/lib";
+import { ago, fmt } from "@/features/orders/types";
+
+// The booster Jobs page (27_job_board.sql, decision D8): the job board (open, paid jobs for your games, without any
+// customer details), your applications, and your own jobs with their buttons. The database decides everything; this page
+// shows it and refreshes every 30 s while it is open (no Realtime).
+type Tab = "board" | "applications" | "jobs";
+const POLL = () => (typeof document !== "undefined" && document.hidden ? false : 30000);
+
+export function JobsPage() {
+  const ctx = useCtx();
+  return (
+    <StaffGate
+      ok={ctx.booster}
+      title="Jobs"
+      text="The job board is for approved boosters. Apply to become a booster from My orders."
+      signedOutText="Sign in to see the job board."
+    >
+      <Jobs />
+    </StaffGate>
+  );
+}
+
+function Jobs() {
+  const uid = useAuth((s) => s.session?.user.id ?? "");
+  const [tab, setTab] = useState<Tab>("board");
+  const board = useQuery({ queryKey: ["job-board", uid], queryFn: jobBoard, refetchInterval: POLL, retry: false });
+  const apps = useQuery({ queryKey: ["job-apps", uid], queryFn: myJobApplications, refetchInterval: POLL, retry: false });
+  const jobs = useQuery({ queryKey: ["my-jobs", uid], queryFn: myJobs, refetchInterval: POLL, retry: false });
+  const err = board.error ?? apps.error ?? jobs.error;
+  const activeApps = (apps.data ?? []).filter((a) => a.status === "applied").length;
+  const openJobs = (jobs.data ?? []).filter((j) => j.status === "pending" || j.status === "in_progress").length;
+  return (
+    <section className="wrap jobs" aria-labelledby="jobs-h">
+      <div className="jobs-head">
+        <div>
+          <h1 id="jobs-h">Jobs</h1>
+          <p className="muted">
+            {board.data?.mode === "first_come"
+              ? "First come, first served: taking a job gives it to you straight away."
+              : "Apply for the jobs you want. An admin picks the booster, then the job shows under My jobs."}
+          </p>
+        </div>
+        {board.data ? (
+          <p className="ah-score jobs-load" aria-label={`${board.data.active} of ${board.data.max} active jobs`}>
+            {board.data.active}/{board.data.max} <small>active jobs</small>
+          </p>
+        ) : null}
+      </div>
+      {err ? (
+        <p className="err" role="alert">
+          {jobsFriendly(err)}
+        </p>
+      ) : null}
+      <TabBar<Tab>
+        label="Jobs"
+        value={tab}
+        onChange={setTab}
+        items={[
+          ["board", `Job board${board.data ? ` (${board.data.jobs.length})` : ""}`],
+          ["applications", `My applications${activeApps ? ` (${activeApps})` : ""}`],
+          ["jobs", `My jobs${openJobs ? ` (${openJobs})` : ""}`],
+        ]}
+      />
+      <div className="jobs-body" role="tabpanel" aria-label={tab === "board" ? "Job board" : tab === "applications" ? "My applications" : "My jobs"}>
+        {tab === "board" ? <Board q={board} /> : null}
+        {tab === "applications" ? <Applications list={apps.data} loading={apps.isPending} /> : null}
+        {tab === "jobs" ? <MyJobsList list={jobs.data} loading={jobs.isPending} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function useRefresh() {
+  const qc = useQueryClient();
+  const uid = useAuth((s) => s.session?.user.id ?? "");
+  return () =>
+    Promise.all([
+      qc.refetchQueries({ queryKey: ["job-board", uid] }),
+      qc.refetchQueries({ queryKey: ["job-apps", uid] }),
+      qc.refetchQueries({ queryKey: ["my-jobs", uid] }),
+    ]);
+}
+
+async function attempt(fn: () => Promise<unknown>, ok: string, after: () => Promise<unknown>) {
+  try {
+    await fn();
+    toast(ok);
+  } catch (e) {
+    toast(jobsFriendly(e), true);
+  } finally {
+    await after().catch(() => {});
+  }
+}
+
+/** Game, lines with their options, posted time, ETA: the same for the board and the applications. */
+export function JobFacts({ j }: { j: JobPublic }) {
+  return (
+    <>
+      <div className="job-top">
+        <h2>{j.game_name || j.game || "Custom request"}</h2>
+        <span className="ah-px" title="Job reference (not the order code)">
+          {j.ref}
+        </span>
+      </div>
+      <ul className="job-lines">
+        {j.lines.map((l, i) => (
+          <li key={i}>
+            <b>{l.title || "Service"}</b> ×{l.qty}
+            {l.run ? <span className="muted"> · scheduled run</span> : null}
+            {l.opts ? <small>{l.opts}</small> : null}
+          </li>
+        ))}
+      </ul>
+      <p className="job-meta muted">
+        Posted {ago(j.created_at)}
+        {j.eta ? <> · Starts within {j.eta}</> : null}
+        {j.runs && j.runs > 1 ? <> · {j.runs} runs</> : null}
+      </p>
+    </>
+  );
+}
+
+const Earnings = ({ v }: { v: number }) => (
+  <p className="job-pay">
+    <span>Estimated earnings</span> <b>{money(+(+v).toFixed(2))}</b>
+  </p>
+);
+
+function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
+  const b = q.data;
+  if (q.isPending)
+    return (
+      <p className="muted" aria-busy="true">
+        Loading…
+      </p>
+    );
+  if (!b) return null;
+  if (!b.games.length)
+    return (
+      <EmptyState
+        title="Add your games first"
+        text="The board shows jobs for the games you play. Add them to your public profile (for example: World of Warcraft, AION 2)."
+        action={
+          <Link className={btn("primary")} href={routes.myProfile()}>
+            Add my games
+          </Link>
+        }
+      />
+    );
+  const full = b.active >= b.max;
+  return (
+    <>
+      <p className="muted jobs-games">
+        Showing jobs for: <b>{b.games.join(", ")}</b> ·{" "}
+        <Link href={routes.myProfile()} className="link-btn">
+          change my games
+        </Link>
+      </p>
+      {full ? (
+        <p className="notice" role="status">
+          You have {b.active} active jobs, the most you can hold at once. Finish one (send proof and get it checked) before you take
+          another.
+        </p>
+      ) : null}
+      {!b.jobs.length ? (
+        <EmptyState title="No open jobs right now" text="New paid orders for your games show up here. This page checks again every 30 seconds." />
+      ) : (
+        <ul className="job-grid">
+          {b.jobs.map((j) => (
+            <li key={j.id}>
+              <BoardCard j={j} mode={b.mode} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted job-foot">
+        Estimated earnings use today&apos;s split: the order total minus the site&apos;s commission. The site keeps no commission yet,
+        so it is the order total. Customer details appear only once the job is yours.
+      </p>
+    </>
+  );
+}
+
+export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) {
+  const refresh = useRefresh();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const mine = !!j.application_id;
+  const blocked = !mine && j.problem;
+  const take = mode === "first_come";
+  return (
+    <article className="ah-panel job-card" data-job={j.ref} aria-label={`Job ${j.ref}`}>
+      <JobFacts j={j} />
+      <p className="muted">
+        {j.applicants === 0 ? "No applicants yet" : j.applicants === 1 ? "1 booster applied" : `${j.applicants} boosters applied`}
+      </p>
+      <Earnings v={j.earnings} />
+      {mine ? (
+        <div className="row l">
+          <span className="ah-stage is-work">You applied</span>
+          <button
+            type="button"
+            className={btn("ghost sm")}
+            disabled={busy}
+            data-jact="withdraw"
+            onClick={async () => {
+              setBusy(true);
+              await attempt(() => withdrawApplication(j.application_id!), "Application withdrawn", refresh);
+              setBusy(false);
+            }}
+          >
+            Withdraw
+          </button>
+        </div>
+      ) : blocked ? (
+        <p className="job-why">{j.problem}</p>
+      ) : (
+        <form
+          className="job-apply"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            await attempt(
+              () => applyForJob(j.id, note),
+              take ? "The job is yours. Find it under My jobs and press Start work." : "Applied. An admin will pick a booster soon.",
+              refresh,
+            );
+            setBusy(false);
+          }}
+        >
+          {!take ? (
+            <label>
+              Note for the admin <span className="muted">(optional)</span>
+              <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="When you can start, your rank…" />
+            </label>
+          ) : null}
+          <button className={btn("p1 sm")} disabled={busy} data-jact="apply">
+            {take ? "Take this job" : "Apply"}
+          </button>
+        </form>
+      )}
+    </article>
+  );
+}
+
+const APP_LABEL: Record<ApplicationStatus, string> = {
+  applied: "Waiting for an admin",
+  accepted: "Accepted: the job is yours",
+  declined: "Not picked",
+  withdrawn: "Withdrawn",
+  expired: "Closed",
+};
+const APP_TONE: Record<ApplicationStatus, string> = { applied: "is-work", accepted: "is-done", declined: "is-end", withdrawn: "is-end", expired: "is-end" };
+
+function Applications({ list, loading }: { list?: MyApplication[]; loading: boolean }) {
+  const refresh = useRefresh();
+  if (loading)
+    return (
+      <p className="muted" aria-busy="true">
+        Loading…
+      </p>
+    );
+  if (!list?.length) return <EmptyState title="No applications yet" text="Apply for a job on the Job board. Your applications and their answers show here." />;
+  return (
+    <ul className="job-grid">
+      {list.map((a) => (
+        <li key={a.application_id}>
+          <article className="ah-panel job-card" aria-label={`Application for job ${a.ref}`}>
+            <JobFacts j={a} />
+            <p>
+              <span className={`ah-stage ${APP_TONE[a.status]}`} data-app-status={a.status}>
+                {APP_LABEL[a.status]}
+              </span>{" "}
+              <span className="muted">applied {fmt(a.applied_at)}</span>
+            </p>
+            {a.note ? <p className="muted">Your note: {a.note}</p> : null}
+            {a.decision_note ? <p className="job-why">{a.decision_note}</p> : null}
+            <Earnings v={a.earnings} />
+            {a.status === "applied" ? (
+              <button
+                type="button"
+                className={btn("ghost sm")}
+                data-jact="withdraw"
+                onClick={() => attempt(() => withdrawApplication(a.application_id), "Application withdrawn", refresh)}
+              >
+                Withdraw
+              </button>
+            ) : null}
+          </article>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MyJobsList({ list, loading }: { list?: MyJob[]; loading: boolean }) {
+  const refresh = useRefresh();
+  if (loading)
+    return (
+      <p className="muted" aria-busy="true">
+        Loading…
+      </p>
+    );
+  if (!list?.length)
+    return <EmptyState title="No jobs yet" text="When an admin accepts your application, the job shows here with the client's details and its buttons." />;
+  return (
+    <ul className="job-grid">
+      {list.map((j) => (
+        <li key={j.id}>
+          <MyJobCard j={j} refresh={refresh} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unknown> }) {
+  const has = (a: string) => j.actions.includes(a as never);
+  const o = j as unknown as Order;
+  const lines = Array.isArray(j.items) ? (j.items as Array<{ title?: string; qty?: number; opts?: string }>) : [];
+  return (
+    <article className="ah-panel job-card" data-myjob={j.ref} aria-label={`My job ${j.ref}`}>
+      <div className="job-top">
+        <h2>{j.game_name || "Custom request"}</h2>
+        <StageBadge stage={j.stage} who="staff" />
+      </div>
+      <p>
+        <b>{j.customer_name}</b>
+        {j.discord ? <> · Discord: {j.discord}</> : null}
+        {j.email ? <> · {j.email}</> : null}
+        <br />
+        <span className="muted">Order {j.code}</span>
+      </p>
+      <ul className="job-lines">
+        {lines.map((l, i) => (
+          <li key={i}>
+            <b>{l.title || "Service"}</b> ×{l.qty ?? 1}
+            {l.opts ? <small>{l.opts}</small> : null}
+          </li>
+        ))}
+      </ul>
+      {j.notes ? <p className="ord-notes">{j.notes}</p> : null}
+      <Earnings v={j.earnings} />
+      {j.release_request ? (
+        <p className="notice" role="status">
+          You asked to give this job back {ago(j.release_request.created_at)}. An admin will answer; keep the client updated meanwhile.
+        </p>
+      ) : null}
+      <div className="ord-acts">
+        {has("start_job") ? (
+          <button type="button" className={btn("p1 sm")} data-jact="start" onClick={() => attempt(() => startJob(j.id), "Started. Good luck!", refresh)}>
+            Start work
+          </button>
+        ) : null}
+        {has("send_proof") ? (
+          <button
+            type="button"
+            className={btn("p1 sm")}
+            data-jact="proof"
+            onClick={async () => {
+              if (await openSendProof(o)) await refresh();
+            }}
+          >
+            {j.stage === "proof_review" ? "Add more proof" : "Send proof"}
+          </button>
+        ) : null}
+        {has("view_proof") ? (
+          <button
+            type="button"
+            className={btn("ghost sm")}
+            onClick={async () => {
+              if (await openCloseout(o)) await refresh();
+            }}
+          >
+            Proof &amp; payment
+          </button>
+        ) : null}
+        {has("release_job") ? (
+          <button
+            type="button"
+            className={btn("ghost sm")}
+            data-jact="release"
+            onClick={() =>
+              confirm(`Give job ${j.ref} back? It goes back on the job board.`) && attempt(() => releaseJob(j.id), "Job released", refresh)
+            }
+          >
+            Release job
+          </button>
+        ) : null}
+        {has("request_release") ? (
+          <button
+            type="button"
+            className={btn("ghost sm")}
+            data-jact="request-release"
+            onClick={() => {
+              const why = window.prompt("Why do you need to give this job back? An admin reads this before deciding.");
+              if (why === null) return;
+              void attempt(() => requestRelease(j.id, why), "Request sent. An admin will answer soon.", refresh);
+            }}
+          >
+            Ask to release
+          </button>
+        ) : null}
+      </div>
+    </article>
+  );
+}

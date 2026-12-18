@@ -15,9 +15,14 @@ export function AccountLinks({ ctx, onPick }: { ctx: Ctx; onPick?: () => void })
         My orders
       </Link>
       {ctx.booster && (
-        <Link href={routes.myProfile()} onClick={onPick}>
-          My public profile
-        </Link>
+        <>
+          <Link href={routes.jobs()} onClick={onPick}>
+            Jobs
+          </Link>
+          <Link href={routes.myProfile()} onClick={onPick}>
+            My public profile
+          </Link>
+        </>
       )}
       {ctx.staff && (
         <>

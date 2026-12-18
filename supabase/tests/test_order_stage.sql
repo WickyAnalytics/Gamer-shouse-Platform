@@ -241,6 +241,8 @@ select os.is('o15', 'paid_out', 'confirm_order after the payout');
 -- o16: mark paid → booster starts → proof → check → client confirms → dispute → redo (reopen with a nested closeout reset)
 select os.as_user(os.u('a02')); select public.admin_mark_paid(os.id('o16'), 'bank transfer seen'); select os.as_db();
 select os.is('o16', 'open', 'admin_mark_paid');
+-- (27_job_board.sql: in 'apply' mode an admin picks the booster before they start)
+select os.as_user(os.u('a01')); select public.admin_assign(os.id('o16'), os.u('b01'), 'picked'); select os.as_db();
 select os.as_user(os.u('b01')); select public.start_job(os.id('o16'));
 select public.submit_job_proof(os.id('o16'), array[os.v('o16') || '/work/one.png']); select os.as_db();
 select os.as_user(os.u('a01')); select public.review_order_proof(os.id('o16'), true); select os.as_db();
@@ -255,7 +257,9 @@ select os.as_user(os.u('a01')); select public.resolve_dispute(os.id('d_o16'), 'r
 select os.is('o16', 'proof_review', 'resolve_dispute redo: reopened, Checked removed inside the same order update');
 -- o17: release / unassign / cancel / reopen / archive
 update public.orders set payment_status = 'paid' where id = os.id('o17');
-select os.as_user(os.u('b01')); select public.start_job(os.id('o17')); select public.release_job(os.id('o17')); select os.as_db();
+-- (27: release_job gives a job back at once only before it starts; after the start it is a request, see test_job_board.sql)
+select os.as_user(os.u('a01')); select public.admin_assign(os.id('o17'), os.u('b01'), 'picked'); select os.as_db();
+select os.as_user(os.u('b01')); select public.release_job(os.id('o17')); select os.as_db();
 select os.is('o17', 'open', 'release_job');
 select os.as_user(os.u('a01')); select public.admin_assign(os.id('o17'), os.u('b02')); select public.admin_assign(os.id('o17'), null); select os.as_db();
 select os.is('o17', 'open', 'unassigned');
@@ -385,10 +389,11 @@ select os.same_visibility('booster');
 select os.ok(public.order_view(os.id('p1')) is null, 'booster: an unpaid order is not on their list');
 select os.ok(public.order_view(os.id('p8')) is null, 'booster: someone else''s job is not on their list');
 select os.ok(public.order_view(os.id('mk')) is null, 'booster: market orders are hidden');
-select os.eq(os.check('booster p2', 'p2', 'staff'), array['start_job'], 'booster, open job: Start');
+-- (27, SEC-5: an open job is on the job board, not readable as an order; after the start "Release" is a request to an admin)
+select os.ok(public.order_view(os.id('p2')) is null, 'booster: an open job is not on their order list (job board only)');
 select os.eq(os.check('booster p3', 'p3', 'staff'), array['start_job', 'release_job'], 'booster, assigned to them: Start, Release');
-select os.eq(os.check('booster p4', 'p4', 'staff'), array['release_job', 'send_proof'], 'booster, running: Release, Send proof');
-select os.eq(os.check('booster p5', 'p5', 'staff'), array['release_job', 'send_proof', 'view_proof'], 'booster, proof sent: Release, more proof, see it');
+select os.eq(os.check('booster p4', 'p4', 'staff'), array['request_release', 'send_proof'], 'booster, running: ask to release, Send proof');
+select os.eq(os.check('booster p5', 'p5', 'staff'), array['request_release', 'send_proof', 'view_proof'], 'booster, proof sent: ask to release, more proof, see it');
 select os.eq(os.check('booster p6', 'p6', 'staff'), array['view_proof'], 'booster, checked: only see the proof');
 -- 4. an admin with Orders only
 select os.as_user(os.u('a01'));
