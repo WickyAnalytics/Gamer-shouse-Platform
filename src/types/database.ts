@@ -1024,6 +1024,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          kind: string
+          title: string
+          body: string | null
+          link: string | null
+          order_id: string | null
+          created_at: string
+          read_at: string | null
+        };
+        Insert: {
+          id?: string
+          user_id: string
+          kind: string
+          title: string
+          body?: string | null
+          link?: string | null
+          order_id?: string | null
+          created_at?: string
+          read_at?: string | null
+        };
+        Update: {
+          id?: string
+          user_id?: string
+          kind?: string
+          title?: string
+          body?: string | null
+          link?: string | null
+          order_id?: string | null
+          created_at?: string
+          read_at?: string | null
+        };
+        Relationships: [];
+      };
       order_applications: {
         Row: {
           id: string
@@ -3560,6 +3596,12 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      my_notifications: {
+        Args: {
+          p_limit?: number | null
+        };
+        Returns: Json;
+      };
       my_orders: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
@@ -3575,6 +3617,33 @@ export type Database = {
       my_seller_row: {
         Args: Record<PropertyKey, never>;
         Returns: string;
+      };
+      notifications_read: {
+        Args: {
+          p_ids?: string[] | null
+        };
+        Returns: number;
+      };
+      notify: {
+        Args: {
+          p_user: string | null
+          p_kind: string | null
+          p_title: string | null
+          p_body: string | null
+          p_link: string | null
+          p_order: string | null
+        };
+        Returns: undefined;
+      };
+      notify_admins: {
+        Args: {
+          p_kind: string | null
+          p_title: string | null
+          p_body: string | null
+          p_link: string | null
+          p_order: string | null
+        };
+        Returns: undefined;
       };
       open_dispute: {
         Args: {

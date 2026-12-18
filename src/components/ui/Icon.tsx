@@ -34,6 +34,7 @@ const PATHS = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h11" />,
+  bell: <path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" />,
   copy: (
     <>
       <rect x="8" y="8" width="12" height="12" rx="2" />
