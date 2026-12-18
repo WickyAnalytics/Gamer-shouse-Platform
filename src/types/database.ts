@@ -3548,6 +3548,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      my_context: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       my_job_applications: {
         Args: Record<PropertyKey, never>;
         Returns: Json;

@@ -1,4 +1,5 @@
 "use client";
+import { orderKeys, POLL, pollEvery } from "./api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { btn } from "@/components/ui/Button";
@@ -21,9 +22,9 @@ export function OrderChat({ code = "", staff }: { code?: string; staff?: { id: s
   const input = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const q = useQuery({
-    queryKey: ["order-chat", key],
+    queryKey: orderKeys.chat(key),
     queryFn: () => (staff ? (loadMessages(supabase(), staff.id) as Promise<ChatMsg[]>) : orderChat<ChatMsg>(code)),
-    refetchInterval: () => (typeof document !== "undefined" && document.visibilityState === "visible" ? 8000 : false),
+    refetchInterval: pollEvery(POLL.live),
     retry: false,
   });
   const msgs = q.data ?? [];

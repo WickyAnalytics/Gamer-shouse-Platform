@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { supabase } from "@/lib/supabase/client";
-import { loadEvents, loadMembers, loadOrders } from "@/lib/supabase/table-reads";
+import { loadEvents, loadMembers } from "@/lib/supabase/table-reads";
 import {
   adminArchive,
   adminAssign,
@@ -15,7 +15,6 @@ import {
   adminUnarchive,
   closeoutStates,
   ORDER_STAGES,
-  orderTick,
   orderViews,
   releaseJob,
   routeOrder,
@@ -33,6 +32,7 @@ import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
 import { actsOf, Board, OrderList, type OrderAct } from "./OrderList";
 import { STAFF_STAGE } from "../StageBadge";
+import { guard, orderKeys, ordersQuery, POLL, pollEvery, useOrderAction, useOrderRefresh } from "../api";
 import { openOrderDetail } from "./OrderDetail";
 import { openCloseout, openSendProof } from "./Closeout";
 import { money } from "@/features/pricing/lib/money";
@@ -53,57 +53,38 @@ export function DashboardPage() {
 
 function Dashboard() {
   const ctx = useCtx();
-  const qc = useQueryClient();
   const auth = useAuth();
   const store = useStore().data;
   const uid = auth.session?.user.id ?? "";
   const [ui, setUi] = useState<DashUi>(DASH0);
-  const orders = useQuery({
-    queryKey: ["orders", uid],
-    // 29: confirm the orders whose protection period ended before reading them, so the list and the buttons agree
-    queryFn: () => orderTick().then(() => loadOrders(supabase()) as Promise<Order[]>),
-    refetchInterval: () => (document.hidden ? false : 45000),
-  });
+  const orders = useQuery(ordersQuery(uid));
   // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.
   const proofQ = useQuery({
-    queryKey: ["closeout", uid],
+    queryKey: orderKeys.closeout(uid),
     queryFn: () => closeoutStates().catch(() => [] as CloseoutState[]),
-    refetchInterval: () => (document.hidden ? false : 45000),
+    refetchInterval: pollEvery(POLL.slow),
   });
   const proof = useMemo(() => Object.fromEntries((proofQ.data ?? []).map((r) => [r.order_id, r])), [proofQ.data]);
   // the buttons of each order, decided by the database for this person (26_order_stage.sql)
   const actsQ = useQuery({
-    queryKey: ["order-actions", uid, orders.dataUpdatedAt],
+    queryKey: [...orderKeys.actions(uid), orders.dataUpdatedAt],
     queryFn: () => orderViews((orders.data ?? []).map((o) => o.id)),
     enabled: orders.isSuccess,
     placeholderData: keepPreviousData,
     retry: false,
   });
   const acts = useMemo(() => Object.fromEntries((actsQ.data ?? []).map((r) => [r.id, r])), [actsQ.data]);
-  const mem = useQuery({ queryKey: ["members", uid], queryFn: () => loadMembers(supabase()) as Promise<Member[]> });
+  const mem = useQuery({
+    queryKey: orderKeys.members(uid),
+    queryFn: () => loadMembers(supabase()) as Promise<Member[]>,
+  });
   const list = useMemo(() => orders.data ?? [], [orders.data]),
     members = useMemo(() => mem.data ?? [], [mem.data]);
   const teams = store?.teams ?? [];
   const games = rowsOf({ items: store?.catalog.items ?? [] }, "game");
-  const refresh = async () => {
-    try {
-      await Promise.all([
-        qc.refetchQueries({ queryKey: ["orders", uid] }),
-        qc.refetchQueries({ queryKey: ["members", uid] }),
-        qc.refetchQueries({ queryKey: ["closeout", uid] }),
-      ]);
-      await qc.refetchQueries({ queryKey: ["order-actions", uid] });
-    } catch (e) {
-      toast((e as Error).message, true);
-    }
-  };
-  const guard = async (fn: () => Promise<unknown>) => {
-    try {
-      await fn();
-    } catch (e) {
-      toast((e as Error).message || String(e), true);
-    }
-  };
+  // one shared way to refresh after an action and to report a failure (features/orders/api.ts)
+  const refresh = useOrderRefresh(uid);
+  const act = useOrderAction(uid);
   // The admin buttons need a written reason / note (it goes into the order history). Cancelling the prompt stops the action.
   const ask = (q: string) => {
     const v = window.prompt(q);
@@ -143,19 +124,14 @@ function Dashboard() {
     };
     const job = jobs[a];
     if (job)
-      return guard(async () => {
-        const r = job();
-        if (!r) return;
-        await r;
-        await refresh();
-        toast(
-          {
-            start: "You took this job. Good luck!",
-            release: "Job released.",
-            request_release: "Request sent. An admin will answer soon.",
-          }[a as "start"],
-        );
-      });
+      return act(
+        job,
+        {
+          start: "You took this job. Good luck!",
+          release: "Job released.",
+          request_release: "Request sent. An admin will answer soon.",
+        }[a as "start"],
+      );
     const routes: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
       take: () => routeOrder(o.id, "take"),
       accept: () => routeOrder(o.id, "accept"),
@@ -163,19 +139,14 @@ function Dashboard() {
     };
     const route = routes[a];
     if (route)
-      return guard(async () => {
-        const r = route();
-        if (!r) return;
-        await r;
-        await refresh();
-        toast(
-          {
-            take: "You took this order. Press Start work when you begin.",
-            accept: "Order accepted. Press Start work when you begin.",
-            decline: "Passed back to the owner.",
-          }[a as "take"],
-        );
-      });
+      return act(
+        route,
+        {
+          take: "You took this order. Press Start work when you begin.",
+          accept: "Order accepted. Press Start work when you begin.",
+          decline: "Passed back to the owner.",
+        }[a as "take"],
+      );
     if (a === "details") {
       let events: Array<{ at: string }> = [];
       try {
@@ -235,13 +206,7 @@ function Dashboard() {
     };
     const run = admin[a];
     if (!run) return;
-    await guard(async () => {
-      const r = run();
-      if (!r) return;
-      await r;
-      await refresh();
-      toast("Updated");
-    });
+    await act(run, "Updated");
   };
 
   // filter by the stage the database sent with the buttons (fresher than the list's own copy)

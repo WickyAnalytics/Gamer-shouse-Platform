@@ -9,7 +9,9 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 
 **Phase 2 (T-09) is merged and LIVE (live = 01–26, owner ran 26 on 2026-12-15).** **Phase 3 (2026-12-18): IN REPO on branch `phase-3-jobs`, NOT LIVE** until the owner runs `27_job_board.sql` (and, with his OK, the optional `28_discord_assignment_mode.sql`) and merges the branch. It does T-05 and T-10.
 
-**Phase 4 (2026-12-18): IN REPO on branch `phase-4-confirm`, NOT LIVE** until the owner runs `29_confirm_and_payout_gate.sql` and the branch is merged. Decision D9 (owner, 2026-12-18): a booster is paid only after the client confirms, or after the protection period (default **3 days**, setting in Members → Roles → Jobs) ends with no open problem report; never while a dispute is open. Orders already checked and waiting when 29 first runs get the full 3 days from that moment. Old orders (completed before 20, or already paid out) are left as they are. Track page: six-step timeline + "confirms itself on …"; dashboard: "Ready to pay out" filter, payout note on waiting orders. **Next free migration number: 30.**
+**Phase 5 (2026-12-19): IN REPO on branch `phase-5-auth`, NOT LIVE** until the owner runs `30_my_context.sql`, merges the branch and sets the Supabase redirect URL (see below). "Who am I" is one call (`my_context()`, with a fallback to the five older calls until 30 runs) cached under the query key `["me", uid]`, refreshed on every auth event, on tab focus and every minute (a role changed by an admin shows without a reload). Password reset (T-08): "Forgot your password?" on the sign-in form → e-mail link → `/reset/`. One place for order query keys, polling and the action/refresh pattern (`features/orders/api.ts`, `lib/poll.ts`). Decisions: **no Realtime** (shared polling instead: nothing to switch on in the live database, and it can't leak rows past RLS); `profiles.account_type` checked (A7): cosmetic only, grants nothing. **Owner step for password reset:** Supabase → Authentication → URL Configuration → add `https://wickyanalytics.github.io/Gamer-shouse-Platform/reset/` to Redirect URLs. **Next free migration number: 31.**
+
+**Phase 4 (2026-12-18): LIVE** (the owner ran `29_confirm_and_payout_gate.sql`; merged as `17e56ce`; the Pages deploy was green; live = 01–29). Decision D9 (owner, 2026-12-18): a booster is paid only after the client confirms, or after the protection period (default **3 days**, setting in Members → Roles → Jobs) ends with no open problem report; never while a dispute is open. Orders already checked and waiting when 29 first runs get the full 3 days from that moment. Old orders (completed before 20, or already paid out) are left as they are. Track page: six-step timeline + "confirms itself on …"; dashboard: "Ready to pay out" filter, payout note on waiting orders.
 
 **Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
 
@@ -125,7 +127,9 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 
 ## P1: Core MVP
 
-### T-08 Password reset
+### T-08 Password reset: DONE IN REPO (Phase 5, 2026-12-19), not live until merged; the owner must add the redirect URL (T-07)
+- **Done:** `requestPasswordReset` / `updatePassword` in `features/auth/actions.ts`, "Forgot your password?" in `AuthForm`, `/reset/` page (`ResetPage`). Tests: unit, e2e (mock), a11y.
+- **Original plan (kept for reference):**
 - **Dependencies:** T-07 · **Location:** `src/features/auth/actions.ts`, new `/reset` page under `src/app/(store)`
 - **Description:** "Forgot password" link → `resetPasswordForEmail` (redirect to `/reset/`) → `updateUser({ password })`.
 - **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.

@@ -1,5 +1,6 @@
 "use client";
 import { supabase } from "@/lib/supabase/client";
+import { withBase } from "@/lib/url";
 import { useAuth } from "./store";
 
 // Sign-in, sign-up, sign-out and two-factor (TOTP), with the old site's messages.
@@ -93,4 +94,27 @@ export async function mfaVerify(factorId: string, code: string) {
   useAuth.getState().setSession(s.session);
   await useAuth.getState().loadRole();
   return data;
+}
+
+// ── password reset (T-08): "Forgot password" → e-mail link → /reset/ → new password ──
+// Supabase must list the /reset/ address under Authentication → URL Configuration → Redirect URLs (owner step).
+/** Sends the reset e-mail. Always answers the same way, so nobody can use it to find out who has an account. */
+export async function requestPasswordReset(email: string, captcha: string | null = null) {
+  const { error } = await supabase().auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}${withBase("/reset/")}`,
+    ...(captcha ? { captchaToken: captcha } : {}),
+  });
+  // rate limits and a bad address are worth telling; "no such account" is not an error from Supabase
+  if (error && /rate|too many|seconds|invalid/i.test(error.message)) throw new Error(error.message);
+}
+
+/** Sets a new password for the person the reset link signed in. */
+export async function updatePassword(password: string) {
+  const { error } = await supabase().auth.updateUser({ password });
+  if (error)
+    throw new Error(
+      /same.*password|different from the old/i.test(error.message)
+        ? "Choose a password you haven’t used before."
+        : error.message || "Could not change the password",
+    );
 }

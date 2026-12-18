@@ -1,12 +1,11 @@
 "use client";
+import { ordersQuery } from "@/features/orders/api";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
-import { supabase } from "@/lib/supabase/client";
-import { loadOrders } from "@/lib/supabase/table-reads";
 import * as R from "@/lib/supabase/rpc/roles";
 import { sellersAdmin } from "@/lib/supabase/rpc/market";
 import { itemsOf, type Order } from "@/features/orders/dashboard/lib";
@@ -58,11 +57,7 @@ export function Members({ owner }: { owner: boolean }) {
   });
   const sellerIds = new Set((sellers.data ?? []).map((x) => x.user_id));
   // same cache as the orders dashboard: staff read every order there already
-  const orders = useQuery({
-    queryKey: ["orders", uid],
-    queryFn: () => loadOrders(supabase()) as Promise<Order[]>,
-    enabled: !!open,
-  });
+  const orders = useQuery(ordersQuery(uid, !!open));
   const list = (users.data ?? []).filter(
     (u) => kind === "all" || (kind === "seller" ? sellerIds.has(u.id) : kindOf(u) === kind),
   );

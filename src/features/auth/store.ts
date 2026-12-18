@@ -4,7 +4,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import { backendEnabled } from "@/lib/env";
 import * as reads from "@/lib/supabase/table-reads";
-import { isPlatformAdmin, myAccess, teamRole } from "@/lib/supabase/rpc/auth";
+import { fetchMe, type Me } from "./me";
 import type { Access, Membership, Profile } from "./types";
 
 // Session + role state (legacy data.js session/loadRole/team). One store for the whole site.
@@ -19,9 +19,15 @@ type AuthState = {
   isPlatform: boolean;
   access: Access;
   profile: Profile | null;
+  /** 30_my_context.sql: the booster workload and the seller status (null before 30 is run, or for other people) */
+  booster: Me["booster"];
+  seller: Me["seller"];
   setSession: (s: Session | null) => void;
   loadTeam: () => Promise<reads.SiteTeam | null>;
+  /** Loads the "who am I" answer (one call, cached under ["me", uid]) and puts it in the store. */
   loadRole: () => Promise<string | null>;
+  /** Puts an answer in the store (used by loadRole and by the background refresh in AuthBootstrap). */
+  applyMe: (m: Me) => void;
   reset: () => void;
 };
 
@@ -36,6 +42,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   isPlatform: false,
   access: {},
   profile: null,
+  booster: null,
+  seller: null,
   setSession: (session) => set({ session }),
   loadTeam: async () => {
     if (!backendEnabled) return null;
@@ -45,37 +53,38 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
   loadRole: async () => {
     const { session, team } = get();
-    set({ role: null, name: null, memberships: [], isPlatform: false, access: {}, profile: null });
-    if (!session || !team) return null;
-    const db = supabase();
-    const uid = session.user.id;
-    const [plat, access, role, memberships, profile] = await Promise.all([
-      isPlatformAdmin().catch(() => false),
-      myAccess<Access>().catch(() => ({}) as Access), // 10_roles.sql not run yet = v7 behaviour
-      teamRole(team.id).catch((e) => {
-        console.warn("team_role failed (run supabase/03_marketplace.sql)", e);
-        return null;
-      }),
-      reads.myMemberships(db, uid).catch(() => [] as Membership[]),
-      reads.getProfile(db, uid).catch(() => null),
-    ]);
-    const mine = memberships.find((m) => m.team_id === team.id);
-    const myRole = role || mine?.role || null;
-    const name =
-      mine?.display_name ||
-      memberships[0]?.display_name ||
-      (myRole ? (session.user.email || "").split("@")[0] || null : null);
-    set({
-      isPlatform: !!plat,
-      access: access ?? {},
-      role: myRole,
-      memberships,
-      name,
-      profile: profile as Profile | null,
-    });
-    return myRole;
+    if (!session || !team) {
+      get().reset();
+      return null;
+    }
+    const m = await fetchMe(session.user.id, session.user.email || "", team.id);
+    // another person signed in while this was loading: ignore the late answer
+    if (get().session?.user.id !== session.user.id) return null;
+    get().applyMe(m);
+    return m.role;
   },
-  reset: () => set({ role: null, name: null, memberships: [], isPlatform: false, access: {}, profile: null }),
+  applyMe: (m) =>
+    set({
+      isPlatform: m.isPlatform,
+      access: m.access,
+      role: m.role,
+      memberships: m.memberships,
+      name: m.name,
+      profile: m.profile,
+      booster: m.booster,
+      seller: m.seller,
+    }),
+  reset: () =>
+    set({
+      role: null,
+      name: null,
+      memberships: [],
+      isPlatform: false,
+      access: {},
+      profile: null,
+      booster: null,
+      seller: null,
+    }),
 }));
 
 // ── derived checks (UI only; the database checks everything again) ──
