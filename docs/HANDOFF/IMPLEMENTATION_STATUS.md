@@ -7,6 +7,8 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 
 > Update 2026-12-18 (Phase 3, branch `phase-3-jobs`, IN REPO, NOT LIVE until the owner runs 27): job board without customer contacts, apply/accept, game matching, job limits, application history and SEC-5. Rows marked "IN REPO" are not on the live site yet. Live = 01–26.
 
+**Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
+
 **Statuses:** IMPLEMENTED · PARTIALLY IMPLEMENTED · UI ONLY · BACKEND ONLY · MOCKED · BROKEN · NOT IMPLEMENTED · NEEDS VERIFICATION
 **Priority** (of the missing work): P0 critical · P1 core MVP · P2 operational · P3 later · – nothing to do.
 

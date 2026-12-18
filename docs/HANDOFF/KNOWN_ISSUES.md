@@ -11,6 +11,8 @@ Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: S
 
 **Phase 3 (2026-12-18): IN REPO on branch `phase-3-jobs`, NOT LIVE.** `27_job_board.sql` (job board, applications, release requests, assignment mode, job limits, SEC-5) and the optional `28_discord_assignment_mode.sql` (Discord Start follows the mode; needs the owner's OK because it changes Discord behaviour). Not live until the owner runs 27 (and, if approved, 28) and merges the branch. SEC-15 to SEC-17 and BUG-11 to BUG-14 below were found during Phase 3 and are **not** fixed (outside Phase 3).
 
+**Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
+
 ## 1. Security concerns
 
 | ID | Severity | Issue | Evidence | Fix (task) |

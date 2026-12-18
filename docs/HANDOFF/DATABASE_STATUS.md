@@ -7,6 +7,8 @@ and the catalog below was read from `pg_catalog` / `information_schema`. The **l
 (project ref `lheplpdetvmlyhgcxkaq`) could not be reached from the inspection sandbox, so what has actually been run live is
 **NEEDS VERIFICATION** (see "How to verify the live database" at the end).
 
+**Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
+
 ## 1. Migrations
 
 There is no Supabase CLI migration history. The owner pastes each file into **Supabase → SQL Editor** by hand, in number

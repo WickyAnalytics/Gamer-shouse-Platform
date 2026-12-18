@@ -9,6 +9,8 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 
 **Phase 2 (T-09) is merged and LIVE (live = 01–26, owner ran 26 on 2026-12-15).** **Phase 3 (2026-12-18): IN REPO on branch `phase-3-jobs`, NOT LIVE** until the owner runs `27_job_board.sql` (and, with his OK, the optional `28_discord_assignment_mode.sql`) and merges the branch. It does T-05 and T-10.
 
+**Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
+
 **Migration numbers:** `22_seller_market.sql` took number 22 after this roadmap was written, so every new-migration name below is shifted by one (the roadmap first said `22_archive_only`, it is now `23_archive_only`, and so on). Always use the next free number.
 Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
 drops a policy/column, deletes data, or changes live payments needs george's explicit OK first.
