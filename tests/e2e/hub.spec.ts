@@ -68,7 +68,8 @@ test("an order the buyer has not confirmed: no finalize, listed as not paid yet,
   await expect(page.locator("#sp-form [data-hold]")).toContainText("Waiting for the client to confirm");
   await page.locator("#sp-pick").selectOption({ label: bname });
   await page.getByRole("button", { name: "Save and finalize" }).click();
-  await expect(page.locator("#sp-form")).toContainText("Waiting for the client to confirm");
+  // the error from Save and finalize (the hold note above it is on screen before the click)
+  await expect(page.locator("#sp-form .err")).toContainText("Waiting for the client to confirm");
   expect(await psql(`select coalesce(split_locked_at::text, 'open') from orders where code=${lit(code)}`)).toBe("open");
 
   // finalized anyway (a history import writes this directly): the row says why, and the batch leaves it out

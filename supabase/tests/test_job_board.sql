@@ -16,6 +16,8 @@
 -- that got a booster behind the applications' back (the state the second admin would see after waiting for the lock).
 \set ON_ERROR_STOP 1
 begin;
+-- this file checks other rules: the booster gets the whole amount (the 60% share of 40 is tested in test_booster_money.sql)
+update public.job_settings set booster_share_percent = 100;
 create schema if not exists jb; grant usage on schema jb to anon, authenticated, service_role;
 create table jb.box (k text primary key, v text); grant all on jb.box to anon, authenticated, service_role;
 create or replace function jb.v(k text) returns text language sql stable as $$ select v from jb.box where box.k = $1 $$;

@@ -1,5 +1,7 @@
 # T-06: sandbox payment checklist (owner, browser only)
 
+> **2026-12-19: Phase 14 money (`40_booster_share_and_money.sql`). IN REPO on `phase-14-money`, NOT LIVE until the owner runs 40 and merges.** Booster share default 60% of the amount paid (own share per booster: Members → Jobs; only orders first paid after 40); protection 4 days; PayPal partial refunds stay partial (BUG-18, needs the new `payments` function, paste only with T-06); dashboard "Confirm for buyers" (one Discord message). 39 is live. Read-only checks to run before 40: `supabase/read_only/40_*.sql`. Next migration: **41** (the unmerged `phase-14-batch-2` branch also has a file numbered 40: renumber it). The older lines below about open share/protection decisions are superseded.
+
 > **Before switching PayPal to Live:** BUG-18 in `KNOWN_ISSUES.md` must be fixed first (a refund sent from PayPal’s own screen, even a partial one, marks the whole order refunded). Sandbox testing below is fine.
 
 Goal: one PayPal **test** payment and one NOWPayments **test** payment on the live site, both ending as `paid` in the
@@ -62,3 +64,9 @@ function Logs (no keys). Then the agent records the result here and in `REMAININ
 ## Result (fill in)
 - PayPal sandbox: ☐ paid ☐ failed: ____
 - NOWPayments sandbox: ☐ paid ☐ failed: ____
+
+## Partial refund (BUG-18, after 40 and pasting the new `payments` function)
+
+1. Pay a test order with PayPal sandbox.
+2. In PayPal sandbox refund PART of it: the order stays paid, the Refunds tab shows one done partial refund with that amount.
+3. Refund the rest: the order becomes refunded.

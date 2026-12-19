@@ -1,5 +1,7 @@
 # Claude Code: start here
 
+> **2026-12-19: Phase 14 money (`40_booster_share_and_money.sql`). IN REPO on `phase-14-money`, NOT LIVE until the owner runs 40 and merges.** Booster share default 60% of the amount paid (own share per booster: Members → Jobs; only orders first paid after 40); protection 4 days; PayPal partial refunds stay partial (BUG-18, needs the new `payments` function, paste only with T-06); dashboard "Confirm for buyers" (one Discord message). 39 is live. Read-only checks to run before 40: `supabase/read_only/40_*.sql`. Next migration: **41** (the unmerged `phase-14-batch-2` branch also has a file numbered 40: renumber it). The older lines below about open share/protection decisions are superseded.
+
 > **Business rule (never break it):**
 > **The platform owns the catalog, pricing, customer relationships, orders, payments, and financial operations. Boosters only execute assigned platform orders. Boosters cannot create services, listings, or prices.**
 

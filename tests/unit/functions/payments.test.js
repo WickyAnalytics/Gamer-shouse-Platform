@@ -60,6 +60,7 @@ function net({
     if (url.includes("/v2/payments/captures/") && url.endsWith("/refund")) return json(refund.body, refund.status);
     if (url.endsWith("/rpc/payment_opened")) return json(null);
     if (url.endsWith("/rpc/payment_record")) return json({ ok: true, status: body.p_status });
+    if (url.endsWith("/rpc/payment_refund")) return json({ ok: true });
     if (url.endsWith("/rpc/payment_back"))
       return json({
         code: "GH-PAYME001",
@@ -239,7 +240,23 @@ describe("payments Edge Function", () => {
       },
     });
     expect((await run()).status).toBe(200);
-    expect(n.rpc("payment_record")[0]).toMatchObject({ p_status: "refunded", p_txn: "CAP-9", p_payment: null });
+    expect(n.rpc("payment_refund")[0]).toMatchObject({ p_capture: "CAP-9", p_payment: null, p_refund_id: "RF-1", p_amount: 49.5, p_total: null });
+    expect(n.rpc("payment_record")).toHaveLength(0);
+  });
+  it("PayPal partial refund: the amount and PayPal's total go to the database, which keeps the order paid", async () => {
+    const { n, run } = hook({
+      event_type: "PAYMENT.CAPTURE.REFUNDED",
+      resource: {
+        id: "RF-2",
+        custom_id: PAY,
+        amount: { value: "10.00", currency_code: "USD" },
+        seller_payable_breakdown: { total_refunded_amount: { value: "15.00", currency_code: "USD" } },
+        links: [{ rel: "up", href: "https://api.paypal.com/v2/payments/captures/CAP-9" }],
+      },
+    });
+    expect((await run()).status).toBe(200);
+    expect(n.rpc("payment_refund")[0]).toMatchObject({ p_payment: PAY, p_capture: "CAP-9", p_refund_id: "RF-2", p_amount: 10, p_total: 15, p_currency: "USD" });
+    expect(n.rpc("payment_record")).toHaveLength(0);
   });
   it("NOWPayments IPN: checks the HMAC of the sorted body, then records the status", async () => {
     const ev = {
