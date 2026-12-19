@@ -340,3 +340,10 @@
   font-weight: 400;
   color: var(--gold);
 }
+
+/* the page is its own stacking context (`isolation` for the header glow), so the fixed order bar inside it was painted
+   under the footer at the bottom of short pages; lift the whole page above the footer */
+.game-page {
+  position: relative;
+  z-index: 1;
+}

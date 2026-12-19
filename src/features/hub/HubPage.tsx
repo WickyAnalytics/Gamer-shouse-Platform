@@ -205,7 +205,7 @@ function Hub() {
         <div className="kt ok"><span>{adm ? "Owed to boosters now" : "Owed to you now"}</span><b>{usd(owed)}</b><small>finalized, not paid yet</small></div>
         <div className="kt"><span>Waiting for finalize</span><b>{usd(pend)}</b><small>estimated from drafts</small></div>
         <div className="kt gold"><span>Paid out (net)</span><b>{usd(paid)}</b><small>{num(sumOf(bal, "batches"))} payments</small></div>
-        <div className="kt hot"><span>Orders needing a split</span><b>{todo}</b><small>{adm ? "assign boosters, then finalize" : "add yourself to your orders"}</small></div>
+        <div className="kt hot"><span>Orders needing a split</span><b>{todo}</b><small>{adm ? "assign boosters, then finalize" : "report your runs on your orders"}</small></div>
       </div>
       <div className="hub-tabs">
         <div className="seg">

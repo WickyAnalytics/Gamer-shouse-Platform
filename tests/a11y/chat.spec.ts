@@ -17,6 +17,9 @@ test("axe: support chat", async ({ page }) => {
   await page.goto("./");
   await page.locator("#chat-fab").click();
   const panel = page.locator("#chat-panel");
+  await panel.locator(".hd-body").waitFor();
+  await axe(page); // the help-desk home screen
+  await panel.locator(".hd-tabs").getByRole("button", { name: "Messages" }).click();
   await panel.locator("#cp-name").waitFor();
   await axe(page);
   await panel.locator("#cp-name").fill("Ally");

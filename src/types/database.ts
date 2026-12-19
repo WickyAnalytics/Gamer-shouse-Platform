@@ -3538,6 +3538,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      ledger_narrow: {
+        Args: {
+          p_team: string | null
+          p_fulfil: string | null
+          p_req: string | null
+        };
+        Returns: boolean;
+      };
       ledger_net: {
         Args: {
           p_order: string | null
@@ -4003,6 +4011,12 @@ export type Database = {
           p_order: string | null
         };
         Returns: undefined;
+      };
+      order_mine: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: boolean;
       };
       order_payable: {
         Args: {
@@ -4707,6 +4721,13 @@ export type Database = {
           p_auth: boolean | null
         };
         Returns: Json;
+      };
+      share_visible: {
+        Args: {
+          p_order: string | null
+          p_booster: string | null
+        };
+        Returns: boolean;
       };
       short_name: {
         Args: {
