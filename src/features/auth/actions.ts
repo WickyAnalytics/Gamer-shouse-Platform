@@ -29,6 +29,9 @@ export async function signUp(
     email,
     password,
     options: {
+      // without this the confirmation link goes to the project's "Site URL", whatever that is set to
+      // (Supabase must list this address under Authentication → URL Configuration → Redirect URLs)
+      emailRedirectTo: `${window.location.origin}${withBase("/account/")}`,
       data: { name, account_type: accountType === "team" ? "team" : "client", discord },
       ...(captcha ? { captchaToken: captcha } : {}),
     },
@@ -43,6 +46,9 @@ export async function signUp(
           : m,
     );
   }
+  // With e-mail confirmation on, Supabase answers a taken address with a fake success (no identities) and sends nothing.
+  if (!data.session && data.user?.identities?.length === 0)
+    throw new Error("This e-mail already has an account. Use Sign in, or “Forgot your password?”.");
   if (data.session) {
     useAuth.getState().setSession(data.session);
     await useAuth.getState().loadRole();
