@@ -32,7 +32,7 @@ No money needs to move: today the site only offers payment by hand (PayPal and c
 
 ## Part B: order and payment (customer)
 
-5. Signed out, private window: pick the cheapest service of that game, add to cart, **Order**, fill in the details, finish.
+5. Signed out, private window: pick the cheapest service of that game, press **Add**, then **Review order**, fill in the details, **Continue to payment**, **Send order**.
    - You should see: the anti-spam check, then an order code such as `GH-1A2B3C4D`. Write it down: **Order 1**.
 6. Press **Track this order**.
    - You should see: the order waiting for payment, with the "pay by hand on Discord" text.
@@ -89,8 +89,8 @@ No money needs to move: today the site only offers payment by hand (PayPal and c
     - You should see: an e-mail whose link opens `/reset/` on your site.
 26. Chat bubble (bottom corner), signed out: **Messages**, send "hello".
     - You should see: the bot answers with numbered choices.
-27. A phone: open the home page, a game page, and add to cart.
-    - You should see: the **Order** bar is fully visible and can be pressed.
+27. A phone: open the home page, a game page, and press **Add** on a service.
+    - You should see: the **Review order** bar is fully visible and can be pressed.
 
 ## Part G: tidy up
 
