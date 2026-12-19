@@ -15,4 +15,4 @@ Add a line when a file is run.
 | 37 | **no** (2026-12-19): not needed any more, 39 contains it. Do not run it after 39 | read-only check: the Discord Start rule was missing |
 | 38 | yes (2026-12-19) | read-only check |
 | 39 | yes (owner, 2026-12-19) | check the result line "refund fix and confirm-for-buyer ready" |
-| 40 | not yet | result line "money rules ready: booster share 60%, protection 4 days" |
+| 40 | yes (owner, 2026-12-19; probe: new functions exist) | result line "money rules ready: booster share 60%, protection 4 days" |
