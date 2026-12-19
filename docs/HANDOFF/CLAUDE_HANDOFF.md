@@ -296,7 +296,7 @@ ask before irreversible steps.
 
 ## Phase 14 (2026-12-19): ranks, points, verification — owner's decisions and batch 1
 
-Branch `phase-13-launch-check` (not merged). **In repo, not live.** Owner decisions (written in chat):
+**Batch 1 is LIVE** (merged 9c72723, deploy green; 38 run by the owner; Site URL and Redirect URLs set, seen in his screenshot). Owner decisions (written in chat):
 
 - Boosters start **Pro** (apply, admin approves); only an admin ranks up to Elite/Legendary (instant pickup). Shares: Pro 60, Elite 60, Legendary 65.
 - Booster **custom service** link with own price, showing the cut (100 → site 30, booster 70).
@@ -307,6 +307,6 @@ Branch `phase-13-launch-check` (not merged). **In repo, not live.** Owner decisi
 
 Batch 1 done: sign-up link returns to `/account/` and says when an e-mail is taken; dashboard List/Table (Board removed);
 Two-step sign-in link in the account menu; `38_application_notify.sql` (bell for new booster applications).
-Owner steps: run 38; set Supabase Site URL and Redirect URLs (`/account/`, `/reset/`); approve the merge.
+Not yet re-tested by the owner on live: sign-up link, existing-e-mail message, Table view, application bell.
 Next: Members gives Booster/Seller role; application form (solo / team size, games drop-down); then ranks and shares,
 custom-service links, client points, seller ranks, verification (decide provider vs own storage of ID photos).

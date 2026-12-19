@@ -13,3 +13,4 @@ Add a line when a file is run.
 | 35 | yes (2026-12-19) | reported |
 | 36 | yes (2026-12-19) | checked from outside |
 | 37 | yes (2026-12-19) | reported |
+| 38 | yes (2026-12-19) | reported (a trigger; it cannot be checked from outside) |
