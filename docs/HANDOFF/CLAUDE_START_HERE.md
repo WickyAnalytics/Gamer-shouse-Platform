@@ -9,7 +9,7 @@ at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e7279
 seller marketplace phases 1–3). Phase 4 of the marketplace (`c3713c6`) was merged into `main` afterwards.
 The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
-**2026-12-19: fix 39 (refund from a problem report + confirm for buyer). IN REPO on `fix-39-refund-confirm`, NOT LIVE until the owner runs `39_refund_disputes_admin_confirm.sql` and merges.** Live was checked with a read-only query the same day: 01–36 and 38 present, **37 missing** (the owner was told to run it again). Once 37 and 39 are run: live = 01–39. **Next free migration number: 40.** Phases 1–6 of `MVP_CORE_FLOW_PLAN.md` are done. Details: `KNOWN_ISSUES.md` (BUG-16 to BUG-19).
+**2026-12-19: fix 39 (refund from a problem report + confirm for buyer). IN REPO on `fix-39-refund-confirm`, NOT LIVE until the owner runs `39_refund_disputes_admin_confirm.sql` and merges.** Live was checked with a read-only query the same day: 01–36 and 38 present, **37 missing**, which 39 now contains (do not run 37 after 39). Once 39 is run: live = 01–39. **Next free migration number: 40.** Phases 1–6 of `MVP_CORE_FLOW_PLAN.md` are done. Details: `KNOWN_ISSUES.md` (BUG-16 to BUG-21).
 
 **Open owner decisions (nothing built):** (1) D6, the platform commission: the code's default is still 0%; Phase 14 decided booster shares of 60/60/65%. (2) The protection period: the code pays boosters after 3 days (and takes problem reports for 14); Phase 14 decided a 4-day warranty.
 

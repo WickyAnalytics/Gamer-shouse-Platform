@@ -33,6 +33,9 @@ describe("sheet import and csv", () => {
   it("states and csv", () => {
     const r = { id: "1", code: "A", total: 10, runs: 1, created_at: "2025-01-01", shares: [{ booster_id: "b", name: "Ann, J", done: 1, share: 5 }] } as LedgerRow;
     expect(rstate(r)).toBe("draft");
+    // 39: a finalized order the payout rule holds is not ready to pay
+    expect(rstate({ ...r, locked: true, hold: null })).toBe("final");
+    expect(rstate({ ...r, locked: true, hold: "Waiting for the client to confirm" })).toBe("held");
     expect(ledgerCsv([r])).toContain('"Ann, J",1,5.00,Draft');
   });
 });

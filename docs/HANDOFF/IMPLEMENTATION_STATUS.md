@@ -194,7 +194,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
 | Financial ledger | IMPLEMENTED (live), record only | 32: append-only `ledger_entries`; 39 adds kind 'refund' | Payout requests (T-17) | P2 |
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
-| Payout approval | IMPLEMENTED (live) | `record_payout` after the check, the confirmation or protection period, and no open dispute or waiting refund | BUG-21 (Team hub batch) | P1 |
+| Payout approval | IMPLEMENTED (live) | `record_payout` after the check, the confirmation or protection period, and no open dispute or waiting refund | One rule for Pay booster and the Team hub from 39 | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
 | Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | – | P0 |
 

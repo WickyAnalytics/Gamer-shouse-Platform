@@ -131,15 +131,17 @@ function Hub() {
     if (!ids.length) return toast("Select orders that have boosters and are not finalized yet.", true);
     if (!confirm(`Finalize ${ids.length} orders? Their amounts become payable and cannot be edited unless you re-open them.`)) return;
     let n = 0;
+    const no: string[] = [];
     for (const id of ids) {
       try {
         await H.lockSplit(id, true);
         n++;
       } catch (e) {
-        toast((e as Error).message, true);
+        no.push(`${led.find((y) => y.id === id)?.code ?? "order"}: ${(e as Error).message}`);
       }
     }
-    toast(`${n} finalized`);
+    if (no.length) toast(`${n} finalized. Not finalized: ${no.join(" · ")}`, true);
+    else toast(`${n} finalized`);
     await refresh();
   };
   const ready = bal.filter((b) => b.owed > 0.004);
@@ -150,7 +152,13 @@ function Hub() {
     if (!confirm(`Create a payout batch for ${ids.length} boosters, ${usd(tot)} gross?\nThis marks their finalized orders as paid.`)) return;
     store.set("gh_fx", fx);
     store.set("gh_cur", cur);
-    if (await run(() => H.makeBatch(team, ids, +fx, +fee || 0, note), "Payout batch created")) {
+    let left = 0;
+    const made = async () => {
+      const r = (await H.makeBatch(team, ids, +fx, +fee || 0, note)) as { skipped?: unknown[] } | null;
+      left = r?.skipped?.length ?? 0;
+    };
+    if (await run(made, null)) {
+      toast(left ? `Payout batch created. ${left} order(s) were not paid: see “Not paid yet”.` : "Payout batch created");
       setPick(null);
       setNote("");
       setTab("payouts");
@@ -235,6 +243,7 @@ function Hub() {
         {data.data && cur_tab === "payouts" ? (
           <Payouts
             {...{ adm, bal, bat, ready, pick, setPick, fx, setFx, cur, setCur, fee, setFee, note, setNote }}
+            held={led.filter((r) => rstate(r) === "held")}
             onPay={() => void pay()}
             onFee={async (batch, bid, v) => (await run(() => H.setLineFee(batch, bid, v), "Fee saved")) && (await refresh())}
           />
@@ -345,7 +354,14 @@ function Ledger(p: {
                     )}
                   </td>
                   <td className="r nw">{kept > 0.004 ? <span className="muted">{usd(kept)}</span> : null}</td>
-                  <td><span className={`badge ${cls}`}>{lab}</span></td>
+                  <td>
+                    <span className={`badge ${cls}`}>{lab}</span>
+                    {s === "held" ? (
+                      <small className="muted" data-hold style={{ display: "block", maxWidth: 240 }}>
+                        {r.hold}
+                      </small>
+                    ) : null}
+                  </td>
                   <td className="r nw">
                     {adm ? (
                       <button className={btn("ghost sm")} onClick={() => p.onSplit(r)}>{s === "paid" ? "View" : r.locked ? "Open" : "Split"}</button>
@@ -422,7 +438,7 @@ function Boosters({ adm, bal, onForm }: { adm: boolean; bal: Balance[]; onForm: 
 }
 
 function Payouts(p: {
-  adm: boolean; bal: Balance[]; bat: Batch[]; ready: Balance[]; pick: Set<string> | null; setPick: (s: Set<string> | null) => void;
+  adm: boolean; bal: Balance[]; bat: Batch[]; ready: Balance[]; held: LedgerRow[]; pick: Set<string> | null; setPick: (s: Set<string> | null) => void;
   fx: string; setFx: (s: string) => void; cur: string; setCur: (s: string) => void; fee: string; setFee: (s: string) => void;
   note: string; setNote: (s: string) => void; onPay: () => void; onFee: (batch: string, bid: string, v: number) => void;
 }) {
@@ -490,6 +506,21 @@ function Payouts(p: {
             <p className="muted">Nothing is waiting. Finalize orders in the Ledger and they show up here.</p>
           )}
         </div>
+      ) : null}
+      {p.held.length ? (
+        <>
+          <h2 className="sec-h">Not paid yet</h2>
+          <p className="muted">Finalized, but the payout rule holds these orders. They are left out of a batch.</p>
+          <ul className="tr-list" data-held>
+            {p.held.map((r) => (
+              <li key={r.id}>
+                <b>{r.code}</b> <span className="muted">{r.shares.filter((s) => !s.paid).map((s) => s.name).join(", ")}</span>
+                <br />
+                <small>{r.hold}</small>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : null}
       <h2 className="sec-h">Payment history</h2>
       {p.bat.length ? p.bat.map((b) => <BatchView key={b.id} b={b} adm={p.adm} cur={cur} onFee={p.onFee} />) : <p className="muted">No payments yet.</p>}

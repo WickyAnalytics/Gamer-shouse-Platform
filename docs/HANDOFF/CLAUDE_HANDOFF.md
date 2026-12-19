@@ -3,7 +3,7 @@
 > **The platform owns the catalog, pricing, customer relationships, orders, payments, and financial operations. Boosters
 > only execute assigned platform orders. Boosters cannot create services, listings, or prices.**
 
-**2026-12-19: fix 39 (refund from a problem report + confirm for buyer). IN REPO on `fix-39-refund-confirm`, NOT LIVE until the owner runs `39_refund_disputes_admin_confirm.sql` and merges.** Live was checked with a read-only query the same day: 01–36 and 38 present, **37 missing** (the owner was told to run it again). Once 37 and 39 are run: live = 01–39. **Next free migration number: 40.** Phases 1–6 of `MVP_CORE_FLOW_PLAN.md` are done. Details: `KNOWN_ISSUES.md` (BUG-16 to BUG-19).
+**2026-12-19: fix 39 (refund from a problem report + confirm for buyer). IN REPO on `fix-39-refund-confirm`, NOT LIVE until the owner runs `39_refund_disputes_admin_confirm.sql` and merges.** Live was checked with a read-only query the same day: 01–36 and 38 present, **37 missing**, which 39 now contains (do not run 37 after 39). Once 39 is run: live = 01–39. **Next free migration number: 40.** Phases 1–6 of `MVP_CORE_FLOW_PLAN.md` are done. Details: `KNOWN_ISSUES.md` (BUG-16 to BUG-21).
 
 **Open owner decisions (nothing built):** (1) D6, the platform commission: the code's default is still 0%; Phase 14 decided booster shares of 60/60/65%. (2) The protection period: the code pays boosters after 3 days (and takes problem reports for 14); Phase 14 decided a 4-day warranty.
 
@@ -59,7 +59,7 @@
 | Most recently verified (2026-12-11, local) | `npm run typecheck` ✔, `npm run lint` ✔, `npm test` 214/214 ✔ (with `GH_TEST_DB`), `npm run test:sql` 9/9 files ✔, 01–20 together 11/11 SQL files ✔, `npm run build` + `check-build` ✔, Playwright 177 passed / 4 failed (2 = a parallel-run flake that passes alone, 2 = one real contrast regression on staff screens, fixed the same day: staff a11y now passes) |
 | Fix 39 checks (2026-12-19, local, no Postgres server) | `npm run test:sql:lite` (01–39, 08+ twice, incl. new `test_refund_disputes.sql`), typecheck, lint and `npm test` (250 passed, 82 skipped without `GH_TEST_DB`) passed. Browser tests (`E2E_PGLITE=1`, desktop + mobile): a11y staff 8/8; dashboard, refunds, payout gate, trust admin, journey, commerce and jobs specs all passed (two mobile ones after the test was changed around BUG-20). Other specs not rerun |
 | Latest change | **Fix 39 (2026-12-19):** a problem report decided with a refund opens a waiting refund instead of marking the order refunded; partial refunds are recorded by hand with a ledger entry; admin "Confirm for buyer"; the a11y staff test is split per screen width (it was only too slow) |
-| Highest-priority blocker | Owner: run 37 and 39. Then the launch check (`LAUNCH_CHECK.md`) and the sandbox payments (T-06). New migrations start at **`40_`** |
+| Highest-priority blocker | Owner: run 39 (it contains 37). Then the launch check (`LAUNCH_CHECK.md`) and the sandbox payments (T-06). New migrations start at **`40_`** |
 
 **Feature matrix:** `IMPLEMENTATION_STATUS.md` (rows for Phases 1–13 were updated on 2026-12-19; the totals and the old 68% estimate were not recounted).
 
@@ -229,7 +229,7 @@ invoices, IPN) · Cloudflare Turnstile · Discord (bot + webhooks) · Anthropic 
 
 ## 11. Known issues and security risks (top)
 
-1. BUG-21: the Team hub batch payout ignores the buyer confirmation, the protection period and open problem reports.
+1. BUG-20: the `/trust/` pages lay out wrongly (cards cut off on a phone).
 2. BUG-18: a refund sent from the provider's own screen (even a partial one) marks the whole order refunded. MUST fix before PayPal is switched on (T-06).
 3. Payments not verified end to end (T-06).
 4. Turnstile secret rotation not confirmed (SEC-7).
@@ -249,8 +249,8 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 
 ## 13. Next recommended tasks
 
-1. Owner: run 37 and 39, then `LAUNCH_CHECK.md` and `T06_SANDBOX_CHECKLIST.md`.
-2. BUG-21 and BUG-18 (payment behaviour: ask first).
+1. Owner: run 39 (it contains 37), then `LAUNCH_CHECK.md` and `T06_SANDBOX_CHECKLIST.md`.
+2. BUG-18 (payment behaviour: ask first).
 3. The rest of Phase 14 (ranks and booster shares, 4-day warranty, custom-service links, client points, seller ranks, verification). See the Phase 14 section at the end. Full backlog: `REMAINING_TASKS.md`.
 
 ## 13a. Design system: Arcade House (redesign, from 2026-12-11)

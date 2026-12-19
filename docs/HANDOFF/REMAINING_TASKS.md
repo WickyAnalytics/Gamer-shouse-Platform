@@ -6,7 +6,7 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 ## Current state (2026-12-19)
 
 **Done:** T-00a to T-05, T-08, T-09, T-10, T-11 (record only), T-16 (full refunds; fix 39 adds partial refunds by hand), T-18 (in-app), T-20, T-22, T-23 (except PROJECT_AUDIT.md). Phases 1–6 of the core-flow plan are done.
-**Open:** T-06 sandbox payments (owner) · T-07 owner settings · BUG-21 and BUG-18 (ask first; BUG-18 before PayPal goes live) · T-31 phone layout of /trust/ (BUG-20) · T-12, T-13, T-14 (partly: 36), T-17, T-19, T-21, T-24, T-26 to T-29 · the rest of Phase 14.
+**Open:** T-06 sandbox payments (owner) · T-07 owner settings · BUG-18 (ask first; before PayPal goes live) · T-31 phone layout of /trust/ (BUG-20) · T-12, T-13, T-14 (partly: 36), T-17, T-19, T-21, T-24, T-26 to T-29 · the rest of Phase 14.
 The task descriptions below are the original plan; where they say "not live" or "not started", this section wins.
 
 **Phase 1 DONE and LIVE (2026-12-12; PR #6 merged `109a691`; live has 01–25):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.

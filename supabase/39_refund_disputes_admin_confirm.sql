@@ -1,28 +1,33 @@
--- 39_refund_disputes_admin_confirm.sql: refund fixes and confirm-for-buyer. Needs 06, 16, 25, 26, 27, 29, 32 and 33.
--- Safe to run twice.
+-- 39_refund_disputes_admin_confirm.sql: refund fixes, one payout rule, confirm-for-buyer.
+-- Needs 06, 16, 25, 26, 27, 29, 32, 33 and 34. Safe to run twice. It contains 37's Discord Start rule, so 37 is not needed.
 --
 -- 1. MONEY BUG: resolving a problem report as "full refund" marked the order refunded although no money moved, and the
---    Refunds tab then refused the refund ("already refunded"). A partial refund recorded nothing and let the booster be paid.
---    Now: a refund decision opens a WAITING refund (linked to the report). The booster can't be paid until the refund is
---    recorded as sent. Full refund: the order becomes "refunded" only then (as in 33). Partial refund (owner's choice):
---    sent by hand, the admin records the amount and a note, the order stays "paid", the booster's earning does not change,
---    and the shop's share of the ledger drops by that amount (a new ledger kind, 'refund'). One recorded refund per order.
---    Marketplace orders keep their old behaviour.
---    NO PAYOUT on a refunded order, whatever the protection timer says: not from "Pay booster" and not from the Team hub
---    batch. An order with a waiting or done FULL refund leaves the job board, its applications expire and it can't be
---    started. (Running this file also expires applications already sitting on such orders.)
--- 2. admin_confirm_for_buyer: an admin (Orders permission) confirms a finished order for the buyer, with a reason.
+--    Refunds tab then refused the refund. Now a refund decision opens a WAITING refund. Full refund: the order becomes
+--    "refunded" only when the money is recorded as sent. Partial refund (owner's choice): by hand, the admin records the
+--    amount and a note, the order stays "paid", the booster's earning does not change, the shop's share of the ledger
+--    drops by that amount (ledger kind 'refund'). One recorded refund per order. Marketplace orders are unchanged.
+-- 2. ONE PAYOUT RULE (order_payout_rule) for "Pay booster" and the Team hub (finalize and batch): the order is completed
+--    AND confirmed (buyer, admin, or the protection period ended), no open problem report, no full refund done, no refund
+--    waiting or decided-but-not-recorded, and not already paid through the other door. The hub used to check none of this.
+--    Orders completed or imported before this need "Confirm for buyer" once before the hub pays them.
+-- 3. A refund in the way also stops the automatic confirmation; a full refund takes the order off the job board, expires
+--    its applications and blocks starting it (Discord says why). Running this file also expires applications already
+--    sitting on such orders.
+-- 4. admin_confirm_for_buyer: an admin (Orders permission) confirms a finished order for the buyer, with a reason.
 --
--- ADDS: column refunds.partial, ledger kind 'refund', refund_complete_partial(), admin_confirm_for_buyer().
+-- ADDS: column refunds.partial, ledger kind 'refund', refund_complete_partial, admin_confirm_for_buyer, order_full_refund,
+-- order_refund_hold, order_payout_rule, order_hub_problem and two triggers.
 -- RE-CREATES (nothing is removed): resolve_dispute, disputes_admin, refund_request, refund_complete, refund_finish_core,
--- payments_refund_follow, refunds_admin, order_payout_problem, order_staff_actions, order_views, orders_audit,
--- job_is_open, team_balances, make_payout_batch. NEW helpers: order_full_refund, order_refund_hold and two triggers.
+-- payments_refund_follow, refunds_admin, order_payout_problem, order_tick, order_staff_actions, order_views, orders_audit,
+-- job_is_open, lock_split, make_payout_batch, team_balances, team_ledger, discord_order_action.
 -- The ledger's list of allowed kinds is widened (the check constraint is replaced by a longer one; no row changes).
--- Do NOT re-run 06, 27, 29 or 33 after this file: they would put old functions back. If you do, run 39 again.
+-- Do NOT run 06, 27, 29, 33, 34, 35 or 37 after this file: they would put old functions back. If you do, run 39 again.
 do $$ begin
   if to_regclass('public.refunds') is null then raise exception 'Run 33_refunds.sql first'; end if;
   if to_regprocedure('public.assert_stage(uuid, text[])') is null then raise exception 'Run 26_order_stage.sql first'; end if;
   if to_regprocedure('public.admin_reason(text, text)') is null then raise exception 'Run 25_admin_order_rpcs.sql first'; end if;
+  if to_regprocedure('public.job_is_open(public.orders)') is null then raise exception 'Run 27_job_board.sql first'; end if;
+  if to_regprocedure('public.order_mine(uuid)') is null then raise exception 'Run 34_privacy.sql first'; end if;
 end $$;
 
 -- ═══ 1. data ══════════════════════════════════════════════════════════════════════════════════════════════════════
@@ -259,19 +264,26 @@ begin
     from public.disputes d join public.orders o on o.id = d.order_id where p_status = 'all' or d.status = p_status), '[]'::jsonb);
 end $$;
 
--- 33's order_payout_problem; its refund rule is now order_refund_hold (marked "39:")
-create or replace function public.order_payout_problem(o public.orders) returns text
+-- ═══ 4a. ONE payout rule for both doors ═══════════════════════════════════════════════════════════════════════════
+-- NULL = the booster may be paid for this order. Otherwise the reason, in words the admin sees.
+create or replace function public.order_payout_rule(o public.orders) returns text
 language plpgsql stable security definer set search_path = public as $$
-declare due timestamptz;
+declare due timestamptz; why text := public.order_refund_hold(o);
 begin
-  if public.order_refund_hold(o) is not null then return public.order_refund_hold(o); end if;      -- 39: refunds, whatever the timer says
+  if why is not null then return why; end if;
   if o.kind = 'market' then return null; end if;
   if public.order_has_open_dispute(o.id) then
     return 'The client reported a problem with this order (open dispute). Resolve it before paying the booster';
   end if;
-  if o.status = 'completed' and o.client_confirmed_at is null then
+  if o.status <> 'completed' then
+    return 'This order is not completed yet. The booster is paid after the work is checked and confirmed';
+  end if;
+  if o.client_confirmed_at is null then
     due := public.order_confirm_due(o);
-    if due is null or due > now() then
+    if due is null then
+      return 'Waiting for the client to confirm. If the client has confirmed to you, use "Confirm for buyer" in the order details';
+    end if;
+    if due > now() then
       return 'Waiting for the client to confirm. If nobody reports a problem, the order confirms itself on '
              || to_char(due at time zone 'UTC', 'Mon DD, YYYY HH24:MI') || ' UTC. Pay the booster after that';
     end if;
@@ -279,7 +291,122 @@ begin
   return null;
 end $$;
 
--- ═══ 4b. the Team hub batch payout (06) skips refunded and held orders too ════════════════════════════════════════
+-- the "Pay booster" door (record_payout, its button and the dashboard note)
+create or replace function public.order_payout_problem(o public.orders) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.order_shares s where s.order_id = o.id and s.batch_id is not null) then
+    return 'This order was already paid in a Team hub batch';
+  end if;
+  return public.order_payout_rule(o);
+end $$;
+
+-- the Team hub door (finalize and batch)
+create or replace function public.order_hub_problem(o public.orders) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if o.kind = 'market' then return 'Marketplace orders are paid to their seller, not from the Team hub'; end if;
+  if exists (select 1 from public.order_closeout c where c.order_id = o.id and c.payout_sent) then
+    return 'Already paid with "Pay booster" on the order';
+  end if;
+  return public.order_payout_rule(o);
+end $$;
+revoke all on function public.order_payout_rule(public.orders), public.order_hub_problem(public.orders) from public, anon, authenticated;
+
+-- 29's order_tick, plus: an order with a refund in the way is left as it is (marked "39:")
+create or replace function public.order_tick(p_order uuid default null) returns integer
+language plpgsql security definer set search_path = public as $$
+declare r record; n integer := 0;
+        claims text := current_setting('request.jwt.claims', true);
+        sub text := current_setting('request.jwt.claim.sub', true);
+        rl text := current_setting('request.jwt.claim.role', true);
+begin
+  for r in select o.id from public.orders o
+            where o.status = 'completed' and o.client_confirmed_at is null and o.kind <> 'market' and o.payment_status <> 'refunded'
+              and (p_order is null or o.id = p_order)
+              and public.order_confirm_due(o) <= now() and not public.order_has_open_dispute(o.id)
+              and public.order_refund_hold(o) is null   -- 39: a refund in the way: it stays as it is   -- (due is NULL unless checked and unpaid)
+            order by o.completed_at limit 500
+            for update skip locked loop
+    -- as the database itself (like order_stage_sync): the guards check people, and this is not a person's edit
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('request.jwt.claim.role', '', true);
+    perform set_config('app.confirm', '1', true);
+    perform set_config('app.auto_confirm', '1', true);
+    update public.orders set client_confirmed_at = now() where id = r.id and client_confirmed_at is null;
+    n := n + 1;
+  end loop;
+  perform set_config('app.confirm', '', true);
+  perform set_config('app.auto_confirm', '', true);
+  perform set_config('request.jwt.claims', coalesce(claims, ''), true);
+  perform set_config('request.jwt.claim.sub', coalesce(sub, ''), true);
+  perform set_config('request.jwt.claim.role', coalesce(rl, ''), true);
+  return n;
+end $$;
+
+-- ═══ 4b. the Team hub follows the rule ════════════════════════════════════════════════════════════════════════════
+-- 06's lock_split (finalize), make_payout_batch and team_balances, and 34's team_ledger ("hold" = why not payable)
+create or replace function public.lock_split(p_order uuid, p_lock boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare t uuid := public.order_team(p_order); o public.orders; why text;
+begin
+  if t is null or not public.is_team_admin(t) then raise exception 'Only team owners and admins finalize a split'; end if;
+  perform set_config('app.split', '1', true);
+  if p_lock then
+    if not exists (select 1 from public.order_shares where order_id = p_order) then raise exception 'Add at least one booster first'; end if;
+    perform public.order_tick(p_order);                     -- 39: a protection period that has ended confirms first
+    select * into o from public.orders where id = p_order for update;
+    why := public.order_hub_problem(o);                     -- 39: the payout rule
+    if why is not null then raise exception '%', why; end if;
+    update public.orders set split_locked_at = now() where id = p_order and split_locked_at is null;
+  else
+    if exists (select 1 from public.order_shares where order_id = p_order and batch_id is not null) then raise exception 'Part of this order is already paid out'; end if;
+    update public.orders set split_locked_at = null where id = p_order;
+  end if;
+end $$;
+
+create or replace function public.make_payout_batch(p_team uuid, p_boosters uuid[], p_fx numeric, p_fee_percent numeric, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare bid uuid := gen_random_uuid(); bcode text; seq int; res jsonb; skipped jsonb; why text;
+begin
+  if not public.is_team_admin(p_team) then raise exception 'Only team owners and admins pay out'; end if;
+  if coalesce(p_fx, 0) <= 0 then raise exception 'Enter the exchange rate (1 USD = ? local currency)'; end if;
+  perform public.order_tick(null);      -- 39: protection periods that have ended confirm first
+  -- 39: hold the orders, so "Pay booster" can't pay one of them at the same moment
+  perform 1 from public.orders o where o.id in (select s.order_id from public.order_shares s join public.boosters b on b.id = s.booster_id
+                                                where s.batch_id is null and b.team_id = p_team) order by o.id for update;
+  create temporary table if not exists _owed(order_id uuid, booster_id uuid, amount numeric, runs numeric) on commit drop;
+  truncate _owed;
+  insert into _owed select s.order_id, s.booster_id, round(c.b_share, 4), least(s.done, o.runs)
+    from public.order_shares s join public.orders o on o.id = s.order_id join public.boosters b on b.id = s.booster_id
+    cross join lateral public.calc_shares(o.id) c
+    where c.b_id = s.booster_id and o.split_locked_at is not null and s.batch_id is null and b.team_id = p_team and coalesce(o.fulfil_team, o.team_id) = p_team
+      and (p_boosters is null or s.booster_id = any(p_boosters))
+      and public.order_hub_problem(o) is null;   -- 39: the payout rule
+  -- 39: what was left out, and why
+  select coalesce(jsonb_agg(jsonb_build_object('code', q.code, 'reason', q.reason) order by q.code), '[]'::jsonb) into skipped from (
+    select distinct o.code, public.order_hub_problem(o) as reason
+      from public.order_shares s join public.orders o on o.id = s.order_id join public.boosters b on b.id = s.booster_id
+     where o.split_locked_at is not null and s.batch_id is null and b.team_id = p_team and coalesce(o.fulfil_team, o.team_id) = p_team
+       and (p_boosters is null or s.booster_id = any(p_boosters))) q
+   where q.reason is not null;
+  if not exists (select 1 from _owed where amount > 0) then
+    select string_agg((x.v->>'code') || ': ' || (x.v->>'reason'), ' · ') into why from (select v from jsonb_array_elements(skipped) v limit 3) x;
+    if why is null then raise exception 'Nothing to pay. Finalize some orders first.'; end if;
+    raise exception 'Nothing to pay. Not payable yet: %', why;
+  end if;
+  select count(*) + 1 into seq from public.payout_batches where code like 'PAY-' || to_char(now(), 'YYYYMMDD') || '-%';
+  bcode := 'PAY-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(seq::text, 4, '0');
+  insert into public.payout_batches(id, team_id, code, fx_rate, note, created_by) values (bid, p_team, bcode, p_fx, nullif(trim(coalesce(p_note, '')), ''), auth.uid());
+  insert into public.payout_lines(batch_id, booster_id, gross, fee, net, runs, orders)
+    select bid, booster_id, round(sum(amount), 2), round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), round(sum(amount), 2) - round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), sum(runs), count(*)
+    from _owed group by booster_id having sum(amount) > 0;
+  update public.order_shares s set batch_id = bid, paid_at = now(), paid_amount = w.amount from _owed w where s.order_id = w.order_id and s.booster_id = w.booster_id;
+  select jsonb_build_object('id', bid, 'code', bcode, 'lines', (select count(*) from public.payout_lines where batch_id = bid), 'gross', (select sum(gross) from public.payout_lines where batch_id = bid), 'skipped', skipped) into res;
+  return res;
+end $$;
+
 create or replace function public.team_balances(p_team uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 declare adm boolean := public.is_team_admin(p_team);
@@ -293,43 +420,40 @@ begin
     from public.boosters b
     left join public.booster_private bp on bp.booster_id = b.id
     left join lateral (
-      select sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_refund_hold(o) is null then c.b_share end) as owed,   -- 39
+      select sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_hub_problem(o) is null then c.b_share end) as owed,   -- 39
              sum(case when o.split_locked_at is null then c.b_share end) as pending,
-             sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_refund_hold(o) is null then least(s.done, o.runs) end) as owed_runs,
+             sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_hub_problem(o) is null then least(s.done, o.runs) end) as owed_runs,
              sum(case when o.split_locked_at is null then least(s.done, o.runs) end) as pending_runs
       from public.order_shares s join public.orders o on o.id = s.order_id
       cross join lateral public.calc_shares(o.id) c
-      where s.booster_id = b.id and c.b_id = b.id and s.batch_id is null and not public.order_full_refund(o)) w on true
+      where s.booster_id = b.id and c.b_id = b.id and s.batch_id is null and not public.order_full_refund(o)
+        and not exists (select 1 from public.order_closeout x where x.order_id = o.id and x.payout_sent)) w on true
     left join lateral (
       select sum(l.gross) as gross, sum(l.fee) as fee, sum(l.net) as net, sum(l.runs) as runs, count(*) as batches, max(pb.created_at) as last_paid
       from public.payout_lines l join public.payout_batches pb on pb.id = l.batch_id where l.booster_id = b.id) p on true
     where b.team_id = p_team and (adm or b.user_id = auth.uid())), '[]'::jsonb);
 end $$;
 
-create or replace function public.make_payout_batch(p_team uuid, p_boosters uuid[], p_fx numeric, p_fee_percent numeric, p_note text) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare bid uuid := gen_random_uuid(); bcode text; seq int; res jsonb;
+create or replace function public.team_ledger(p_team uuid, p_limit int default 400) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
 begin
-  if not public.is_team_admin(p_team) then raise exception 'Only team owners and admins pay out'; end if;
-  if coalesce(p_fx, 0) <= 0 then raise exception 'Enter the exchange rate (1 USD = ? local currency)'; end if;
-  create temporary table if not exists _owed(order_id uuid, booster_id uuid, amount numeric, runs numeric) on commit drop;
-  truncate _owed;
-  insert into _owed select s.order_id, s.booster_id, round(c.b_share, 4), least(s.done, o.runs)
-    from public.order_shares s join public.orders o on o.id = s.order_id join public.boosters b on b.id = s.booster_id
-    cross join lateral public.calc_shares(o.id) c
-    where c.b_id = s.booster_id and o.split_locked_at is not null and s.batch_id is null and b.team_id = p_team and coalesce(o.fulfil_team, o.team_id) = p_team
-      and (p_boosters is null or s.booster_id = any(p_boosters))
-      and public.order_refund_hold(o) is null;   -- 39: never a refunded order or one with a refund in the way
-  if not exists (select 1 from _owed where amount > 0) then raise exception 'Nothing to pay. Finalize some orders first.'; end if;
-  select count(*) + 1 into seq from public.payout_batches where code like 'PAY-' || to_char(now(), 'YYYYMMDD') || '-%';
-  bcode := 'PAY-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(seq::text, 4, '0');
-  insert into public.payout_batches(id, team_id, code, fx_rate, note, created_by) values (bid, p_team, bcode, p_fx, nullif(trim(coalesce(p_note, '')), ''), auth.uid());
-  insert into public.payout_lines(batch_id, booster_id, gross, fee, net, runs, orders)
-    select bid, booster_id, round(sum(amount), 2), round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), round(sum(amount), 2) - round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), sum(runs), count(*)
-    from _owed group by booster_id having sum(amount) > 0;
-  update public.order_shares s set batch_id = bid, paid_at = now(), paid_amount = w.amount from _owed w where s.order_id = w.order_id and s.booster_id = w.booster_id;
-  select jsonb_build_object('id', bid, 'code', bcode, 'lines', (select count(*) from public.payout_lines where batch_id = bid), 'gross', (select sum(gross) from public.payout_lines where batch_id = bid)) into res;
-  return res;
+  if not public.is_team_staff(p_team) then raise exception 'Not allowed'; end if;
+  return coalesce((select jsonb_agg(x order by (x->>'sort') desc) from (
+    select jsonb_build_object('id', o.id, 'code', o.code, 'sort', coalesce(o.completed_at, o.created_at), 'created_at', o.created_at, 'completed_at', o.completed_at,
+      'game', o.game, 'game_name', o.game_name, 'customer', o.customer_name, 'service', coalesce(o.items->0->>'title', ''), 'total', o.total, 'status', o.status, 'payment_status', o.payment_status,
+      'runs', o.runs, 'seats', o.seats, 'split_mode', o.split_mode, 'leftover_mode', o.leftover_mode, 'house_percent', o.house_percent,
+      'locked', o.split_locked_at is not null, 'hold', public.order_hub_problem(o), 'run_type', o.run_type, 'source', o.source, 'currency', o.currency, 'orig_price', o.orig_price, 'fx_rate', o.fx_rate,
+      'imported', o.imported, 'notes', o.notes, 'game_rule', (select jsonb_build_object('mode', i.data->>'split_mode', 'leftover', i.data->>'split_leftover', 'seats', i.data->>'split_seats') from public.items i where i.team_id = o.team_id and i.kind = 'game' and i.data->>'slug' = o.game limit 1), 'house', coalesce(o.house_percent, (select tt.house_percent from public.teams tt where tt.id = p_team), 0),
+      'shares', coalesce((select jsonb_agg(jsonb_build_object('booster_id', s.booster_id, 'name', b.name, 'done', s.done, 'manual', s.manual_amount, 'note', s.note,
+          'share', round(coalesce(s.paid_amount, c.b_share), 4), 'full', c.b_full, 'paid', s.batch_id is not null, 'paid_at', s.paid_at) order by b.name)
+        from public.order_shares s join public.boosters b on b.id = s.booster_id
+        left join lateral (select * from public.calc_shares(o.id) cc where cc.b_id = s.booster_id) c on true
+        where s.order_id = o.id
+          and (b.user_id = auth.uid() or not public.ledger_narrow(o.team_id, o.fulfil_team, o.requested_team))), '[]'::jsonb)) as x   -- 34:
+    from public.orders o
+    where coalesce(o.fulfil_team, o.team_id) = p_team and o.status in ('in_progress', 'completed')
+      and (not public.ledger_narrow(o.team_id, o.fulfil_team, o.requested_team) or public.order_mine(o.id))                        -- 34:
+    order by coalesce(o.completed_at, o.created_at) desc limit greatest(least(coalesce(p_limit, 400), 2000), 1)) q), '[]'::jsonb);
 end $$;
 
 -- ═══ 4c. a fully refunded order is no longer a job ════════════════════════════════════════════════════════════════
@@ -371,6 +495,53 @@ create trigger refunds_close_job after insert or update of status on public.refu
 -- once, for orders already in this state when 39 first runs
 update public.order_applications a set status = 'expired', decided_at = now(), decision_note = 'The order is being refunded'
   from public.orders o where o.id = a.order_id and a.status = 'applied' and public.order_full_refund(o);
+
+-- 37's discord_order_action, plus a clear answer for an order that is being refunded (marked "39:")
+create or replace function public.discord_order_action(p_order uuid, p_action text, p_discord_id text) returns jsonb
+language plpgsql security definer set search_path = public, auth as $$
+declare o public.orders; uid uuid; nm text; plat boolean; resp uuid; lead boolean; tm uuid;
+begin
+  select user_id into uid from public.profiles where discord_id = p_discord_id;
+  if uid is null then return jsonb_build_object('ok', false, 'error', 'Your Discord is not linked to an account. On the website open My orders and paste your Discord ID under "Link Discord".'); end if;
+  select * into o from public.orders where id = p_order; if not found then return jsonb_build_object('ok', false, 'error', 'Order not found.'); end if;
+  plat := exists (select 1 from auth.users u join public.platform_admins p on lower(u.email) = p.email where u.id = uid and u.email_confirmed_at is not null);
+  resp := coalesce(o.fulfil_team, o.requested_team, o.team_id);
+  lead := exists (select 1 from public.team_members m where m.user_id = uid and m.role in ('owner','admin') and m.team_id in (resp, o.team_id));
+  if not (plat or lead) then return jsonb_build_object('ok', false, 'error', 'Only admins and the team leader of this order can use these buttons.'); end if;
+  select coalesce((select display_name from public.team_members where user_id = uid order by (team_id = resp) desc limit 1), (select split_part(email, '@', 1) from auth.users where id = uid)) into nm;
+  perform set_config('request.jwt.claim.sub', uid::text, true);
+  perform set_config('app.discord_skip', '1', true);
+  if p_action = 'take' then
+    if o.fulfil_team is not null then return jsonb_build_object('ok', false, 'error', 'This order already has a team.'); end if;
+    tm := coalesce(o.requested_team, o.team_id);
+    perform set_config('app.routing', '1', true);
+    update public.orders set fulfil_team = tm where id = o.id;
+  elsif p_action = 'start' then
+    if public.order_full_refund(o) then return jsonb_build_object('ok', false, 'error', 'This order is being refunded (or was refunded), so work can''t start on it.'); end if;   -- 39:
+    if public.order_awaits_payment(o) then return jsonb_build_object('ok', false, 'error', 'Not paid yet. Work starts only after payment. Press "Mark paid" once the client has paid, then Start.'); end if;
+    -- 37 (as 28): boosters apply on the website and an admin picks one (unless the owner chose first come, first served)
+    if o.assigned_to is null and o.status = 'pending' and public.job_mode() = 'apply' then
+      return jsonb_build_object('ok', false, 'error', 'Boosters apply on the website (Jobs page) and an admin picks one. Open this order on the website to accept a booster; then the booster presses Start.');
+    end if;
+    -- 37 (as 28): keep the booster who has the order
+    update public.orders set status = 'in_progress', assigned_to = coalesce(o.assigned_to, uid),
+      assigned_name = case when o.assigned_to is null then nm else o.assigned_name end
+     where id = o.id and status = 'pending';
+  elsif p_action = 'done' then update public.orders set status = 'completed' where id = o.id and status = 'in_progress';
+  elsif p_action = 'reopen' then update public.orders set status = 'pending', assigned_to = null, assigned_name = null where id = o.id and status in ('in_progress','completed','cancelled');
+  elsif p_action = 'cancel' then update public.orders set status = 'cancelled' where id = o.id and status in ('pending','in_progress');
+  elsif p_action = 'paid' then update public.orders set payment_status = 'paid' where id = o.id;
+  elsif p_action = 'unpaid' then update public.orders set payment_status = 'unpaid' where id = o.id;
+  elsif p_action = 'archive' then update public.orders set archived = true where id = o.id and status in ('completed','cancelled');
+  else return jsonb_build_object('ok', false, 'error', 'Unknown action.'); end if;
+  return jsonb_build_object('ok', true, 'actor', nm);
+end $$;
+revoke execute on function public.discord_order_action(uuid, text, text) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'service_role') then
+    grant execute on function public.discord_order_action(uuid, text, text) to service_role;
+  end if;
+end $$;
 
 -- ═══ 5. confirm for the buyer ═════════════════════════════════════════════════════════════════════════════════════
 create or replace function public.admin_confirm_for_buyer(p_order uuid, p_reason text) returns void

@@ -4036,6 +4036,12 @@ export type Database = {
         };
         Returns: boolean;
       };
+      order_hub_problem: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
       order_is_lead: {
         Args: {
           p_team: string | null
@@ -4092,6 +4098,12 @@ export type Database = {
         Returns: Json;
       };
       order_payout_problem: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
+      order_payout_rule: {
         Args: {
           o: string | null
         };
