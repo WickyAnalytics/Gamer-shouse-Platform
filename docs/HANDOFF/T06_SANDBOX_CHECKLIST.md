@@ -1,5 +1,7 @@
 # T-06: sandbox payment checklist (owner, browser only)
 
+> **Before switching PayPal to Live:** BUG-18 in `KNOWN_ISSUES.md` must be fixed first (a refund sent from PayPal’s own screen, even a partial one, marks the whole order refunded). Sandbox testing below is fine.
+
 Goal: one PayPal **test** payment and one NOWPayments **test** payment on the live site, both ending as `paid` in the
 `payments` table (T-06 acceptance). Stay in **Test (sandbox)** mode the whole time: no real money moves. Never switch to Live
 without telling the agent. Never paste a key or secret into chat; the agent only needs the NAMES of secrets and what the

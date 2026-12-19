@@ -24,6 +24,7 @@ const KIND: Record<LedgerKind, string> = {
   commission: "House commission",
   payout: "Paid out",
   reversal: "Reversed",
+  refund: "Partial refund to customer",
 };
 const signed = (n: number) => `${n < 0 ? "−" : n > 0 ? "+" : ""}${money(Math.abs(n))}`;
 const when = (t: string) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -152,7 +153,7 @@ export function LedgerAdminPanel() {
           <b data-owed>{money(d.owed)}</b>
         </li>
         <li>
-          <small>House commission kept</small>
+          <small>House commission kept, minus partial refunds</small>
           <b data-house>{money(d.house)}</b>
         </li>
         <li>

@@ -35,6 +35,8 @@ export type LedgerRow = {
   split_mode?: string | null;
   leftover_mode?: string | null;
   locked?: boolean;
+  /** 39: why the database would not pay this order now (null = payable): order_payout_rule */
+  hold?: string | null;
   imported?: boolean;
   completed_at?: string | null;
   created_at: string;
@@ -70,13 +72,14 @@ export type BatchLine = {
 };
 export type Batch = { id: string; code: string; created_at: string; fx_rate: number; note?: string | null; lines: BatchLine[] };
 
-export type SplitState = "todo" | "draft" | "final" | "paid";
+export type SplitState = "todo" | "draft" | "final" | "held" | "paid";
 export const rstate = (r: LedgerRow): SplitState =>
-  !r.shares.length ? "todo" : r.shares.every((s) => s.paid) ? "paid" : r.locked ? "final" : "draft";
+  !r.shares.length ? "todo" : r.shares.every((s) => s.paid) ? "paid" : r.locked ? (r.hold ? "held" : "final") : "draft";
 export const STATE: Record<SplitState, [string, string]> = {
   todo: ["Needs split", "p-unpaid"],
   draft: ["Draft", "s-in_progress"],
   final: ["Ready to pay", "plan"],
+  held: ["Not payable yet", "p-unpaid"],
   paid: ["Paid out", "p-paid"],
 };
 export const sumOf = <T,>(a: T[], k: keyof T) => a.reduce((x, y) => x + (+(y[k] as number) || 0), 0);
@@ -137,7 +140,7 @@ export function filterLedger(led: LedgerRow[], filter: HubFilter, q: string) {
   const s = q.trim().toLowerCase();
   return led.filter((r) => {
     const st = rstate(r);
-    if (filter === "todo" && !["todo", "draft"].includes(st)) return false;
+    if (filter === "todo" && !["todo", "draft", "held"].includes(st)) return false;
     if (filter === "final" && st !== "final") return false;
     if (filter === "paid" && st !== "paid") return false;
     if (!s) return true;
@@ -150,7 +153,7 @@ export function filterLedger(led: LedgerRow[], filter: HubFilter, q: string) {
 export const countFilter = (led: LedgerRow[], f: HubFilter) =>
   led.filter((r) => {
     const s = rstate(r);
-    return f === "todo" ? ["todo", "draft"].includes(s) : f === "all" ? true : s === f;
+    return f === "todo" ? ["todo", "draft", "held"].includes(s) : f === "all" ? true : s === f;
   }).length;
 
 // ── sheet import ──

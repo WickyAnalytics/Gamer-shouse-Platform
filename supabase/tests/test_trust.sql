@@ -191,13 +191,18 @@ reset role; select tt.sql();
 select tt.ok((select status = 'resolved' and amount = 10 and not ledger_done from public.disputes where id = (tt.v('dsp')::jsonb->>'dispute')::uuid), 'partial refund recorded for the ledger');
 select tt.ok((select body like 'Problem report closed: We will refund $10.%' from public.chat_messages where thread_id = (tt.v('dsp')::jsonb->>'thread')::uuid order by id desc limit 1), 'client told in the chat');
 select tt.ok((select count(*) from public.audit_log where action = 'dispute_partial_refund') = 1, 'audited');
--- full refund marks the order refunded
+-- full refund: a waiting refund; the order is refunded only when the money is recorded as sent (39)
 select tt.as_user(tt.u('d1'));
 select tt.put('dsp2', public.open_dispute('RD-OPEN0001', 'not_as_described', 'The run was not the difficulty I ordered.')::text);
 select tt.as_user(tt.u('dd'));
 select public.resolve_dispute((tt.v('dsp2')::jsonb->>'dispute')::uuid, 'full_refund');
 reset role; select tt.sql();
-select tt.ok((select payment_status from public.orders where id = tt.u('f3')) = 'refunded', 'full refund → order refunded');
+select tt.ok((select payment_status from public.orders where id = tt.u('f3')) = 'paid' and (select count(*) from public.refunds where order_id = tt.u('f3') and status = 'pending') = 1, 'full refund → a waiting refund, order still paid');
+select tt.put('rf', (select id::text from public.refunds where order_id = tt.u('f3') and status = 'pending'));
+select tt.as_user(tt.u('dd'));
+select public.refund_complete(tt.v('rf')::uuid, 'sent');
+reset role; select tt.sql();
+select tt.ok((select payment_status from public.orders where id = tt.u('f3')) = 'refunded', 'recorded → order refunded');
 
 -- 9. pages exist (hidden drafts) and the old homepage reviews are copied once
 select tt.ok((select count(*) from public.items where kind = 'page' and not visible) >= 6, 'six draft pages, hidden');

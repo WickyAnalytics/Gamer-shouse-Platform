@@ -2,7 +2,7 @@ import { call } from "../rpc";
 
 // 32_ledger.sql: the append-only money ledger. Record only: it shows what was earned, kept and paid; it never moves money.
 // + is money the account is owed, - is money paid out. A mistake is fixed by a reversal row, never by an edit.
-export type LedgerKind = "earning" | "commission" | "payout" | "reversal";
+export type LedgerKind = "earning" | "commission" | "payout" | "reversal" | "refund";
 export type LedgerRow = {
   id: string;
   at: string;

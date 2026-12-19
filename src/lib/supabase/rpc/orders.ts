@@ -60,6 +60,9 @@ export const adminMarkPaid = (orderId: string, note: string) =>
   call("admin_mark_paid", { p_order: orderId, p_note: note });
 export const adminCancel = (orderId: string, reason: string) =>
   call("admin_cancel", { p_order: orderId, p_reason: reason });
+/** 39: an admin (Orders permission) confirms a finished order for the buyer; the reason goes into the order history. */
+export const adminConfirmForBuyer = (orderId: string, reason: string) =>
+  call("admin_confirm_for_buyer", { p_order: orderId, p_reason: reason });
 export const adminReopen = (orderId: string, reason: string, status?: "pending" | "in_progress" | null) =>
   call("admin_reopen", { p_order: orderId, p_reason: reason, p_status: status || null });
 
@@ -171,7 +174,9 @@ export type StaffAction =
   | "decline_application"
   | "request_release"
   | "approve_release"
-  | "reject_release";
+  | "reject_release"
+  // 39: confirm a finished order for the buyer (admin_confirm_for_buyer)
+  | "confirm_for_buyer";
 /** Buyer buttons on the track page. */
 export type BuyerAction = "pay" | "confirm" | "review" | "open_dispute" | "chat";
 /** applicants: active applications (Orders permission only, else null); release_requested: a pending release request. */
@@ -185,6 +190,8 @@ export type OrderActions = {
   confirm_due?: string | null;
   /** 29 (Payouts permission): why the booster can't be paid yet, e.g. waiting for the client or an open dispute */
   payout_wait?: string | null;
+  /** 39 (Payments or Orders permission): the order's latest refund that was not cancelled */
+  refund?: { status: "pending" | "done" | "failed"; amount: number; partial: boolean } | null;
 };
 
 /** 29_confirm_and_payout_gate.sql: confirms the orders whose protection period ended with no problem report. Anyone may
