@@ -378,21 +378,18 @@ select jb.as_user(jb.u('b01'));
 select jb.expect('a booster cannot change limits', format('select public.set_booster_max_jobs(%L, 9)', jb.u('b01')), 'Settings or Teams');
 select jb.as_db();
 
--- ═══ J. Discord "Start" (28_discord_assignment_mode.sql): leaders and admins only, follows the mode ════════════
+-- ═══ J. Discord "Start" (35_discord_privacy.sql): leaders and admins only, keeps the booster ════════════
 insert into auth.users(id, email, email_confirmed_at) values (jb.u('101'), 'jbl1@x.test', now());
 insert into public.team_members(team_id, user_id, role, display_name) values (jb.id('host'), jb.u('101'), 'admin', 'Board Lead');
 insert into public.profiles(user_id, display_name) values (jb.u('101'), 'Board Lead') on conflict (user_id) do nothing;
 update public.profiles set discord_id = '101101101101101101' where user_id = jb.u('101');
-select jb.ok((select (r->>'ok')::boolean = false and r->>'error' ~* 'apply on the website' from (select public.discord_order_action(jb.id('j8'), 'start', '101101101101101101') r) x), 'apply mode: Discord Start refuses an open order');
-select jb.as_db();
-select jb.ok((jb.order('j8')).status = 'pending' and (jb.order('j8')).assigned_to is null, 'nothing changed');
 select jb.as_user(jb.u('a01')); select public.admin_assign(jb.id('j8'), jb.u('b01'), 'picked'); select jb.as_db();
 select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j8'), 'start', '101101101101101101') r) x), 'Discord Start on an assigned order works');
 select jb.as_db();
 select jb.ok((jb.order('j8')).status = 'in_progress' and (jb.order('j8')).assigned_to = jb.u('b01'), 'and keeps the assigned booster');
 select jb.new_order('j17');
 update public.job_settings set assignment_mode = 'first_come';
-select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j17'), 'start', '101101101101101101') r) x), 'first_come: Discord Start takes an open order (as before)');
+select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j17'), 'start', '101101101101101101') r) x), 'Discord Start takes an open order (as before)');
 select jb.as_db();
 select jb.ok((jb.order('j17')).assigned_to = jb.u('101') and (jb.order('j17')).status = 'in_progress', 'the leader took it');
 update public.job_settings set assignment_mode = 'apply';
