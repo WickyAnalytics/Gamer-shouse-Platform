@@ -4,6 +4,7 @@
 //   GET  ?return=paypal&p=<payment>             PayPal sends the client back here: we capture, then send them to the order page
 //   POST ?hook=paypal                           PayPal webhook: checked with PayPal's verify-webhook-signature API
 //   POST ?hook=crypto                           NOWPayments IPN: checked with HMAC-SHA512 (x-nowpayments-sig) and the IPN secret
+//   POST {action:"refund", refund}               an admin (their own sign-in in Authorization): refund a PayPal payment in full (33_refunds.sql)
 // The amount always comes from the database (payment_claim). Only after PayPal or NOWPayments confirms it does
 // payment_record mark the order paid, and the database checks the amount and currency again.
 // Secrets (Supabase → Edge Functions → Secrets): PAYPAL_CLIENT_ID, PAYPAL_SECRET, PAYPAL_WEBHOOK_ID,
@@ -38,6 +39,14 @@ export function makeHandler(env, fetchFn = fetch) {
   const db = async (fn, args) => {
     const r = await fetchFn(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST",
       headers: { "content-type": "application/json", apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }, body: JSON.stringify(args || {}) });
+    const t = await r.text();
+    if (!r.ok) { let m = `${fn} ${r.status}`; try { m = JSON.parse(t).message || m; } catch {} throw new Error(m); }
+    return t ? JSON.parse(t) : null;
+  };
+  // asks the database as the SIGNED-IN person (their token), so a permission is checked as them. The apikey only opens the gateway
+  const dbAs = async (token, fn, args) => {
+    const r = await fetchFn(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST",
+      headers: { "content-type": "application/json", apikey: env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${token}` }, body: JSON.stringify(args || {}) });
     const t = await r.text();
     if (!r.ok) { let m = `${fn} ${r.status}`; try { m = JSON.parse(t).message || m; } catch {} throw new Error(m); }
     return t ? JSON.parse(t) : null;
@@ -98,6 +107,25 @@ export function makeHandler(env, fetchFn = fetch) {
     if (!r.ok || !j.id || !j.invoice_url) { console.error("nowpayments invoice", r.status, j?.message); await record("crypto", c.payment, null, "failed", null, null, null, { nowpayments: j?.message || r.status }); return reply({ error: "The crypto checkout could not start. Try again or pay another way" }, 502); }
     await db("payment_opened", { p_payment: c.payment, p_ref: String(j.id), p_url: j.invoice_url });
     return reply({ url: j.invoice_url });
+  }
+
+  // an admin asks for a PayPal refund (the request row already exists: refund_request). Full refunds only.
+  async function refund(req, body) {
+    const id = String(body?.refund || ""), token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!UUID.test(id) || !token) return reply({ error: "Bad request" }, 400);
+    let p; try { p = await dbAs(token, "refund_prepare", { p_refund: id }); } catch (e) { return reply({ error: String(e?.message || "Not allowed") }, 403); }
+    if (p.provider !== "paypal") return reply({ error: "Only PayPal refunds are sent from here" }, 400);
+    const { ok, j } = await paypal(p.mode, `/v2/payments/captures/${encodeURIComponent(p.txn)}/refund`, {}, { "PayPal-Request-Id": `refund-${id}` });
+    const issue = j?.details?.[0]?.issue || null;
+    if ((ok && j.status === "COMPLETED") || (!ok && issue === "CAPTURE_FULLY_REFUNDED")) {
+      await db("refund_finish", { p_refund: id, p_ref: j?.id || null, p_detail: { status: j?.status || issue } });
+      return reply({ ok: true, status: "done" });
+    }
+    if (ok && j.status === "PENDING") return reply({ ok: true, status: "pending", message: "PayPal is still processing the refund. It finishes by itself when PayPal confirms" });
+    const why = `PayPal: ${issue || j?.name || j?.status || "error"}`;
+    console.error("paypal refund", why);
+    await db("refund_failed", { p_refund: id, p_error: why });
+    return reply({ error: `PayPal did not refund this payment (${why})` }, 502);
   }
 
   async function paypalReturn(url) {
@@ -170,6 +198,7 @@ export function makeHandler(env, fetchFn = fetch) {
       if (hook === "crypto") return await cryptoHook(req);
       let body; try { body = await req.json(); } catch { return reply({ error: "Bad request" }, 400); }
       if (body?.action === "checkout") return await checkout(body);
+      if (body?.action === "refund") return await refund(req, body);
       return reply({ error: "Bad request" }, 400);
     } catch (e) {
       console.error("payments", e?.message || e);

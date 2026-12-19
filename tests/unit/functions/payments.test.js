@@ -11,6 +11,7 @@ const env = {
   NOWPAYMENTS_IPN_SECRET: "ipnsecret",
 };
 const PAY = "11111111-2222-4333-8444-555555555555";
+const REF = "99999999-2222-4333-8444-555555555555";
 const claim = (provider = "paypal") => ({
   payment: PAY,
   provider,
@@ -30,6 +31,8 @@ function net({
   verify = "SUCCESS",
   capture = { status: "COMPLETED", amount: { value: "49.50", currency_code: "USD" } },
   back = {},
+  prepareErr = false,
+  refund = { status: 200, body: { id: "RF-PP-1", status: "COMPLETED" } },
 } = {}) {
   const calls = [];
   const f = vi.fn(async (url, init = {}) => {
@@ -40,6 +43,21 @@ function net({
       return claimErr
         ? json({ message: "payment link expired" }, 400)
         : json(claim(body.p_payment === PAY && body.p_ticket === "crypto" ? "crypto" : "paypal"));
+    if (url.endsWith("/rpc/refund_prepare"))
+      return prepareErr
+        ? json({ message: "You need the Payments permission" }, 400)
+        : json({
+            refund: REF,
+            payment: PAY,
+            provider: "paypal",
+            mode: "sandbox",
+            txn: "CAP-9",
+            amount: "49.50",
+            currency: "USD",
+            code: "GH-PAYME001",
+          });
+    if (url.endsWith("/rpc/refund_finish") || url.endsWith("/rpc/refund_failed")) return json(null);
+    if (url.includes("/v2/payments/captures/") && url.endsWith("/refund")) return json(refund.body, refund.status);
     if (url.endsWith("/rpc/payment_opened")) return json(null);
     if (url.endsWith("/rpc/payment_record")) return json({ ok: true, status: body.p_status });
     if (url.endsWith("/rpc/payment_back"))
@@ -276,5 +294,57 @@ describe("payments Edge Function", () => {
       );
       expect(n.rpc("payment_record")[0].p_status).toBe(want);
     }
+  });
+
+  describe("refund door (33_refunds.sql)", () => {
+    const ask = (n, headers = { authorization: "Bearer admin-token" }) =>
+      makeHandler({ ...env, SUPABASE_ANON_KEY: "anon" }, n.f)(post("", { action: "refund", refund: REF }, headers));
+    it("refunds a PayPal capture in full and tells the database, asking it as the signed-in admin", async () => {
+      const n = net();
+      const r = await ask(n);
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({ ok: true, status: "done" });
+      const prep = n.calls.find((c) => c.url.endsWith("/rpc/refund_prepare"));
+      expect(prep.headers.authorization).toBe("Bearer admin-token");
+      expect(prep.headers.apikey).toBe("anon");
+      const call = n.calls.find((c) => c.url.endsWith("/refund"));
+      expect(call.url).toBe("https://api-m.sandbox.paypal.com/v2/payments/captures/CAP-9/refund");
+      expect(call.body).toEqual({});
+      expect(call.headers["PayPal-Request-Id"]).toBe(`refund-${REF}`);
+      expect(n.rpc("refund_finish")[0]).toMatchObject({ p_refund: REF, p_ref: "RF-PP-1" });
+      const fin = n.calls.find((c) => c.url.endsWith("/rpc/refund_finish"));
+      expect(fin.headers.authorization).toBe("Bearer service");
+    });
+    it("needs a sign-in and a real id, and the database decides who may", async () => {
+      expect((await ask(net(), {})).status).toBe(400);
+      const bad = makeHandler(env, net().f);
+      expect((await bad(post("", { action: "refund", refund: "nope" }, { authorization: "Bearer t" }))).status).toBe(
+        400,
+      );
+      const n = net({ prepareErr: true });
+      const r = await ask(n);
+      expect(r.status).toBe(403);
+      expect((await r.json()).error).toContain("Payments permission");
+      expect(n.calls.some((c) => c.url.endsWith("/refund"))).toBe(false);
+    });
+    it("a PayPal refusal is kept as a failed refund with PayPal's reason", async () => {
+      const n = net({
+        refund: { status: 422, body: { name: "UNPROCESSABLE_ENTITY", details: [{ issue: "INSTRUMENT_DECLINED" }] } },
+      });
+      const r = await ask(n);
+      expect(r.status).toBe(502);
+      expect(n.rpc("refund_failed")[0]).toEqual({ p_refund: REF, p_error: "PayPal: INSTRUMENT_DECLINED" });
+      expect(n.rpc("refund_finish").length).toBe(0);
+    });
+    it("an already fully refunded capture finishes the request; a pending refund waits for PayPal", async () => {
+      const done = net({
+        refund: { status: 422, body: { name: "UNPROCESSABLE_ENTITY", details: [{ issue: "CAPTURE_FULLY_REFUNDED" }] } },
+      });
+      expect((await (await ask(done)).json()).status).toBe("done");
+      expect(done.rpc("refund_finish").length).toBe(1);
+      const pend = net({ refund: { status: 201, body: { id: "RF-2", status: "PENDING" } } });
+      expect((await (await ask(pend)).json()).status).toBe("pending");
+      expect(pend.rpc("refund_finish").length + pend.rpc("refund_failed").length).toBe(0);
+    });
   });
 });
