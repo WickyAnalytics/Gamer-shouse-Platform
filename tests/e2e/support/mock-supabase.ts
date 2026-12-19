@@ -276,6 +276,8 @@ export async function mockSupabase(
   opts: { overrides?: Record<string, (args: Record<string, unknown>) => unknown> } = {},
 ): Promise<MockLog> {
   const log: MockLog = { rpc: [] };
+  // build the in-memory database (every SQL file) before the first page load, not during a test's first 5 s check
+  if (process.env.E2E_PGLITE) await liteDb();
   await page.route("**/*.supabase.co/**", async (route) => {
     const req = route.request(),
       url = new URL(req.url()),

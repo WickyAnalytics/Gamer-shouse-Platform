@@ -121,6 +121,11 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
         done={() => done(null)}
       />
       <div className="ed-body">
+        {r.hold && !paid ? (
+          <p className="muted" data-hold>
+            <b>{locked ? "Not payable yet:" : "Can’t be finalized yet:"}</b> {r.hold}
+          </p>
+        ) : null}
         <div className="three">
           <label>
             Runs ordered

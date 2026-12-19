@@ -111,7 +111,7 @@ export async function openResolve(id: string, total: number, canPay: boolean, do
       </fieldset>
       <label>Partial refund amount ($)<input name="amount" type="number" min="0.01" step="0.01" max={total} /></label>
       <label>Message to the client (optional)<textarea name="note" rows={3} maxLength={1000} /></label>
-      <p className="muted small">The client sees the decision in their chat. Refund amounts wait for the booster ledger (Phase 7); you still send the money yourself for now.</p>
+      <p className="muted small">The client sees the decision in their chat. A refund decision moves no money: it opens a waiting refund in the Refunds tab, and the booster can’t be paid until you record it as sent. A refund decision can’t be taken back.</p>
     </>,
     async (x) => {
       await T.resolveDispute(id, x.res!, x.res === "partial_refund" ? +x.amount! : null, x.note);

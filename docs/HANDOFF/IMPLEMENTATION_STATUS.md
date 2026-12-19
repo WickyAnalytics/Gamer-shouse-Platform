@@ -5,7 +5,7 @@ Generated 2026-12-11 from repo `wickyanalytics/Gamer-shouse-Platform` @ `d2f9d51
 Live Supabase could not be reached from the inspection sandbox, so anything that depends on what was actually run in the
 live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 
-> Update 2026-12-18 (Phase 3, branch `phase-3-jobs`, IN REPO, NOT LIVE until the owner runs 27): job board without customer contacts, apply/accept, game matching, job limits, application history and SEC-5. Rows marked "IN REPO" are not on the live site yet. Live = 01–26.
+> **Update 2026-12-19:** rows touched by Phases 1–13 and fix 39 were brought up to date. Live = 01–36 and 38 (37 and 39 wait for the owner). Rows not listed there date from 2026-12-12.
 
 **Phase 12 (2026-12-19): LIVE** (merged as c8879e5; GitHub run green including the SQL tests; live = 01–37). Safety net (owner's choice): the published build (CI, or `STRICT_BUILD=1`) retries a failed database read 3 times and then fails instead of publishing starter content; GitHub runs `test:sql:lite` before each deploy (T-22); `docs/SETUP.md` rewritten and `supabase/APPLIED.md` added (T-23, `docs/PROJECT_AUDIT.md` not updated). `37_discord_start_mode.sql` restores 28's Discord Start rule that 35 removed: the owner ran it (not checkable from outside).
 
@@ -41,7 +41,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Application architecture | IMPLEMENTED | Next.js 16 App Router, `src/app/(store)`, `src/app/(staff)`, `next.config.ts` (`output: "export"`) | – | – |
 | Environment configuration | PARTIALLY IMPLEMENTED | `.github/workflows/deploy.yml` reads 3 Actions variables; `src/lib/env*` + `tests/unit/env.test.ts` | `.env.example` is **not in the repo** (it was in the delivery zip; GitHub web upload drops dotfiles) | P2 |
 | Supabase connection | IMPLEMENTED | `src/lib/supabase/client.ts`, `build-client.ts` (build falls back to `src/data/seed.json` when Supabase is unreachable) | Live connection NEEDS VERIFICATION by the owner | – |
-| Database migrations | PARTIALLY IMPLEMENTED | `supabase/01_schema.sql` … `25_admin_order_rpcs.sql` (live: 01–25 as of 2026-12-12), idempotent, tested by `supabase/tests/run.sh` (11/11 on 01–20 on 2026-12-11) and by `npm run test:sql:lite` (PGlite, no server; added 2026-12-12) | No Supabase CLI history; files are pasted by hand. Live: 01–20 (owner query 2026-12-11); 21 and 22 pending | P0 |
+| Database migrations | IMPLEMENTED | `supabase/01` to `39`, idempotent, tested by `npm run test:sql:lite` (also run by GitHub before each deploy) | No migration history table; `supabase/APPLIED.md` is kept by hand | – |
 | Shared utilities | IMPLEMENTED | `src/lib/*`, `src/lib/supabase/rpc/*.ts` (typed RPC wrappers), `src/features/pricing/lib/*` | – | – |
 | Error handling | PARTIALLY IMPLEMENTED | SQL `raise exception` with plain messages, shown as toasts; `ok()` helper in `table-writes.ts` | No error boundary reporting or monitoring service | P2 |
 | Logging | PARTIALLY IMPLEMENTED | `audit_log` (triggers on money, roles, teams, catalog), `order_events`, `payment_events`, `chat_events` | No app/runtime log collection (Edge Function logs only in Supabase dashboard) | P3 |
@@ -63,13 +63,13 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Money ledger (T-11) | LIVE (Phase 7; 32 ran) | `32_ledger.sql`; `features/ledger/Ledger.tsx` (booster tab **My earnings** on `/jobs/`; staff **Money ledger** at `/trust/ledger/`), `lib/supabase/rpc/ledger.ts`. `test_ledger.sql`, `tests/unit/ledger.test.tsx`, `tests/e2e/journey.spec.ts` (step 7) | Record only; refunds are not triggered from the ledger (T-16); booster payout requests (T-17) and the `/hub` team balances still use the older `payout_batches` system | P1 |
 | Refunds (T-16, full only) | LIVE (Phase 8); PayPal sending still needs the `payments` function re-deployed | `33_refunds.sql`; `features/refunds/Refunds.tsx` (`/trust/refunds/`), `lib/supabase/rpc/refunds.ts`, `paymentRefund` in `lib/supabase/edge.ts`; Edge Function door `action: refund` in `functions/payments/core.js` (+ regenerated `paste-in-dashboard.ts`). `test_refunds.sql`, `tests/unit/functions/payments.test.js`, `tests/e2e/refunds.spec.ts` | Partial refunds still by hand; NOWPayments has no refund API here (by hand); the real PayPal refund call is untested until T-06 sandbox passes | P1 |
 | Email verification | NEEDS VERIFICATION | Code handles both cases (`signUp` returns `signedIn:false` when confirmation is on) | Depends on Supabase dashboard "Confirm email" setting and redirect URLs (pending item) | P1 |
-| Password recovery | NOT IMPLEMENTED | No `resetPasswordForEmail` / `updateUser({password})` anywhere in `src` | "Forgot password" link + reset page | P1 |
+| Password recovery | IMPLEMENTED (live) | `features/auth/actions.ts`, `/reset/` (Phase 5) | The owner's live e-mail test is still to do | – |
 | Session handling | IMPLEMENTED | supabase-js browser session; `src/features/auth/AuthBootstrap.tsx` (`onAuthStateChange`), `features/auth/store.ts` | – | – |
 | Supabase SSR authentication | NOT IMPLEMENTED | By design: static export has no server; sessions are client-side only | Not needed while on GitHub Pages | – |
 | Profiles | IMPLEMENTED | table `profiles` (own read/update RLS), `/account`, `/me/profile` (booster public profile) | – | – |
 | User roles | IMPLEMENTED | `platform_roles` (owner/admin/support + perms), `team_members` (owner/admin/booster), `10_roles.sql` | – | – |
 | Admin permissions | IMPLEMENTED | `has_perm()`, `preset_perms`, `mfa_ok()` requires TOTP for owners/admins/team leaders when the MFA rule is on, `/roles` | – | – |
-| Booster permissions | IMPLEMENTED IN REPO (Phase 3, 2026-12-18), NOT LIVE until 27 runs | `18_lockdown.sql` (job buttons only) + `25_admin_order_rpcs.sql` (admin actions checked) + `27_job_board.sql`: plain boosters read only orders assigned to them (RESTRICTIVE policy, SEC-5), apply on the job board, start only assigned jobs in "apply" mode, give back a started job only through an admin-approved release request; `test_job_board.sql`, `test_lockdown.sql` | Live (01–26) still shows open-job contacts until 27 runs. SEC-15/16 (team ledger, Discord posts) still leak contacts | P0 (run 27) |
+| Booster permissions | IMPLEMENTED (live) | 18, 25, 27, 34: job buttons only; a booster reads only their own orders and shares | – | – |
 | Protected routes | IMPLEMENTED | Client gates (`src/features/admin/StaffGate.tsx`, page-level checks); real enforcement is RLS + RPC checks | – | – |
 | RLS enforcement | IMPLEMENTED | RLS is on for all 49 public tables; 79 policies (see `DATABASE_STATUS.md`) | Some policies too broad (see Security) | P0 |
 | Privilege-escalation prevention | IMPLEMENTED | `set_platform_role`, owner-transfer guard, `profiles` cannot set role; `supabase/tests/test_roles.sql` passes | – | – |
@@ -141,7 +141,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Order events | IMPLEMENTED | `order_events` via triggers, Discord posts. Phase 2 (26, in repo): `order_events.actor_id` filled from `auth.uid()` on every new event (NULL for the database/Discord bot and for old rows) | Not shown in the UI yet | P2 |
 | Cancellation | PARTIALLY IMPLEMENTED | Staff set `cancelled`; run seats released | No customer-initiated cancel request; no automatic refund link | P2 |
 | Completion | IMPLEMENTED | `20_closeout.sql`: booster `submit_job_proof` → admin `review_order_proof` (Checked) → `record_payout` (Paid + screenshot) → Completed; `Closeout.tsx`; `complete_job` now only says "use Send proof" | – | P0 |
-| Buyer confirmation and protection period | IMPLEMENTED IN REPO (Phase 4, 2026-12-18), NOT LIVE until 29 runs | `29_confirm_and_payout_gate.sql`: after "Checked" the client confirms on the track page, or the order confirms itself after `job_settings.protection_days` (default 3) with no open dispute (`order_tick`, "Confirmed automatically" by System). Track page: six-step timeline (`order_timeline`) and "confirms itself on …" (`confirm_due`). `test_payout_gate.sql`, `tests/unit/payout-gate.test.tsx`, `tests/e2e/payout-gate.spec.ts` | No real timer: confirms on the next page load (NOTE-13) | – (run 29) |
+| Buyer confirmation and protection period | IMPLEMENTED (29 live; admin confirm in 39, not live) | 29: confirm or auto-confirm; 39: `admin_confirm_for_buyer` | Days: owner decision open (3 in code, 4 decided in Phase 14) | P1 |
 | Attachments | PARTIALLY IMPLEMENTED | Private bucket `order-proofs` + `order_proofs` table (20) for proof and payout screenshots | Customer/dispute attachments still missing | P2 |
 | Disputes | IMPLEMENTED | `disputes`, `open_dispute`, `resolve_dispute`, `/trust/disputes` (`16_trust.sql`) | Refund is recorded only (see K) | P2 |
 | Order deletion protection | IMPLEMENTED (LIVE 2026-12-12) | `23_archive_only.sql`: restrictive delete policy + `orders_no_delete` trigger; `admin_archive`/`admin_unarchive` (Orders permission, order event); dashboard Archive/Unarchive. A team with orders or payouts can't be deleted | Browser test of the new dashboard flow still to be run | P0 |
@@ -157,11 +157,11 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Application review | IMPLEMENTED | `RolesPage.tsx:266` → `review_booster_application` | – | – |
 | Approval / rejection | IMPLEMENTED | Same; approval adds team membership | No UNDER_REVIEW state | P3 |
 | Documents | NOT IMPLEMENTED | No document upload or private bucket | Private `booster-docs` bucket + table | P2 |
-| Game specialization | PARTIALLY IMPLEMENTED | `booster_profiles.games`, application `games` | Not used for job matching | P1 |
+| Game specialization | IMPLEMENTED (live) | `booster_profiles.games` decides which jobs a booster sees | – | – |
 | Availability | NOT IMPLEMENTED | No availability column/table | Add to `booster_profiles` | P2 |
 | Booster dashboard | IMPLEMENTED | `/dashboard` (scoped by 18), `/hub` | – | – |
 | Assigned jobs | IMPLEMENTED | "orders booster scope" policy, `OrderList.tsx` | – | – |
-| Job accept / reject | IMPLEMENTED IN REPO (Phase 3, 2026-12-18), NOT LIVE | Decision D8: boosters apply (`apply_for_job`, optional note), withdraw; an Orders admin accepts (`accept_application`: assigns through the same code as `admin_assign`, declines the others) or declines with a reason. Setting `assignment_mode` = apply (default) / first_come (apply accepts at once). Applications expire when the order is assigned another way, cancelled, archived, refunded or unpaid (trigger `orders_jobs_follow`). Release: before start at once, after start a request an admin approves/rejects. Screens: `/jobs/` (Job board / My applications / My jobs), Applicants and release requests in the order details, stage filter "Applied" with applicant counts, Members → Roles → Jobs settings. `test_job_board.sql`, `tests/unit/jobs.test.tsx`, `tests/e2e/jobs.spec.ts` | Two-session race tested by row lock + unique index + sequential proof (PGlite has one connection); notifications not built (later phase) | – (run 27) |
+| Job accept / reject | IMPLEMENTED (live) | 27: apply, accept, decline, release requests; `/jobs/` | – | – |
 | Order progress | PARTIALLY IMPLEMENTED | Status + order chat + staff notes | No progress % / milestones | P3 |
 | Completion evidence | IMPLEMENTED | "Send proof" screenshot upload (`Closeout.tsx`, `submit_job_proof`) | – | – |
 | Boosters cannot create services or set prices | PARTIALLY IMPLEMENTED | Plain boosters: no write policy on `items`, `discount_codes`, `runs` | **Team owners/admins can** insert/update `items` (`items admin insert/update` = `is_team_admin`), manage `discount_codes`, and `save_run` prices (D1) | P0 |
@@ -172,10 +172,10 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 |---|---|---|---|---|
 | Automatic assignment | NOT IMPLEMENTED | – | Later; manual first | P3 |
 | Manual assignment | IMPLEMENTED | Dashboard assign, `bulk_assign`, `route_order` (between teams), Discord "claim" button (`discord` Edge Function) | – | – |
-| Game qualification matching | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `job_game_ok` / `job_apply_problem` in 27: `booster_profiles.games` must include the order's game (slug or name match); no games = no jobs, the Jobs page links to My public profile; admins can still assign anyone | Boosters with no games on live must add them (owner query in the Phase 3 report) | – |
+| Game qualification matching | IMPLEMENTED (live) | 27 `job_game_ok` | A booster with no games sees no jobs (by design) | – |
 | Availability matching | NOT IMPLEMENTED | – | Needs availability (G) | P2 |
-| Workload limits | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `job_settings.max_active_jobs` (default 3) + `booster_profiles.max_active_jobs` override (`set_booster_max_jobs`, Settings or Teams permission, audited). Active = assigned / in progress / proof review / changes requested (boost orders). Checked on apply and on accept | Admin assign ignores the limit on purpose (admins can override) | – |
-| Assignment history | IMPLEMENTED IN REPO (Phase 3), NOT LIVE | `order_applications` (who applied, note, status, decided by/at, reason) and `order_release_requests` keep the history; every assign/accept/decline/release writes an `order_events` line with `actor_id`. Admins see earlier applications in the order details | No separate `order_assignments` table (the applications table covers it) | – |
+| Workload limits | IMPLEMENTED (live) | 27 `max_active_jobs` | – | – |
+| Assignment history | IMPLEMENTED (live) | `order_applications`, `order_release_requests`, `order_events.actor_id` | – | – |
 | Reassignment | IMPLEMENTED | Staff reassign; `release_job` | – | – |
 | Concurrency protection | IMPLEMENTED | `start_job` uses `select … for update` (18) | No automated concurrency test | P2 |
 | Duplicate assignment prevention | PARTIALLY IMPLEMENTED | Single `orders.assigned_to`; `order_shares` allows several boosters per order (by design for runs) | – | P3 |
@@ -189,12 +189,12 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Server-side verification | IMPLEMENTED | PayPal capture checked server side; "paid" only if full USD amount (`17_payments.sql:163`) | – | – |
 | Webhook processing | IMPLEMENTED | `?hook=paypal` (verify-webhook-signature API), `?hook=crypto` (HMAC-SHA512 `x-nowpayments-sig`) | – | – |
 | Webhook idempotency | PARTIALLY IMPLEMENTED | unique `(provider, provider_ref)`; duplicate payment flagged; `payment_events` keeps `event_id` | No unique constraint on event id | P2 |
-| Refunds | PARTIALLY IMPLEMENTED | Provider refund events set `refunded` | No refund initiation from admin; no REFUND_PENDING | P2 |
+| Refunds | IMPLEMENTED (33 live; 39 not live) | Refunds tab; refunds from problem reports; partial refunds by hand | BUG-18; PayPal sending needs the `payments` function re-deployed after T-06 | P1 |
 | Commission calculation | PARTIALLY IMPLEMENTED | `calc_shares()`, `teams.house_percent` (**default 0**), `orders.house_percent`, `set_team_house` | Platform default commission not set (D6) | P1 |
 | Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
-| Financial ledger | NOT IMPLEMENTED | No append-only ledger table | `ledger_entries` | P1 |
+| Financial ledger | IMPLEMENTED (live), record only | 32: append-only `ledger_entries`; 39 adds kind 'refund' | Payout requests (T-17) | P2 |
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
-| Payout approval | PARTIALLY IMPLEMENTED (payout gate in repo, Phase 4, not live) | Per order: `record_payout` with screenshot (20, "Pay booster" dialog), and since 29 only after the client confirmed or the protection period ended, never during an open dispute; dashboard "Ready to pay out" filter and a note on waiting orders; team batches `make_payout_batch` (06, not gated) | Link to a ledger (T-11); batches are not gated | P1 |
+| Payout approval | IMPLEMENTED (live) | `record_payout` after the check, the confirmation or protection period, and no open dispute or waiting refund | One rule for Pay booster and the Team hub from 39 | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
 | Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | – | P0 |
 
@@ -209,7 +209,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Attachments | NOT IMPLEMENTED | – | – | P3 |
 | Read receipts | PARTIALLY IMPLEMENTED | `unread_staff` / `unread_client` counters on support chat only | – | P3 |
 | Realtime updates | IMPLEMENTED | Publication `supabase_realtime` adds `chat_threads`, `chat_messages` (`14`), `runs` (`13`) | Live publication NEEDS VERIFICATION | – |
-| Notifications | PARTIALLY IMPLEMENTED | Discord webhooks + bot (`07_codes_discord.sql`, `discord` Edge Function) | No in-app notifications table | P2 |
+| Notifications | IMPLEMENTED in-app (live) | 31, 38: bell; Discord posts as before | No order e-mails | P2 |
 | Email notifications | NOT IMPLEMENTED | Only Supabase Auth emails | Order emails | P2 |
 | Private conversation authorization | IMPLEMENTED | RLS "chat messages own or staff read"; guest key stored as sha256; internal notes hidden from clients | – | – |
 
@@ -223,7 +223,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Dispute creation | IMPLEMENTED | `open_dispute` | – | – |
 | Dispute evidence | NOT IMPLEMENTED | Text + linked chat thread only | Uploads (private bucket) | P2 |
 | Admin dispute handling | IMPLEMENTED | `disputes_admin`, `resolve_dispute`, `/trust/disputes` | – | – |
-| Refund / adjustment workflow | PARTIALLY IMPLEMENTED | `disputes.resolution` full/partial refund recorded; `ledger_done` flag | No money movement or ledger reversal | P2 |
+| Refund / adjustment workflow | IMPLEMENTED (33 live; 39 not live) | See Refunds | One recorded refund per order | P2 |
 
 ## L. Admin dashboard
 
@@ -236,7 +236,7 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Order management | IMPLEMENTED | `/dashboard` (list/detail, assign, status, archive, notes) | – | – |
 | Assignment management | PARTIALLY IMPLEMENTED | Assign / bulk assign / route | No queue or eligibility view | P1 |
 | Payments | IMPLEMENTED | `payments_admin`, `/trust/payments`, `payment_settings_save` | – | – |
-| Refunds | NOT IMPLEMENTED | – | Admin refund screen | P2 |
+| Refunds | IMPLEMENTED (live; 39 not live) | `/trust/refunds/` | – | – |
 | Commissions | PARTIALLY IMPLEMENTED | `set_team_house` per team | Platform default | P1 |
 | Earnings | PARTIALLY IMPLEMENTED | `team_ledger`, `team_balances` in `/hub` | – | P1 |
 | Payouts | PARTIALLY IMPLEMENTED | Payout batches in `/hub`; per-order "Pay booster" with screenshot (20) | Payout requests (T-17) | P1 |
@@ -254,12 +254,12 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | RLS policies | PARTIALLY IMPLEMENTED | 79 policies on 01–18 (+ Phase 1: restrictive `orders never deleted`, `items need permission …`, `discounts need permission …`, `runs only open teams`; none dropped) | Team-admin write policies still exist, now narrowed by the restrictive ones (live since 2026-12-12) | P1 |
 | Server-side authorization | IMPLEMENTED | 218 `security definer` functions, **all** with a fixed `search_path`; checks via `has_perm`, `is_team_admin`, `is_platform_admin` | – | – |
 | Role validation | IMPLEMENTED | `test_roles.sql` | – | – |
-| Sensitive data protection | PARTIALLY IMPLEMENTED (open-job contacts fixed in repo by 27, not live) | Game logins in Vault (`order_logins`, `view_order_login` only for assigned booster while in progress); `item_private` for reference prices; SEC-5 policy + `job_board()` without contacts (27) | SEC-15 `team_ledger` and SEC-16 Discord posts still show customer contacts | P0 |
+| Sensitive data protection | PARTIALLY IMPLEMENTED | Game logins in Vault; boosters and Discord posts no longer see customer contacts (27, 34, 35) | Turnstile rotation (SEC-7) | P1 |
 | Storage security | PARTIALLY IMPLEMENTED | Public bucket `site` (team admin or catalog/content/teams perm); private `order-proofs` (20) with signed reads | Booster docs bucket (T-19) | P2 |
 | IDOR protection | IMPLEMENTED | Orders by owner or by random code; RLS on all reads | Order code is a bearer secret (8 hex chars); acceptable for MVP | P3 |
 | Price manipulation prevention | IMPLEMENTED (LIVE 2026-12-12) | Server pricing + freeze triggers; Phase 1: only Catalog/Discounts permission write items, codes and run prices; customers order from the host team only; solo-team runs refused | – | – |
 | Webhook security | IMPLEMENTED | Signature checks (PayPal API, HMAC-SHA512); `payment_record` is service-role only | – | – |
-| Rate limiting | PARTIALLY IMPLEMENTED | Turnstile on order/chat; 30 orders/min per team; 10 client messages/min | The 30/min cap is global per team (a spammer could block real orders for a minute) | P2 |
+| Rate limiting | IMPLEMENTED (live) | 36: per customer 5 a minute, 30 an hour; team cap; Turnstile | – | – |
 | Secret management | PARTIALLY IMPLEMENTED | Only `NEXT_PUBLIC_*` in frontend; `scripts/check-build.mjs` scans the build; secrets in Supabase function secrets / Vault / `platform_secrets` | Turnstile secret was exposed in chat and must be rotated (owner action, NEEDS VERIFICATION) | P0 |
 
 ## N. Testing

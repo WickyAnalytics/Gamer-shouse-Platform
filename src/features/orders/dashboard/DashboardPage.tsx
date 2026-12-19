@@ -155,6 +155,7 @@ function Dashboard() {
       await openOrderDetail(o, events as never, ctx.admin, members, {
         stage: acts[o.id]?.stage ?? o.stage,
         actions: actsOf(c, o.id),
+        refund: acts[o.id]?.refund,
         me: uid,
         teams,
         onChanged: refresh,

@@ -1933,6 +1933,7 @@ export type Database = {
           provider_ref: string | null
           note: string | null
           error: string | null
+          partial: boolean
         };
         Insert: {
           id?: string
@@ -1951,6 +1952,7 @@ export type Database = {
           provider_ref?: string | null
           note?: string | null
           error?: string | null
+          partial?: boolean
         };
         Update: {
           id?: string
@@ -1969,6 +1971,7 @@ export type Database = {
           provider_ref?: string | null
           note?: string | null
           error?: string | null
+          partial?: boolean
         };
         Relationships: [];
       };
@@ -2511,6 +2514,13 @@ export type Database = {
         Returns: undefined;
       };
       admin_cancel: {
+        Args: {
+          p_order: string | null
+          p_reason: string | null
+        };
+        Returns: undefined;
+      };
+      admin_confirm_for_buyer: {
         Args: {
           p_order: string | null
           p_reason: string | null
@@ -4014,11 +4024,23 @@ export type Database = {
         };
         Returns: string;
       };
+      order_full_refund: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
+      };
       order_has_open_dispute: {
         Args: {
           p_order: string | null
         };
         Returns: boolean;
+      };
+      order_hub_problem: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
       };
       order_is_lead: {
         Args: {
@@ -4081,6 +4103,12 @@ export type Database = {
         };
         Returns: string;
       };
+      order_payout_rule: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
       order_plain_booster: {
         Args: {
           p_team: string | null
@@ -4091,6 +4119,12 @@ export type Database = {
       };
       order_rate_key: {
         Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      order_refund_hold: {
+        Args: {
+          o: string | null
+        };
         Returns: string;
       };
       order_staff_actions: {
@@ -4347,6 +4381,14 @@ export type Database = {
           p_refund: string | null
           p_ref?: string | null
           p_note?: string | null
+        };
+        Returns: Json;
+      };
+      refund_complete_partial: {
+        Args: {
+          p_refund: string | null
+          p_amount: number | null
+          p_note: string | null
         };
         Returns: Json;
       };

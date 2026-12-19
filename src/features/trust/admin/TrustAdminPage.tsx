@@ -190,6 +190,8 @@ function Reviews() {
 type Dispute = {
   id: string; order: string; order_id?: string; game?: string; client?: string; total: number; payment: string; order_status: string; reason: string; details: string; team?: string; booster?: string;
   at: string; status: string; thread?: string; resolution?: string; amount?: number | null; resolved_name?: string; resolved_at?: string; note?: string;
+  /** 39: the order's refund (not cancelled) and whether this report's money is recorded as sent */
+  refund?: "pending" | "done" | "failed" | null; settled?: boolean;
 };
 function Disputes() {
   const auth = useAuth();
@@ -233,18 +235,26 @@ function Disputes() {
                   {d.note ? <><br /><span className="muted">{d.note}</span></> : null}
                 </p>
               )}
-              {d.status === "resolved" && d.resolution === "full_refund" && d.payment === "paid" && d.order_id && can(auth, "payments") ? (
+              {d.status === "resolved" && (d.resolution === "full_refund" || d.resolution === "partial_refund") && d.order_id && can(auth, "payments") ? (
                 <p>
-                  <button
-                    type="button"
-                    className={btn("primary sm")}
-                    onClick={async () => {
-                      const r = await run(() => refundRequest(d.order_id!, "Problem report decided: full refund", d.id));
-                      if (r.ok) toast("Refund requested. Finish it in the Refunds tab");
-                    }}
-                  >
-                    Start the refund
-                  </button>{" "}
+                  {d.refund === "pending" || d.refund === "failed" ? (
+                    <span className="muted">The money is not recorded as sent yet: </span>
+                  ) : d.refund !== "done" && !d.settled && (d.payment === "paid" || (d.payment === "refunded" && d.resolution === "full_refund")) ? (
+                    <button
+                      type="button"
+                      className={btn("primary sm")}
+                      onClick={async () => {
+                        const why = `Problem report decided: ${d.resolution === "partial_refund" ? "partial" : "full"} refund`;
+                        const r = await run(() => refundRequest(d.order_id!, why, d.id));
+                        if (r.ok) {
+                          toast("Refund requested. Finish it in the Refunds tab");
+                          await reload();
+                        }
+                      }}
+                    >
+                      Start the refund
+                    </button>
+                  ) : null}{" "}
                   <Link href={routes.trust("refunds")}>Refunds tab</Link>
                 </p>
               ) : null}

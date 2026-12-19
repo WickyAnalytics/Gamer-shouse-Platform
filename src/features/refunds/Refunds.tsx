@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
+import { formDialog } from "@/features/admin/dialog-host";
 import { toast } from "@/components/ui/Toast";
 import { money } from "@/features/pricing/lib/money";
 import { routes } from "@/lib/routes";
@@ -10,14 +11,16 @@ import { paymentRefund } from "@/lib/supabase/edge";
 import {
   refundCancel,
   refundComplete,
+  refundCompletePartial,
   refundRequestByCode,
   refundsAdmin,
   type RefundRow,
   type RefundStatus,
 } from "@/lib/supabase/rpc/refunds";
 
-// The Refunds tab of /trust/ (33_refunds.sql, Phase 8). Full refunds only. A request does nothing by itself: PayPal refunds are
-// sent with one more button press, and crypto or hand-paid orders are marked refunded after the admin sent the money.
+// The Refunds tab of /trust/ (33_refunds.sql, Phase 8). A request does nothing by itself: PayPal refunds are sent with one more
+// button press, and crypto or hand-paid orders are marked refunded after the admin sent the money. Partial refunds (39) come
+// only from a problem report and are recorded with the amount.
 export const refundsKey = (status: string) => ["refunds-admin", status] as const;
 const ST: Record<RefundStatus, string> = {
   pending: "Waiting",
@@ -47,10 +50,11 @@ export function RefundsPanel() {
   return (
     <div className="refunds">
       <p className="muted">
-        Full refunds only. Asking for a refund moves no money. For a PayPal payment, press <b>Send through PayPal</b>.
-        For crypto or an order paid by hand, send the money back yourself, then press <b>Mark refunded</b>. When it is
-        done the order becomes “Refunded”, the booster’s earning is reversed in the ledger and the buyer gets a message.
-        While a refund is waiting, the booster can’t be paid.
+        Asking for a refund moves no money. For a PayPal payment, press <b>Send through PayPal</b>. For crypto or an
+        order paid by hand, send the money back yourself, then press <b>Mark refunded</b>. When a full refund is done the
+        order becomes “Refunded”, the booster’s earning is reversed in the ledger and the buyer gets a message. A{" "}
+        <b>partial</b> refund comes from a problem report: you send it by hand and write the amount; the order stays paid
+        and the booster’s earning does not change. While a refund is waiting, the booster can’t be paid.
       </p>
       <form
         id="rf-new"
@@ -129,6 +133,40 @@ export function RefundsPanel() {
   );
 }
 
+/** A partial refund is recorded with the amount really sent and how it was sent. */
+function openPartial(
+  r: RefundRow,
+  act: (id: string, fn: () => Promise<unknown>, ok: (v: unknown) => string) => Promise<void>,
+) {
+  return formDialog(
+    "Mark partial refund as sent",
+    <>
+      <h3>Partial refund for {r.order}</h3>
+      <p className="muted">
+        Send the money to the customer first. The order stays paid and the booster keeps the full earning. This cannot be
+        undone.
+      </p>
+      <label>
+        Amount you sent ($)
+        <input name="amount" type="number" min="0.01" step="0.01" max={r.total} defaultValue={r.amount} required />
+      </label>
+      <label>
+        How you sent it
+        <input name="note" minLength={3} maxLength={500} required placeholder="Bank transfer, transaction 1234" />
+      </label>
+    </>,
+    async (x) => {
+      // errors stay in the dialog; on success the list reloads
+      await refundCompletePartial(r.id, Number(x.amount), x.note!.trim());
+      await act(
+        r.id,
+        async () => null,
+        () => "Partial refund recorded",
+      );
+    },
+  );
+}
+
 function Row({
   r,
   busy,
@@ -149,6 +187,7 @@ function Row({
           {r.client || ""} · {money(r.amount)} · {r.method === "paypal" ? "PayPal" : "By hand"} · asked{" "}
           {when(r.requested_at)}
         </span>{" "}
+        {r.partial ? <span className="st-tag">Partial</span> : null}{" "}
         <span className={`st-tag rf-${r.status}`}>{ST[r.status]}</span>
       </div>
       <p dir="auto">
@@ -157,7 +196,8 @@ function Row({
       </p>
       {r.error ? <p className="err">{r.error}</p> : null}
       {r.ref ? <p className="muted small">Reference: {r.ref}</p> : null}
-      {r.paid_out && open ? (
+      {r.partial && r.note ? <p className="muted small">Note: {r.note}</p> : null}
+      {r.paid_out && open && !r.partial ? (
         <p className="muted small">The booster was already paid: after the refund their balance goes negative.</p>
       ) : null}
       {r.done_at ? <p className="muted small">Done {when(r.done_at)}</p> : null}
@@ -193,6 +233,10 @@ function Row({
             className={btn("ghost sm")}
             disabled={busy}
             onClick={() => {
+              if (r.partial) {
+                void openPartial(r, act);
+                return;
+              }
               const ref = window.prompt(
                 `Mark ${r.order} as refunded.\nWrite how you sent it (transaction id, bank reference…). You can leave it empty.`,
               );
