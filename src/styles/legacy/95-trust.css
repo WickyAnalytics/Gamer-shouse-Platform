@@ -100,10 +100,34 @@ nav[aria-label="Legal"] .link-btn{display:block;padding:0;margin-top:6px;text-al
 .pay-list{list-style:none;padding:0;margin:var(--s3) 0 0;display:grid;gap:4px;font-size:var(--fs-sm)}
 .pst-paid{color:#b7f5d2}.pst-partial,.pst-failed{color:#ffb4b4}
 .pay-chips li{display:inline-flex;align-items:center;gap:6px}
-.ord-table .ord-acts{justify-content:flex-start;min-width:220px}
-.ord-table td{vertical-align:top}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
 .tbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 .tbl th,.tbl td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl th{background:var(--panel2);font-weight:700}
 .tbl tr:last-child td{border-bottom:0}
+
+/* the orders desk as a table */
+.ord-table{background:var(--panel)}
+.ord-table .tbl th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);white-space:nowrap}
+.ord-table .tbl td{vertical-align:middle;padding:14px 12px}
+.ord-table tbody tr:hover{background:rgba(168,85,255,.07)}
+.ord-table .sub{display:block;color:var(--mute);font-size:.85em;margin-top:2px}
+.ord-table .code{font:700 16px var(--disp);white-space:nowrap}
+.ord-table .num{text-align:end;white-space:nowrap}
+.ord-table .chips{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.ord-table .chips .badge{white-space:nowrap}
+.ord-table .ord-acts{justify-content:flex-start;gap:6px;margin:0;min-width:190px}
+.ord-table .ord-more>summary{list-style:none;cursor:pointer}
+.ord-table .ord-more>summary::-webkit-details-marker{display:none}
+.ord-table .ord-more[open]{flex-basis:100%}
+.ord-table .ord-more[open]>.ord-acts{margin-top:6px}
+.ord-table tr.st-cancelled td{opacity:.6}
+@media(max-width:760px){
+  .ord-table{border:0;background:none;overflow:visible}
+  .ord-table .tbl,.ord-table tbody,.ord-table tr,.ord-table td{display:block;width:100%}
+  .ord-table thead{display:none}
+  .ord-table tr{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;padding:6px 0}
+  .ord-table .tbl td{display:grid;grid-template-columns:80px 1fr;justify-items:end;column-gap:12px;border:0;padding:6px 14px;text-align:end}
+  .ord-table .tbl td::before{content:attr(data-label);grid-column:1;grid-row:1/span 4;justify-self:start;align-self:start;color:var(--mute);font-size:.8rem;text-align:start}
+  .ord-table .chips,.ord-table .ord-acts{align-items:flex-end;justify-content:flex-end;min-width:0}
+}

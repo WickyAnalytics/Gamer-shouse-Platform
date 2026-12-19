@@ -55,12 +55,14 @@ function Acts({
   teams,
   onAct,
   onPass,
+  tidy = false,
 }: {
   o: Order;
   ctx: Ctx;
   teams: Team[];
   onAct: (a: OrderAct, o: Order) => void;
   onPass: (o: Order, teamId: string) => void;
+  tidy?: boolean; // table rows: the next step and Details stay visible, the rest goes under "More"
 }) {
   const acts = actsOf(ctx, o.id),
     has = (a: StaffAction) => acts.includes(a);
@@ -71,8 +73,8 @@ function Acts({
   );
   const proofWaiting = (ctx.acts?.[o.id]?.stage ?? o.stage) === "proof_review";
   const applicants = ctx.acts?.[o.id]?.applicants ?? 0;
-  return (
-    <div className="ord-acts">
+  const next = (
+    <>
       {has("accept") ? b("accept", "Accept order", "primary") : null}
       {has("start_job") ? b("start", "Start work", "primary") : null}
       {has("send_proof")
@@ -89,8 +91,6 @@ function Acts({
       {has("view_proof") && !has("check_proof") && !has("record_payout")
         ? b("closeout", "Proof & payment", "ghost")
         : null}
-      {has("release_job") ? b("release", "Release job", "ghost") : null}
-      {has("request_release") ? b("request_release", "Ask to release", "ghost") : null}
       {/* the job board (27_job_board.sql): applicants and release requests are answered in Details */}
       {has("approve_release") ? (
         <button key="rel" className={btn("sm p1")} data-oact="release-request" onClick={() => onAct("details", o)}>
@@ -102,6 +102,12 @@ function Acts({
           {applicants === 1 ? "1 applicant" : `${applicants} applicants`}
         </button>
       ) : null}
+    </>
+  );
+  const other = (
+    <>
+      {has("release_job") ? b("release", "Release job", "ghost") : null}
+      {has("request_release") ? b("request_release", "Ask to release", "ghost") : null}
       {has("reopen") ? b("reopen", "Reopen", "ghost") : null}
       {has("take") ? b("take", "Take it", "ghost") : null}
       {has("pass") ? (
@@ -127,7 +133,26 @@ function Acts({
       {has("archive") ? b("archive", "Archive", "ghost") : null}
       {has("unarchive") ? b("unarchive", "Restore", "ghost") : null}
       {has("cancel") ? b("cancel", "Cancel", "ghost danger-b") : null}
-      {b("details", "Details", "ghost")}
+    </>
+  );
+  const details = b("details", "Details", "ghost");
+  const hasOther = (["release_job", "request_release", "reopen", "take", "pass", "decline", "mark_paid", "archive", "unarchive", "cancel"] as const).some(has);
+  return tidy ? (
+    <div className="ord-acts">
+      {next}
+      {details}
+      {hasOther ? (
+        <details className="ord-more">
+          <summary className={btn("sm ghost")}>More</summary>
+          <div className="ord-acts">{other}</div>
+        </details>
+      ) : null}
+    </div>
+  ) : (
+    <div className="ord-acts">
+      {next}
+      {other}
+      {details}
     </div>
   );
 }
@@ -255,52 +280,63 @@ export function OrderList({
   );
 }
 
-/** The same orders and buttons as a table, one order per row. */
+/** The same orders and buttons as a table, one order per row (cards again on a phone, see 95-trust.css). */
 export function OrderTable(props: React.ComponentProps<typeof OrderList>) {
   const { orders, ctx, teams, onAct, onPass } = props;
   if (!orders.length) return <OrderList {...props} />; // the same "No orders here" message
   return (
     // focusable so keyboard users can scroll the table sideways (axe: scrollable-region-focusable)
     <div className="tbl-wrap ord-table" tabIndex={0} role="region" aria-label="Orders table">
-      <table>
+      <table className="tbl">
         <thead>
           <tr>
-            {["Order", "Customer", "Game", "Total", "Stage", "Payment", "Booster", "Actions"].map((h) => (
-              <th key={h} scope="col">
+            {["Order", "Customer", "Service", "Total", "Status", "Booster", "Actions"].map((h) => (
+              <th key={h} scope="col" className={h === "Total" ? "num" : undefined}>
                 {h}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {orders.map((o) => (
-            <tr key={o.id} data-oid={o.id}>
-              <td>
-                <b className="code">{o.code}</b>
-                <br />
-                <span className="muted when" title={fmt(o.created_at)}>
-                  {ago(o.created_at)}
-                </span>
-              </td>
-              <td>
-                <b>{o.customer_name}</b>
-                {o.discord ? <span className="muted"> · {o.discord}</span> : null}
-              </td>
-              <td>{o.game_name || "Custom request"}</td>
-              <td>{itemsOf(o).length ? totalOf(o) : "Quote"}</td>
-              <td>
-                <StageBadge stage={ctx.acts?.[o.id]?.stage ?? o.stage} who="staff" /> <ProofBadge s={ctx.proof?.[o.id]} />
-                {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
-              </td>
-              <td>
-                <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
-              </td>
-              <td>{o.assigned_name || <span className="muted">Unassigned</span>}</td>
-              <td>
-                <Acts o={o} ctx={ctx} teams={teams} onAct={onAct} onPass={onPass} />
-              </td>
-            </tr>
-          ))}
+          {orders.map((o) => {
+            const items = itemsOf(o);
+            return (
+              <tr key={o.id} data-oid={o.id} className={`st-${o.status}`}>
+                <td data-label="Order">
+                  <b className="code">{o.code}</b>
+                  <span className="sub" title={fmt(o.created_at)}>
+                    {ago(o.created_at)}
+                  </span>
+                </td>
+                <td data-label="Customer">
+                  <b>{o.customer_name}</b>
+                  {o.discord ? <span className="sub">{o.discord}</span> : null}
+                </td>
+                <td data-label="Service">
+                  {items[0] ? `${items[0].title} ×${items[0].qty}` : "Custom request"}
+                  <span className="sub">
+                    {o.game_name || "No game"}
+                    {items.length > 1 ? ` · +${items.length - 1} more` : ""}
+                  </span>
+                </td>
+                <td data-label="Total" className="num">
+                  <b>{items.length ? totalOf(o) : "Quote"}</b>
+                </td>
+                <td data-label="Status">
+                  <span className="chips">
+                    <StageBadge stage={ctx.acts?.[o.id]?.stage ?? o.stage} who="staff" />
+                    <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
+                    <ProofBadge s={ctx.proof?.[o.id]} />
+                    {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
+                  </span>
+                </td>
+                <td data-label="Booster">{o.assigned_name || <span className="muted">Unassigned</span>}</td>
+                <td data-label="Actions">
+                  <Acts o={o} ctx={ctx} teams={teams} onAct={onAct} onPass={onPass} tidy />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
