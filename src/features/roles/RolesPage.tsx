@@ -21,7 +21,7 @@ import { auditCsv, diff, ROLE_NAME, whenFmt, type AuditRow } from "./lib";
 
 type App = {
   id: string; name?: string; email: string; discord?: string; created_at: string; mode: string; team_name?: string; team_id?: string;
-  games: string[]; rank?: string; experience?: string; note?: string;
+  games: string[]; rank?: string; experience?: string; note?: string; new_team_name?: string; team_size?: "small" | "community";
 };
 type Invite = { email: string; role: string; perms?: string[]; invited_at: string };
 // the Marketplace tab is opened by few admins: its code loads when the tab is opened
@@ -188,7 +188,7 @@ function Apps({ canTeams }: { canTeams: boolean }) {
   return (
     <>
       {q.error ? <p className="err">{friendly(q.error)}</p> : null}
-      <p className="muted">{canTeams ? "All applications waiting for a decision." : "People who asked to join your team with your team code."}</p>
+      <p className="muted">{canTeams ? "All applications waiting for a decision." : "People who asked to join your team."}</p>
       {!list ? (
         <p className="muted">Loading…</p>
       ) : !list.length ? (
@@ -201,7 +201,7 @@ function Apps({ canTeams }: { canTeams: boolean }) {
           <article className="card app-card" key={a.id} data-app={a.id}>
             <div className="row l"><b>{a.name || a.email}</b><small className="muted">{a.email} · Discord {a.discord || "-"} · {whenFmt(a.created_at)}</small></div>
             <p>
-              {a.mode === "solo" ? <span className="badge">Solo booster</span> : <span className="badge">Join {a.team_name || "a team"}</span>}{" "}
+              {a.team_size ? <span className="badge">Team “{a.new_team_name}” · {a.team_size === "small" ? "Small (2–5)" : "Community (10+)"}</span> : a.mode === "solo" ? <span className="badge">Solo booster</span> : <span className="badge">Join {a.team_name || "a team"}</span>}{" "}
               {a.games.map((g) => <span className="chip" key={g}>{g} </span>)}
             </p>
             {a.rank ? <p><b>Rank / rating:</b> {a.rank}</p> : null}

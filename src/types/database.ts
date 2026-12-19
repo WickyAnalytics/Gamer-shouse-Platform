@@ -81,6 +81,8 @@ export type Database = {
           decision_note: string | null
           result_team: string | null
           created_at: string
+          new_team_name: string | null
+          team_size: string | null
         };
         Insert: {
           id?: string
@@ -98,6 +100,8 @@ export type Database = {
           decision_note?: string | null
           result_team?: string | null
           created_at?: string
+          new_team_name?: string | null
+          team_size?: string | null
         };
         Update: {
           id?: string
@@ -115,6 +119,8 @@ export type Database = {
           decision_note?: string | null
           result_team?: string | null
           created_at?: string
+          new_team_name?: string | null
+          team_size?: string | null
         };
         Relationships: [];
       };
@@ -2517,6 +2523,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_make_booster: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: Json;
+      };
+      admin_make_seller: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: Json;
+      };
       admin_mark_paid: {
         Args: {
           p_order: string | null
@@ -2592,6 +2610,18 @@ export type Database = {
           p_sells: string | null
           p_experience: string | null
           p_discord: string | null
+          p_note?: string | null
+        };
+        Returns: string;
+      };
+      apply_as_team: {
+        Args: {
+          p_games: string[] | null
+          p_rank: string | null
+          p_experience: string | null
+          p_discord: string | null
+          p_team_name: string | null
+          p_team_size: string | null
           p_note?: string | null
         };
         Returns: string;

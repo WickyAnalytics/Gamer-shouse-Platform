@@ -189,7 +189,7 @@ function ApplyCard({ app, isBooster, games }: { app: Application | null | undefi
     <div className="card apply-card">
       <b>Want to boost with us?</b>{" "}
       <span className="muted">
-        {app?.status === "rejected" ? `Your last application was not accepted${app.decision_note ? `: ${app.decision_note}` : ""}. You can apply again.` : "Work solo or join a team. Tell us what you play."}
+        {app?.status === "rejected" ? `Your last application was not accepted${app.decision_note ? `: ${app.decision_note}` : ""}. You can apply again.` : "Work solo or bring your team. Tell us what you play."}
       </span>{" "}
       <button className={btn("primary sm")} data-act="apply-booster" onClick={() => openApply(games)}>
         Become a booster

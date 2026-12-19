@@ -24,6 +24,19 @@ export const applyAsBooster = (a: BoosterApplication) =>
     p_team_code: a.teamCode || null,
     p_note: a.note || null,
   });
+export const applyAsTeam = (a: Omit<BoosterApplication, "mode" | "teamCode"> & { teamName: string; teamSize: string }) =>
+  call("apply_as_team", {
+    p_games: a.games,
+    p_rank: a.rank || null,
+    p_experience: a.experience || null,
+    p_discord: a.discord,
+    p_team_name: a.teamName,
+    p_team_size: a.teamSize,
+    p_note: a.note || null,
+  });
+// 40_team_applications_and_roles.sql: an admin gives the role by hand
+export const makeBooster = (user: string) => call("admin_make_booster", { p_user: user });
+export const makeSeller = (user: string) => call("admin_make_seller", { p_user: user });
 export const withdrawApplication = () => call("withdraw_booster_application");
 export const applications = <T = Json>(status = "pending") =>
   call<"booster_applications_list", T[] | null>("booster_applications_list", { p_status: status }).then((r) => r ?? []);

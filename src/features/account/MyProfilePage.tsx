@@ -5,6 +5,8 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
+import { GamePicker } from "@/components/ui/GamePicker";
+import { useShell } from "@/features/catalog/use-shell";
 import { useAuth } from "@/features/auth/store";
 import { StaffGate } from "@/features/admin/StaffGate";
 import { supabase } from "@/lib/supabase/client";
@@ -84,6 +86,7 @@ function ProfileForm({ m, uid, onSaved }: { m: Mine; uid: string; onSaved: () =>
   const [banner, setBanner] = useState(p.banner || "");
   const [gallery, setGallery] = useState((p.gallery || []).join("\n"));
   const [busy, setBusy] = useState(false);
+  const games = useShell().games.map((g) => g.data.name ?? "").filter(Boolean);
   return (
     <div className="wrap narrow tr-me">
       <h1>My public profile</h1>
@@ -105,7 +108,7 @@ function ProfileForm({ m, uid, onSaved }: { m: Mine; uid: string; onSaved: () =>
               ...x,
               avatar, banner,
               visible: (f.elements.namedItem("visible") as HTMLInputElement).checked,
-              games: (x.games || "").split(",").map((s) => s.trim()).filter(Boolean),
+              games: new FormData(f).getAll("games").map(String),
               gallery: gallery.split("\n").map((s) => s.trim()).filter(Boolean),
             });
             toast("Profile saved");
@@ -124,7 +127,7 @@ function ProfileForm({ m, uid, onSaved }: { m: Mine; uid: string; onSaved: () =>
           </div>
           <label>Bio<textarea name="bio" rows={4} maxLength={2000} dir="auto" defaultValue={p.bio || ""} /></label>
           <div className="two">
-            <label>Games (comma separated)<input name="games" defaultValue={(p.games || []).join(", ")} maxLength={400} /></label>
+            <GamePicker games={games} initial={p.games || []} />
             <label>Classes / roles<input name="roles" defaultValue={p.roles || ""} maxLength={200} placeholder="e.g. Tank, Healer" /></label>
           </div>
           <div className="two">

@@ -60,7 +60,7 @@ header.top .brand{margin-inline-end:var(--s2)}
 @media(max-width:1100px){.hdr-nav a[data-go=rewards]{display:none}}
 @media(max-width:860px){
   header.top .bar{gap:var(--s2)}
-  .hdr-games,.gsearch:not(.in-sheet),.hdr-nav,.acct,.sign-btn{display:none!important}
+  .hdr-games,.gsearch:not(.in-sheet),.hdr-nav,header.top .acct,.sign-btn{display:none!important}
   .hdr-cart{margin-inline-start:auto}
   #menu-btn{display:flex}
   .mega{display:none}
