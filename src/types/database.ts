@@ -673,6 +673,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      discount_holds: {
+        Row: {
+          order_id: string
+          discount_id: string
+          created_at: string
+          released_at: string | null
+        };
+        Insert: {
+          order_id: string
+          discount_id: string
+          created_at?: string
+          released_at?: string | null
+        };
+        Update: {
+          order_id?: string
+          discount_id?: string
+          created_at?: string
+          released_at?: string | null
+        };
+        Relationships: [];
+      };
       disputes: {
         Row: {
           id: string
@@ -1359,6 +1380,24 @@ export type Database = {
           note?: string | null
           by_user?: string | null
           by_name?: string | null
+          at?: string
+        };
+        Relationships: [];
+      };
+      order_rate: {
+        Row: {
+          id: number
+          key: string
+          at: string
+        };
+        Insert: {
+          id?: number
+          key: string
+          at?: string
+        };
+        Update: {
+          id?: number
+          key?: string
           at?: string
         };
         Relationships: [];
@@ -3286,6 +3325,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      discount_release_due: {
+        Args: {
+          p_team: string | null
+        };
+        Returns: undefined;
+      };
       disputes_admin: {
         Args: {
           p_status?: string | null
@@ -4043,6 +4088,10 @@ export type Database = {
           p_req: string | null
         };
         Returns: boolean;
+      };
+      order_rate_key: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
       };
       order_staff_actions: {
         Args: {

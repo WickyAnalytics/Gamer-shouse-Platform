@@ -8,6 +8,8 @@
 --   F. order_view for 5 people: never more than today, and every listed action really works (unlisted ones fail)
 \set ON_ERROR_STOP 1
 begin;
+-- this test places many orders in one instant; the per-customer limit (36) has its own test
+alter table public.orders disable trigger orders_rate_limit;
 create schema if not exists os; grant usage on schema os to anon, authenticated, service_role;
 create table os.box (k text primary key, v text); grant all on os.box to anon, authenticated, service_role;
 create or replace function os.v(k text) returns text language sql stable as $$ select v from os.box where box.k = $1 $$;

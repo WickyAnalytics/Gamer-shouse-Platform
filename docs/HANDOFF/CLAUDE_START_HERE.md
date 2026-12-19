@@ -9,6 +9,8 @@ at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e7279
 seller marketplace phases 1–3). Phase 4 of the marketplace (`c3713c6`) was merged into `main` afterwards.
 The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
+**Phase 11 (2026-12-19): IN REPO on branch `phase-11-spam`, NOT LIVE** until the owner runs `36_spam_limits.sql`. Spam protection (owner's choice). SEC-10: one customer (account, else network address) may place 5 orders a minute and 30 an hour; staff, chat-created orders and imports are exempt; the 30-a-minute team cap stays. SEC-9: an unpaid order holds its coupon use for 24 hours (owner's choice), a cancelled one gives it back at once, paying later counts it again (a code can rarely go slightly over its limit). Only orders placed after 36 are tracked. Still open: unpaid orders keep their run seats until cancelled.
+
 **Phase 10 (2026-12-19): LIVE** (owner reported running `35_discord_privacy.sql`, not checkable from outside; merged as 5fcc14e; live = 01–27, 29–35; 28 is not to be run). Discord privacy (owner's choice). SEC-16: order posts no longer show the customer's name, Discord, e-mail or notes; a relayed client chat message is signed "Client" (the message text is still relayed). BUG-13: Discord Start keeps an already assigned booster; an unassigned order works as before (owner chose not to follow apply mode). No Edge Function change. **`28_discord_assignment_mode.sql` is superseded: do not run it.** Messages already in Discord keep their old text until the bot next edits them.
 
 **Phase 9 (2026-12-19): LIVE** (owner ran `34_privacy.sql`; merged as f874f07; live = 01–34). Privacy and bug fixes (owner's choice). SEC-15 + SEC-17: a plain booster's Team hub now lists only their own orders (assigned, or with their share) and only their own share rows; leaders, admins and permission holders are unchanged. Owner decision: **boosters can no longer add themselves to other orders** (`join_order` refuses; an admin adds helpers in the split window), because joining opened the customer's details. Also fixed: the game page footer covered the **Order** bar on short pages (BUG-5), outdated browser tests (BUG-10, 11, 12). BUG-14 did not reproduce (test added). Discord is not touched (SEC-16 and BUG-13 stay open).
@@ -46,7 +48,7 @@ The 2026-12-12 refresh was done by reading code and SQL; the test suites were no
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (**`36_` is next** as of 2026-12-19, Phase 10; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (**`37_` is next** as of 2026-12-19, Phase 11; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.
