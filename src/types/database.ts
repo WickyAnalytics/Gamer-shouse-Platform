@@ -4024,6 +4024,12 @@ export type Database = {
         };
         Returns: string;
       };
+      order_full_refund: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
+      };
       order_has_open_dispute: {
         Args: {
           p_order: string | null
@@ -4101,6 +4107,12 @@ export type Database = {
       };
       order_rate_key: {
         Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      order_refund_hold: {
+        Args: {
+          o: string | null
+        };
         Returns: string;
       };
       order_staff_actions: {

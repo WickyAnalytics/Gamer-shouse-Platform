@@ -1,4 +1,5 @@
--- 39_refund_disputes_admin_confirm.sql: two fixes. Needs 16, 25, 26, 29, 32 and 33. Safe to run twice.
+-- 39_refund_disputes_admin_confirm.sql: refund fixes and confirm-for-buyer. Needs 06, 16, 25, 26, 27, 29, 32 and 33.
+-- Safe to run twice.
 --
 -- 1. MONEY BUG: resolving a problem report as "full refund" marked the order refunded although no money moved, and the
 --    Refunds tab then refused the refund ("already refunded"). A partial refund recorded nothing and let the booster be paid.
@@ -7,13 +8,17 @@
 --    sent by hand, the admin records the amount and a note, the order stays "paid", the booster's earning does not change,
 --    and the shop's share of the ledger drops by that amount (a new ledger kind, 'refund'). One recorded refund per order.
 --    Marketplace orders keep their old behaviour.
+--    NO PAYOUT on a refunded order, whatever the protection timer says: not from "Pay booster" and not from the Team hub
+--    batch. An order with a waiting or done FULL refund leaves the job board, its applications expire and it can't be
+--    started. (Running this file also expires applications already sitting on such orders.)
 -- 2. admin_confirm_for_buyer: an admin (Orders permission) confirms a finished order for the buyer, with a reason.
 --
 -- ADDS: column refunds.partial, ledger kind 'refund', refund_complete_partial(), admin_confirm_for_buyer().
 -- RE-CREATES (nothing is removed): resolve_dispute, disputes_admin, refund_request, refund_complete, refund_finish_core,
--- payments_refund_follow, refunds_admin, order_payout_problem, order_staff_actions, order_views, orders_audit.
+-- payments_refund_follow, refunds_admin, order_payout_problem, order_staff_actions, order_views, orders_audit,
+-- job_is_open, team_balances, make_payout_batch. NEW helpers: order_full_refund, order_refund_hold and two triggers.
 -- The ledger's list of allowed kinds is widened (the check constraint is replaced by a longer one; no row changes).
--- Do NOT re-run 29 or 33 after this file: they would put the old functions back. If you do, run 39 again.
+-- Do NOT re-run 06, 27, 29 or 33 after this file: they would put old functions back. If you do, run 39 again.
 do $$ begin
   if to_regclass('public.refunds') is null then raise exception 'Run 33_refunds.sql first'; end if;
   if to_regprocedure('public.assert_stage(uuid, text[])') is null then raise exception 'Run 26_order_stage.sql first'; end if;
@@ -24,6 +29,37 @@ end $$;
 alter table public.refunds add column if not exists partial boolean not null default false;
 alter table public.ledger_entries drop constraint if exists ledger_entries_kind_check;
 alter table public.ledger_entries add constraint ledger_entries_kind_check check (kind in ('earning', 'commission', 'payout', 'reversal', 'refund'));
+
+-- ═══ 1b. what a refund blocks ═════════════════════════════════════════════════════════════════════════════════════
+-- A FULL refund: the money is back (payment or a done refund row), a request is waiting, or a problem report decided it
+-- and it is not recorded yet. The refund rows count too because a later "paid" button can flip payment_status back.
+create or replace function public.order_full_refund(o public.orders) returns boolean
+language sql stable security definer set search_path = public as $$
+  select o.payment_status = 'refunded'
+      or exists (select 1 from public.refunds r where r.order_id = o.id and r.status in ('pending', 'done') and not r.partial)
+      or (o.kind <> 'market'
+          and exists (select 1 from public.disputes d where d.order_id = o.id and d.status = 'resolved' and d.resolution = 'full_refund' and not d.ledger_done)
+          and not exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'done')) $$;
+
+-- Why no booster may be paid for this order because of a refund (NULL = no refund in the way). Used by both payout doors.
+create or replace function public.order_refund_hold(o public.orders) returns text
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if o.payment_status = 'refunded'
+     or exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'done' and not r.partial) then
+    return 'This order was refunded, so there is no booster payment for it';
+  end if;
+  if exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'pending') then
+    return 'A refund is waiting for this order. Finish or cancel the refund before paying the booster';
+  end if;
+  if o.kind <> 'market'
+     and exists (select 1 from public.disputes d where d.order_id = o.id and d.status = 'resolved' and d.resolution in ('full_refund', 'partial_refund') and not d.ledger_done)
+     and not exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'done') then
+    return 'A refund was decided for this order and is not recorded as sent yet. Finish it in the Refunds tab before paying the booster';
+  end if;
+  return null;
+end $$;
+revoke all on function public.order_full_refund(public.orders), public.order_refund_hold(public.orders) from public, anon, authenticated;
 
 -- ═══ 2. asking for a refund ═══════════════════════════════════════════════════════════════════════════════════════
 -- 33's refund_request, plus (marked "39:"): a report decided "partial refund" opens a partial refund for the decided
@@ -223,20 +259,13 @@ begin
     from public.disputes d join public.orders o on o.id = d.order_id where p_status = 'all' or d.status = p_status), '[]'::jsonb);
 end $$;
 
--- 33's order_payout_problem, plus one reason (marked "39:")
+-- 33's order_payout_problem; its refund rule is now order_refund_hold (marked "39:")
 create or replace function public.order_payout_problem(o public.orders) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare due timestamptz;
 begin
+  if public.order_refund_hold(o) is not null then return public.order_refund_hold(o); end if;      -- 39: refunds, whatever the timer says
   if o.kind = 'market' then return null; end if;
-  if exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'pending') then      -- 33
-    return 'A refund is waiting for this order. Finish or cancel the refund before paying the booster';
-  end if;
-  -- 39: a problem report was decided with a refund that is not recorded as sent yet (also when the request was cancelled or failed)
-  if exists (select 1 from public.disputes d where d.order_id = o.id and d.status = 'resolved' and d.resolution in ('full_refund', 'partial_refund') and not d.ledger_done)
-     and not exists (select 1 from public.refunds r where r.order_id = o.id and r.status = 'done') then
-    return 'A refund was decided for this order and is not recorded as sent yet. Finish it in the Refunds tab before paying the booster';
-  end if;
   if public.order_has_open_dispute(o.id) then
     return 'The client reported a problem with this order (open dispute). Resolve it before paying the booster';
   end if;
@@ -249,6 +278,99 @@ begin
   end if;
   return null;
 end $$;
+
+-- ═══ 4b. the Team hub batch payout (06) skips refunded and held orders too ════════════════════════════════════════
+create or replace function public.team_balances(p_team uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare adm boolean := public.is_team_admin(p_team);
+begin
+  if not public.is_team_staff(p_team) then raise exception 'Not allowed'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'active', b.active, 'user_id', b.user_id, 'linked', b.user_id is not null,
+      'email', case when adm or b.user_id = auth.uid() then bp.email end, 'payout_method', case when adm or b.user_id = auth.uid() then bp.payout_method end,
+      'owed', coalesce(w.owed, 0), 'pending', coalesce(w.pending, 0), 'owed_runs', coalesce(w.owed_runs, 0), 'pending_runs', coalesce(w.pending_runs, 0),
+      'paid_gross', coalesce(p.gross, 0), 'paid_fee', coalesce(p.fee, 0), 'paid_net', coalesce(p.net, 0), 'paid_runs', coalesce(p.runs, 0), 'batches', coalesce(p.batches, 0),
+      'last_paid', p.last_paid) order by b.active desc, b.name)
+    from public.boosters b
+    left join public.booster_private bp on bp.booster_id = b.id
+    left join lateral (
+      select sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_refund_hold(o) is null then c.b_share end) as owed,   -- 39
+             sum(case when o.split_locked_at is null then c.b_share end) as pending,
+             sum(case when o.split_locked_at is not null and s.batch_id is null and public.order_refund_hold(o) is null then least(s.done, o.runs) end) as owed_runs,
+             sum(case when o.split_locked_at is null then least(s.done, o.runs) end) as pending_runs
+      from public.order_shares s join public.orders o on o.id = s.order_id
+      cross join lateral public.calc_shares(o.id) c
+      where s.booster_id = b.id and c.b_id = b.id and s.batch_id is null and not public.order_full_refund(o)) w on true
+    left join lateral (
+      select sum(l.gross) as gross, sum(l.fee) as fee, sum(l.net) as net, sum(l.runs) as runs, count(*) as batches, max(pb.created_at) as last_paid
+      from public.payout_lines l join public.payout_batches pb on pb.id = l.batch_id where l.booster_id = b.id) p on true
+    where b.team_id = p_team and (adm or b.user_id = auth.uid())), '[]'::jsonb);
+end $$;
+
+create or replace function public.make_payout_batch(p_team uuid, p_boosters uuid[], p_fx numeric, p_fee_percent numeric, p_note text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare bid uuid := gen_random_uuid(); bcode text; seq int; res jsonb;
+begin
+  if not public.is_team_admin(p_team) then raise exception 'Only team owners and admins pay out'; end if;
+  if coalesce(p_fx, 0) <= 0 then raise exception 'Enter the exchange rate (1 USD = ? local currency)'; end if;
+  create temporary table if not exists _owed(order_id uuid, booster_id uuid, amount numeric, runs numeric) on commit drop;
+  truncate _owed;
+  insert into _owed select s.order_id, s.booster_id, round(c.b_share, 4), least(s.done, o.runs)
+    from public.order_shares s join public.orders o on o.id = s.order_id join public.boosters b on b.id = s.booster_id
+    cross join lateral public.calc_shares(o.id) c
+    where c.b_id = s.booster_id and o.split_locked_at is not null and s.batch_id is null and b.team_id = p_team and coalesce(o.fulfil_team, o.team_id) = p_team
+      and (p_boosters is null or s.booster_id = any(p_boosters))
+      and public.order_refund_hold(o) is null;   -- 39: never a refunded order or one with a refund in the way
+  if not exists (select 1 from _owed where amount > 0) then raise exception 'Nothing to pay. Finalize some orders first.'; end if;
+  select count(*) + 1 into seq from public.payout_batches where code like 'PAY-' || to_char(now(), 'YYYYMMDD') || '-%';
+  bcode := 'PAY-' || to_char(now(), 'YYYYMMDD') || '-' || lpad(seq::text, 4, '0');
+  insert into public.payout_batches(id, team_id, code, fx_rate, note, created_by) values (bid, p_team, bcode, p_fx, nullif(trim(coalesce(p_note, '')), ''), auth.uid());
+  insert into public.payout_lines(batch_id, booster_id, gross, fee, net, runs, orders)
+    select bid, booster_id, round(sum(amount), 2), round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), round(sum(amount), 2) - round(sum(amount) * coalesce(p_fee_percent, 0) / 100, 2), sum(runs), count(*)
+    from _owed group by booster_id having sum(amount) > 0;
+  update public.order_shares s set batch_id = bid, paid_at = now(), paid_amount = w.amount from _owed w where s.order_id = w.order_id and s.booster_id = w.booster_id;
+  select jsonb_build_object('id', bid, 'code', bcode, 'lines', (select count(*) from public.payout_lines where batch_id = bid), 'gross', (select sum(gross) from public.payout_lines where batch_id = bid)) into res;
+  return res;
+end $$;
+
+-- ═══ 4c. a fully refunded order is no longer a job ════════════════════════════════════════════════════════════════
+-- 27's job_is_open, plus the refund rule: off the job board, no applications, no accepting
+create or replace function public.job_is_open(o public.orders) returns boolean
+language sql stable security definer set search_path = public as $$
+  select o.kind = 'boost' and o.status = 'pending' and o.assigned_to is null and not o.archived
+     and o.payment_status = 'paid' and not public.order_awaits_payment(o)
+     and not public.order_full_refund(o) $$;   -- 39
+
+-- can't be started by any route (Start work, the dashboard, Discord, reopen to "in progress", a problem report "redo")
+create or replace function public.orders_refund_no_start() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind <> 'market' and public.order_full_refund(new) then
+    raise exception 'This order is refunded or being refunded, so work can''t start on it';
+  end if;
+  return new;
+end $$;
+revoke all on function public.orders_refund_no_start() from public, anon, authenticated;
+drop trigger if exists orders_zzzzz_refund_no_start on public.orders;   -- the name sorts it after the pay-first gate, whose message wins
+create trigger orders_zzzzz_refund_no_start before update on public.orders for each row
+  when (old.status is distinct from new.status and new.status = 'in_progress') execute function public.orders_refund_no_start();
+
+-- applications still open on the order expire the moment a full refund is asked for or done
+create or replace function public.refunds_close_job() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.order_applications set status = 'expired', decided_at = now(), decision_note = 'The order is being refunded'
+   where order_id = new.order_id and status = 'applied';
+  if found then perform public.order_stage_sync(new.order_id); end if;     -- "applied" -> the order's real stage
+  return null;
+end $$;
+revoke all on function public.refunds_close_job() from public, anon, authenticated;
+drop trigger if exists refunds_close_job on public.refunds;
+create trigger refunds_close_job after insert or update of status on public.refunds for each row
+  when (not new.partial and new.status in ('pending', 'done')) execute function public.refunds_close_job();
+
+-- once, for orders already in this state when 39 first runs
+update public.order_applications a set status = 'expired', decided_at = now(), decision_note = 'The order is being refunded'
+  from public.orders o where o.id = a.order_id and a.status = 'applied' and public.order_full_refund(o);
 
 -- ═══ 5. confirm for the buyer ═════════════════════════════════════════════════════════════════════════════════════
 create or replace function public.admin_confirm_for_buyer(p_order uuid, p_reason text) returns void
@@ -295,7 +417,7 @@ begin
   starter := o.assigned_to = uid or lead
              or (o.assigned_to is null and public.job_mode() = 'first_come'
                  and coalesce(public.job_apply_problem(o, uid), 'You already applied for this job') = 'You already applied for this job');
-  if job and o.status = 'pending' and not public.order_awaits_payment(o) and starter then a := array_append(a, 'start_job'); end if;
+  if job and o.status = 'pending' and not public.order_awaits_payment(o) and starter and not public.order_full_refund(o) then a := array_append(a, 'start_job'); end if;   -- 39
   if job and o.status = 'pending' and o.assigned_to = uid and not lead then a := array_append(a, 'release_job'); end if;   -- 27: before the start only
   if job and o.status = 'in_progress' and o.assigned_to = uid
      and not exists (select 1 from public.order_release_requests r where r.order_id = o.id and r.status = 'pending') then
@@ -323,7 +445,7 @@ begin
   if orders_p and o.kind <> 'market' and not o.archived and live then a := array_append(a, 'assign'); end if;
   if orders_p and o.kind <> 'market' and live then a := array_append(a, 'cancel'); end if;
   if orders_p and o.kind <> 'market' and o.status in ('completed', 'cancelled')
-     and not (o.assigned_to is not null and public.order_awaits_payment(o)) then a := array_append(a, 'reopen'); end if;
+     and not (o.assigned_to is not null and (public.order_awaits_payment(o) or public.order_full_refund(o))) then a := array_append(a, 'reopen'); end if;   -- 39
   if orders_p and not o.archived and o.status in ('completed', 'cancelled') then a := array_append(a, 'archive'); end if;
   if orders_p and o.archived then a := array_append(a, 'unarchive'); end if;
 

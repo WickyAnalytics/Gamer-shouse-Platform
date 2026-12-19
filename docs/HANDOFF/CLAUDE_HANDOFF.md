@@ -229,8 +229,8 @@ invoices, IPN) · Cloudflare Turnstile · Discord (bot + webhooks) · Anthropic 
 
 ## 11. Known issues and security risks (top)
 
-1. BUG-17: a booster can still be paid for a fully refunded order after the waiting days (needs the owner's OK to change).
-2. BUG-18: a refund sent from the provider's own screen (even a partial one) marks the whole order refunded. Fix before PayPal is switched on.
+1. BUG-21: the Team hub batch payout ignores the buyer confirmation, the protection period and open problem reports.
+2. BUG-18: a refund sent from the provider's own screen (even a partial one) marks the whole order refunded. MUST fix before PayPal is switched on (T-06).
 3. Payments not verified end to end (T-06).
 4. Turnstile secret rotation not confirmed (SEC-7).
 
@@ -250,7 +250,7 @@ orders (`orders`, `order_events`, `order_messages`, `order_logins`, `order_login
 ## 13. Next recommended tasks
 
 1. Owner: run 37 and 39, then `LAUNCH_CHECK.md` and `T06_SANDBOX_CHECKLIST.md`.
-2. BUG-17 and BUG-18 (small, payment behaviour: ask first).
+2. BUG-21 and BUG-18 (payment behaviour: ask first).
 3. The rest of Phase 14 (ranks and booster shares, 4-day warranty, custom-service links, client points, seller ranks, verification). See the Phase 14 section at the end. Full backlog: `REMAINING_TASKS.md`.
 
 ## 13a. Design system: Arcade House (redesign, from 2026-12-11)

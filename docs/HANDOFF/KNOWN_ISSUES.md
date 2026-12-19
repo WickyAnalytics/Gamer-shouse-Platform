@@ -36,10 +36,11 @@ Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: S
 | ID | Severity | Issue | State |
 |---|---|---|---|
 | BUG-16 | HIGH | Deciding a problem report as "full refund" marked the order refunded without money moving, and the Refunds tab then refused it. A partial decision recorded nothing and left the payout open. | **Fixed in 39** (not live until the owner runs it). Orders hit before: `supabase/read_only/refund_disputes_check.sql` |
-| BUG-17 | HIGH | After a full refund is completed, `record_payout` can still pay the booster once the protection period has passed (older than 39; `order_payout_problem` does not look at `payment_status`). | Open: changes payout behaviour, ask the owner |
-| BUG-18 | MEDIUM (PayPal is off on live) | A refund sent from the provider's own screen, even a partial one, marks the whole order refunded (`payment_record`). | Open: fix before PayPal is switched on |
-| BUG-19 | LOW | While a decided refund waits, the order keeps its stage: an unstarted one can still be on the job board. Only one refund per order can be recorded in the system. | Accepted for now |
+| BUG-17 | HIGH | A booster could still be paid for a fully refunded order once the protection period passed; an order with a full refund stayed a job. | **Fixed in 39** (not live until run): no payout from Pay booster or the Team hub batch; off the job board, applications expire, can’t be started. A Discord Start on such an order answers “Something went wrong”. |
+| BUG-18 | MEDIUM (PayPal is off on live) | **MUST FIX BEFORE SWITCHING PAYPAL ON (see T-06).** A refund sent from the provider’s own screen, even a partial one, marks the whole order refunded (`payment_record`). | Open. Blocks going live with PayPal (T-06); sandbox testing is fine |
+| BUG-19 | LOW | While a decided **partial** refund waits, the order keeps its stage. Only one refund per order can be recorded in the system. | Accepted for now |
 | BUG-20 | MEDIUM (older than 39; live has it) | `/trust/` pages (reviews, problem reports, refunds, ledger): the page wrapper has the class `trust`, which is also the storefront trust badge style (`30-storefront.css`, `.trust{display:inline-flex…}`). Title, tabs and list sit side by side; on a phone the cards are cut off. | Open: use a computer for these pages. Fix: rename the wrapper class |
+| BUG-21 | HIGH (older than 39; live has it) | The Team hub batch payout (`make_payout_batch`, 06) pays any finalized split: it does not wait for the buyer’s confirmation or the protection period, and pays with an open problem report. Confirmed on the test database. `record_payout` refuses the same order. | Open: ask the owner. Until then, don’t finalize a split before the order is confirmed |
 
 ## 1. Security concerns
 

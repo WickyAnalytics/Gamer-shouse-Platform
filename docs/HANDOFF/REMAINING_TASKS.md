@@ -6,7 +6,7 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 ## Current state (2026-12-19)
 
 **Done:** T-00a to T-05, T-08, T-09, T-10, T-11 (record only), T-16 (full refunds; fix 39 adds partial refunds by hand), T-18 (in-app), T-20, T-22, T-23 (except PROJECT_AUDIT.md). Phases 1–6 of the core-flow plan are done.
-**Open:** T-06 sandbox payments (owner) · T-07 owner settings · BUG-17 and BUG-18 (ask first) · T-12, T-13, T-14 (partly: 36), T-17, T-19, T-21, T-24, T-26 to T-29 · the rest of Phase 14.
+**Open:** T-06 sandbox payments (owner) · T-07 owner settings · BUG-21 and BUG-18 (ask first; BUG-18 before PayPal goes live) · T-31 phone layout of /trust/ (BUG-20) · T-12, T-13, T-14 (partly: 36), T-17, T-19, T-21, T-24, T-26 to T-29 · the rest of Phase 14.
 The task descriptions below are the original plan; where they say "not live" or "not started", this section wins.
 
 **Phase 1 DONE and LIVE (2026-12-12; PR #6 merged `109a691`; live has 01–25):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.
@@ -131,6 +131,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Acceptance:** SQL test: a plain booster sees no contact fields for jobs not assigned to them.
 
 ### T-06 Verify payments end to end in sandbox
+- **Before switching PayPal on:** fix BUG-18 (`KNOWN_ISSUES.md`): a refund from PayPal’s own screen marks the whole order refunded.
 - **Priority:** P0 · **Dependencies:** T-01
 - **Description:** With the owner, run a PayPal sandbox and a NOWPayments sandbox payment on the live site; confirm webhooks
   mark the order paid and that pay-first unlocks Start. Document the result. Do not switch to live mode without the owner.
@@ -231,3 +232,4 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 | T-28 | Advanced chat | Attachments, read receipts for order chat, realtime for order messages |
 | T-29 | More payment providers / live switch | Stripe or others; only with owner approval |
 | T-30 | Bundle trim | **DONE 2026-12-11** per the Stage 7 commit (home 367.1 → 363.2 KB gzip by splitting home, Boosting and All games into their own modules). Not re-measured on 2026-12-12; later stages and the marketplace may have added weight, so re-check with `npm run build` |
+| T-31 | Phone layout of `/trust/` pages | none | The wrapper class `trust` collides with the storefront badge style (BUG-20): rename it; then remove the keyboard-press workaround in `tests/e2e/refunds.spec.ts` | none |

@@ -26,7 +26,8 @@ async function newOrder(name: string) {
 
 test("signed out: staff only", async ({ page }) => {
   await page.goto("./dashboard/");
-  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible();
+  // the first test of a worker also builds the in-memory database (all SQL files), which takes longer than 5 s
+  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
 });
 

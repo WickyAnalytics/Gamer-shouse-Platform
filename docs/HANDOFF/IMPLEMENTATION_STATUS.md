@@ -189,12 +189,12 @@ live database or set in the Supabase dashboard is marked NEEDS VERIFICATION.
 | Server-side verification | IMPLEMENTED | PayPal capture checked server side; "paid" only if full USD amount (`17_payments.sql:163`) | – | – |
 | Webhook processing | IMPLEMENTED | `?hook=paypal` (verify-webhook-signature API), `?hook=crypto` (HMAC-SHA512 `x-nowpayments-sig`) | – | – |
 | Webhook idempotency | PARTIALLY IMPLEMENTED | unique `(provider, provider_ref)`; duplicate payment flagged; `payment_events` keeps `event_id` | No unique constraint on event id | P2 |
-| Refunds | IMPLEMENTED (33 live; 39 not live) | Refunds tab; refunds from problem reports; partial refunds by hand | BUG-17, BUG-18; PayPal sending needs the `payments` function re-deployed after T-06 | P1 |
+| Refunds | IMPLEMENTED (33 live; 39 not live) | Refunds tab; refunds from problem reports; partial refunds by hand | BUG-18; PayPal sending needs the `payments` function re-deployed after T-06 | P1 |
 | Commission calculation | PARTIALLY IMPLEMENTED | `calc_shares()`, `teams.house_percent` (**default 0**), `orders.house_percent`, `set_team_house` | Platform default commission not set (D6) | P1 |
 | Booster earnings | PARTIALLY IMPLEMENTED | `order_shares`, `team_balances`, `team_ledger` (computed) | Not tied to paid + admin-completed | P1 |
 | Financial ledger | IMPLEMENTED (live), record only | 32: append-only `ledger_entries`; 39 adds kind 'refund' | Payout requests (T-17) | P2 |
 | Payout requests | NOT IMPLEMENTED | – | Booster requests payout | P2 |
-| Payout approval | IMPLEMENTED (live) | `record_payout` after the check, the confirmation or protection period, and no open dispute or waiting refund | BUG-17 | P1 |
+| Payout approval | IMPLEMENTED (live) | `record_payout` after the check, the confirmation or protection period, and no open dispute or waiting refund | BUG-21 (Team hub batch) | P1 |
 | Financial history | PARTIALLY IMPLEMENTED | `payments`, `payment_events`, `team_ledger`, `audit_log` | Unified history view | P2 |
 | Pay before service | IMPLEMENTED | `19_pay_first.sql`: new orders forced `upfront`; start/complete blocked while unpaid; booster job list hides unpaid jobs; checkout has no "pay after" choice | – | P0 |
 

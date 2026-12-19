@@ -229,5 +229,120 @@ select rd.ok((rd.o('e1')).stage = 'paid_out', 'paid out');
 select rd.order('e4');
 select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_e4')); select rd.as_db();
 select rd.ok(exists (select 1 from public.order_events where order_id = rd.id('e4') and kind = 'confirmed' and actor_name = 'Client' and detail = 'Client confirmed the job is done'), 'buyer confirm unchanged');
+
+-- ═══ F. no payout on a refunded order or one with a refund in the way, whatever the timer says ════════════════
+select rd.as_db();
+-- b02 booster with a games profile · a95 host team admin
+insert into auth.users(id, email, email_confirmed_at) values (rd.u('b02'), 'd5@x.test', now()), (rd.u('a95'), 'd6@x.test', now());
+insert into public.team_members(team_id, user_id, role, display_name) values (rd.id('host'), rd.u('b02'), 'booster', 'Second Booster'), (rd.id('host'), rd.u('a95'), 'admin', 'Team Admin');
+insert into public.booster_profiles(user_id, slug, display_name, games) values (rd.u('b02'), 'rd-second', 'Second Booster', array['wow']);
+create or replace function rd.late(k text) returns void language sql as $$ update public.orders set completed_at = now() - interval '40 days' where id = rd.id(k) $$;
+
+select rd.order('f1');
+select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('f1'), 'Client changed their mind'); select public.refund_complete(rd.rid('f1'), 'sent');
+select rd.as_db(); select rd.late('f1');
+select public.order_tick(rd.id('f1'));
+select rd.ok((rd.o('f1')).client_confirmed_at is null, 'a refunded order never confirms itself');
+select rd.ok(rd.why('f1') ilike 'This order was refunded%', 'refunded: blocked although the waiting days are over');
+select rd.as_user(rd.u('a91'));
+select rd.expect('record_payout on a refunded order', rd.payout('f1'), 'was refunded');
+select rd.ok(not (public.order_view(rd.id('f1'))->'actions' ? 'record_payout'), 'no Pay booster button');
+select rd.ok((public.order_views(array[rd.id('f1')])->0->>'payout_wait') ilike '%was refunded%', 'and the card says why');
+select rd.as_db();
+update public.orders set payment_status = 'paid' where id = rd.id('f1');          -- what a later "Mark paid" button in Discord does
+select rd.ok(rd.why('f1') ilike 'This order was refunded%', 'flipped back to paid: still blocked (the refund record counts)');
+
+select rd.order('f2');
+select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('f2'), 'Waiting to be sent');
+select rd.as_db(); select rd.late('f2'); select public.order_tick(rd.id('f2'));
+select rd.ok(rd.why('f2') ilike 'A refund is waiting%', 'waiting refund: blocked after the timer');
+select rd.as_user(rd.u('a91'));
+select rd.expect('record_payout with a waiting refund', rd.payout('f2'), 'refund is waiting');
+
+-- the Team hub batch payout: f4 is clean, f5 is refunded, f6 has a waiting partial refund
+select rd.as_db();
+create or replace function rd.bb() returns uuid language sql stable security definer set search_path = public as $$ select id from public.boosters where team_id = rd.id('host') and user_id = rd.u('b02') $$;
+grant execute on function rd.bb() to authenticated;
+select rd.ok(rd.bb() is not null, 'the booster has a payout entry');
+select rd.order('f4');
+select rd.order('f5');
+select rd.order('f6');
+insert into public.order_shares(order_id, booster_id, done) values (rd.id('f4'), rd.bb(), 1), (rd.id('f5'), rd.bb(), 1), (rd.id('f6'), rd.bb(), 1);
+select rd.as_user(rd.u('a95')); select public.lock_split(rd.id('f4'), true); select public.lock_split(rd.id('f5'), true); select public.lock_split(rd.id('f6'), true);
+select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('f5'), 'Full refund of this one'); select public.refund_complete(rd.rid('f5'), 'sent');
+select rd.decide('f6', 'partial_refund', 5);
+create or replace function rd.share(k text) returns numeric language sql stable security definer set search_path = public as $$ select b_share from public.calc_shares(rd.id(k)) where b_id = rd.bb() $$;
+grant execute on function rd.share(text) to authenticated;
+select rd.as_user(rd.u('a95'));
+select rd.ok((select (x->>'owed')::numeric = round(rd.share('f4'), 4) and rd.share('f4') > 0 from jsonb_array_elements(public.team_balances(rd.id('host'))) x where x->>'id' = rd.bb()::text), 'hub: only the clean order is owed');
+select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'test');
+select rd.expect('nothing else to pay', format('select public.make_payout_batch(%L, array[%L::uuid], 1, 0, null)', rd.id('host'), rd.bb()), 'Nothing to pay');
+select rd.as_db();
+select rd.ok((select count(*) from public.order_shares where booster_id = rd.bb() and batch_id is not null) = 1
+  and (select batch_id is not null from public.order_shares where booster_id = rd.bb() and order_id = rd.id('f4')), 'the batch paid the clean order only');
+select rd.as_user(rd.u('a91')); select public.refund_complete_partial(rd.rid('f6'), 5, 'sent');
+select rd.as_user(rd.u('a95')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'after the partial');
+select rd.as_db();
+select rd.ok((select batch_id is not null from public.order_shares where order_id = rd.id('f6')) and (select batch_id is null from public.order_shares where order_id = rd.id('f5')), 'partial sent: payable; fully refunded: never');
+
+-- ═══ G. a fully refunded (or being refunded) order is not a job ═══════════════════════════════════════════
+create or replace function rd.on_board(k text) returns boolean language sql as $$
+  select exists (select 1 from jsonb_array_elements(public.job_board()->'jobs') j where j->>'id' = rd.id(k)::text) $$;
+create or replace function rd.apps(k text, st text) returns bigint language sql stable security definer set search_path = public as $$
+  select count(*) from public.order_applications where order_id = rd.id(k) and status = st $$;
+grant execute on function rd.on_board(text), rd.apps(text, text) to authenticated;
+
+select rd.order('g1', 'open');
+select rd.as_user(rd.u('b02'));
+select rd.ok(rd.on_board('g1'), 'a paid order is on the board');
+select public.apply_for_job(rd.id('g1'), null);
+select rd.ok(rd.apps('g1', 'applied') = 1 and (rd.o('g1')).stage = 'applied', 'applied');
+select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('g1'), 'Client left before the start');
+select rd.as_db();
+select rd.ok(rd.apps('g1', 'applied') = 0 and rd.apps('g1', 'expired') = 1 and (rd.o('g1')).stage = 'open', 'the application expired');
+select rd.as_user(rd.u('b02'));
+select rd.ok(not rd.on_board('g1'), 'off the board while the refund waits');
+select rd.expect('apply', format('select public.apply_for_job(%L)', rd.id('g1')), 'no longer open');
+select rd.as_user(rd.u('a95'));
+select rd.expect('a lead cannot start it', format('select public.start_job(%L)', rd.id('g1')), 'being refunded');
+select rd.ok(not (public.order_view(rd.id('g1'))->'actions' ? 'start_job'), 'no Start button');
+select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g1'), rd.u('b02'), 'test');
+select rd.as_user(rd.u('b02'));
+select rd.expect('nor the assigned booster', format('select public.start_job(%L)', rd.id('g1')), 'being refunded');
+select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g1'), null, 'back');
+select rd.as_user(rd.u('a91')); select public.refund_cancel(rd.rid('g1'));
+select rd.as_user(rd.u('b02'));
+select rd.ok(rd.on_board('g1'), 'a cancelled request (no problem report): back on the board');
+select rd.expect('and can be applied for again', format('select public.apply_for_job(%L)', rd.id('g1')), 'ok');
+
+-- done full refund, also after payment flips back to "paid"
+select rd.order('g2', 'open');
+select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('g2'), 'Full refund before the start'); select public.refund_complete(rd.rid('g2'), 'sent');
+select rd.as_db(); update public.orders set payment_status = 'paid' where id = rd.id('g2');
+select rd.as_user(rd.u('b02'));
+select rd.ok(not rd.on_board('g2'), 'refunded: never on the board again');
+select rd.as_user(rd.u('a95'));
+select rd.expect('nor started', format('select public.start_job(%L)', rd.id('g2')), 'refunded');
+
+-- decided in a report, request cancelled: the decision still stands
+select rd.order('g3', 'open');
+select rd.decide('g3', 'full_refund');
+select rd.as_user(rd.u('a91')); select public.refund_cancel(rd.rid('g3'));
+select rd.as_user(rd.u('b02'));
+select rd.ok(not rd.on_board('g3'), 'decided full refund: off the board even with the request cancelled');
+
+-- a partial refund does not stop the work
+select rd.order('g4', 'open');
+select rd.decide('g4', 'partial_refund', 5);
+select rd.as_user(rd.u('b02'));
+select rd.ok(rd.on_board('g4'), 'partial: still a job');
+select rd.as_user(rd.u('a95'));
+select rd.expect('and can be started', format('select public.start_job(%L)', rd.id('g4')), 'ok');
+
+-- an application that was already there when 39 runs expires, and 39 runs again with data in place
+select rd.as_db();
+insert into public.order_applications(order_id, booster_id) values (rd.id('g3'), rd.u('b02'));
+\ir ../39_refund_disputes_admin_confirm.sql
+select rd.ok(rd.apps('g3', 'applied') = 0, 'running 39 expires it');
 rollback;
 select 'test_refund_disputes: all checks passed' as result;
