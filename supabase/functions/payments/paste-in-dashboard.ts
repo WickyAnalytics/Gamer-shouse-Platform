@@ -170,11 +170,17 @@ function makeHandler(env, fetchFn = fetch) {
     if (type.startsWith("PAYMENT.CAPTURE.")) {
       const map = { COMPLETED: "paid", PENDING: "pending", DENIED: "failed", DECLINED: "failed", REFUNDED: "refunded", REVERSED: "refunded" };
       const st = map[type.slice("PAYMENT.CAPTURE.".length)]; if (!st) return reply({ ok: true, ignored: true });
-      const isRefund = type === "PAYMENT.CAPTURE.REFUNDED";
-      const capId = isRefund ? ((res.links || []).find((l) => l.rel === "up")?.href || "").split("/").pop() : res.id;
       const ref = res.supplementary_data?.related_ids?.order_id || null;
-      // a refund event carries the refund amount; the database only needs to know the payment was refunded
-      await record("paypal", pay && UUID.test(pay) ? pay : null, ref, st, capId, isRefund ? null : res.amount?.value, isRefund ? null : res.amount?.currency_code, detail);
+      if (type === "PAYMENT.CAPTURE.REFUNDED") {
+        // the resource is the refund: it can be part of the money (40: the database tells partial from full)
+        const cap = ((res.links || []).find((l) => l.rel === "up")?.href || "").split("/").pop();
+        const num = (v) => (v == null || v === "" ? null : Number(v));
+        await db("payment_refund", { p_payment: pay && UUID.test(pay) ? pay : null, p_ref: ref, p_capture: cap || null, p_refund_id: res.id || null,
+          p_amount: num(res.amount?.value), p_total: num(res.seller_payable_breakdown?.total_refunded_amount?.value),
+          p_currency: res.amount?.currency_code || null, p_detail: detail });
+        return reply({ ok: true });
+      }
+      await record("paypal", pay && UUID.test(pay) ? pay : null, ref, st, res.id, res.amount?.value, res.amount?.currency_code, detail);
       return reply({ ok: true });
     }
     return reply({ ok: true, ignored: true });

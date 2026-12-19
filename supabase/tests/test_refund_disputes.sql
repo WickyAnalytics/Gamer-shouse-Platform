@@ -2,6 +2,8 @@
 -- Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- this file checks other rules: the booster gets the whole amount (the 60% share of 40 is tested in test_booster_money.sql)
+update public.job_settings set booster_share_percent = 100;
 create schema if not exists rd; grant usage on schema rd to anon, authenticated, service_role;
 create table rd.box (k text primary key, v text); grant all on rd.box to anon, authenticated, service_role;
 create or replace function rd.v(k text) returns text language sql stable as $$ select v from rd.box where box.k = $1 $$;

@@ -1,4 +1,5 @@
 "use client";
+import { money } from "@/features/pricing/lib/money";
 import { useEffect, useRef, useState } from "react";
 import { btn } from "@/components/ui/Button";
 import { ModalTitle } from "@/components/ui/Dialog";
@@ -238,6 +239,11 @@ function Review({ o, done }: { o: Order; done: (changed: boolean) => void }) {
     <div className="dlg-form editor" data-closeout>
       <Head title={`Check order ${o.code}`} done={() => done(changed)} />
       <div className="ed-body">
+        {o.share_percent != null ? (
+          <p data-share>
+            Booster&apos;s share of this order: <b>{money(Math.round(+o.total * (100 - +(o.house_percent ?? 0))) / 100)}</b>
+          </p>
+        ) : null}
         <p>
           Booster: <b>{c?.payee_name || o.assigned_name || "nobody yet"}</b>
           {c?.submitted_at ? <span className="muted"> · proof sent {fmt(c.submitted_at)}</span> : null}

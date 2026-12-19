@@ -196,6 +196,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      booster_shares: {
+        Row: {
+          user_id: string
+          percent: number
+          updated_at: string
+          updated_by: string | null
+        };
+        Insert: {
+          user_id: string
+          percent: number
+          updated_at?: string
+          updated_by?: string | null
+        };
+        Update: {
+          user_id?: string
+          percent?: number
+          updated_at?: string
+          updated_by?: string | null
+        };
+        Relationships: [];
+      };
       boosters: {
         Row: {
           id: string
@@ -815,6 +836,8 @@ export type Database = {
           protection_days: number
           gate_start: string | null
           commission_percent: number
+          booster_share_percent: number
+          money_rules_at: string | null
         };
         Insert: {
           id?: number
@@ -825,6 +848,8 @@ export type Database = {
           protection_days?: number
           gate_start?: string | null
           commission_percent?: number
+          booster_share_percent?: number
+          money_rules_at?: string | null
         };
         Update: {
           id?: number
@@ -835,6 +860,8 @@ export type Database = {
           protection_days?: number
           gate_start?: string | null
           commission_percent?: number
+          booster_share_percent?: number
+          money_rules_at?: string | null
         };
         Relationships: [];
       };
@@ -1520,6 +1547,8 @@ export type Database = {
           discord_message_id: string | null
           kind: string
           stage: string | null
+          share_base: number | null
+          share_percent: number | null
         };
         Insert: {
           id?: string
@@ -1569,6 +1598,8 @@ export type Database = {
           discord_message_id?: string | null
           kind?: string
           stage?: string | null
+          share_base?: number | null
+          share_percent?: number | null
         };
         Update: {
           id?: string
@@ -1618,6 +1649,8 @@ export type Database = {
           discord_message_id?: string | null
           kind?: string
           stage?: string | null
+          share_base?: number | null
+          share_percent?: number | null
         };
         Relationships: [];
       };
@@ -2527,6 +2560,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_confirm_for_buyer_bulk: {
+        Args: {
+          p_orders: string[] | null
+          p_reason: string | null
+        };
+        Returns: number;
+      };
       admin_mark_paid: {
         Args: {
           p_order: string | null
@@ -2666,6 +2706,30 @@ export type Database = {
           p_active: boolean | null
         };
         Returns: string;
+      };
+      booster_share_default_save: {
+        Args: {
+          p_percent: number | null
+        };
+        Returns: Json;
+      };
+      booster_share_of: {
+        Args: {
+          p_user: string | null
+          p_base: number | null
+        };
+        Returns: number;
+      };
+      booster_share_set: {
+        Args: {
+          p_user: string | null
+          p_percent: number | null
+        };
+        Returns: Json;
+      };
+      booster_shares_admin: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       boosters_public: {
         Args: Record<PropertyKey, never>;
@@ -3225,6 +3289,10 @@ export type Database = {
           p_code: string | null
         };
         Returns: undefined;
+      };
+      confirm_waiting: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       create_order: {
         Args: {
@@ -4264,6 +4332,19 @@ export type Database = {
           p_status: string | null
           p_txn: string | null
           p_amount: number | null
+          p_currency: string | null
+          p_detail: Json | null
+        };
+        Returns: Json;
+      };
+      payment_refund: {
+        Args: {
+          p_payment: string | null
+          p_ref: string | null
+          p_capture: string | null
+          p_refund_id: string | null
+          p_amount: number | null
+          p_total: number | null
           p_currency: string | null
           p_detail: Json | null
         };

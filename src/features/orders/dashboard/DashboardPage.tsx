@@ -21,7 +21,7 @@ import {
   startJob,
   type CloseoutState,
 } from "@/lib/supabase/rpc/orders";
-import { useAuth } from "@/features/auth/store";
+import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
@@ -36,6 +36,7 @@ import { guard, orderKeys, ordersQuery, POLL, pollEvery, useOrderAction, useOrde
 import { openOrderDetail } from "./OrderDetail";
 import { openCloseout, openSendProof } from "./Closeout";
 import { money } from "@/features/pricing/lib/money";
+import { ConfirmWaiting } from "./ConfirmWaiting";
 import { routes } from "@/lib/routes";
 import { requestRelease } from "@/lib/supabase/rpc/jobs";
 
@@ -57,6 +58,7 @@ function Dashboard() {
   const store = useStore().data;
   const uid = auth.session?.user.id ?? "";
   const [ui, setUi] = useState<DashUi>(DASH0);
+  const [confirming, setConfirming] = useState(false);
   const orders = useQuery(ordersQuery(uid));
   // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.
   const proofQ = useQuery({
@@ -265,6 +267,11 @@ function Dashboard() {
               Job board
             </Link>
           ) : null}
+          {can(auth, "orders") ? (
+            <button className={btn("ghost sm")} data-act="confirm-many" onClick={() => setConfirming(true)}>
+              Confirm for buyers
+            </button>
+          ) : null}
           {ctx.admin ? (
             <>
               <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>
@@ -316,6 +323,7 @@ function Dashboard() {
           </button>
         </div>
       </div>
+      {confirming ? <ConfirmWaiting onClose={() => setConfirming(false)} onDone={refresh} /> : null}
       <div id="dash-kpi" className="kpis">
         {tile(k.pending, "New requests", "k-new")}
         {tile(k.working, "In progress", "k-work")}

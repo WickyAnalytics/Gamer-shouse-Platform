@@ -56,7 +56,7 @@ test("booster: the board hides the customer, apply, accepted job with contacts, 
   const card = jobCard(page, ref);
   await expect(card).toBeVisible();
   await expect(card).toContainText("E2E Gear Pack");
-  await expect(card).toContainText("Estimated earnings");
+  await expect(card).toContainText("You receive");
   // the board never shows who ordered, how to reach them, their notes or the order code
   const text = (await page.locator(".jobs").innerText()).toLowerCase();
   for (const secret of [name.toLowerCase(), "secret#1", "secret@e2e.test", "555-0100", code.toLowerCase()])
