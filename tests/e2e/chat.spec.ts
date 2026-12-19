@@ -19,7 +19,8 @@ test("guest chat: start, menu bot, human, team reply, end and a reply after the 
   await expect(panel).toBeVisible();
   await expect(fab).toBeHidden(); // body.chat-open hides the button, as before
   await expect(panel.locator("#cp-sub")).toHaveText("Assistant · instant answers, or a human");
-  await expect(panel.locator("#cp-name")).toBeFocused();
+  // the panel opens on the help-desk home screen; "Messages" holds the conversation
+  await panel.locator(".hd-tabs").getByRole("button", { name: "Messages" }).click();
 
   await panel.locator("#cp-name").fill("Chad Guest");
   await panel.locator("[name=email]").fill(`chad-${test.info().project.name}@example.com`);
@@ -76,6 +77,7 @@ test("unread replies show on the closed button", async ({ page }) => {
   await page.goto("./");
   await page.locator("#chat-fab").click();
   const panel = page.locator("#chat-panel");
+  await panel.locator(".hd-tabs").getByRole("button", { name: "Messages" }).click();
   await panel.locator("#cp-name").fill("Una Read");
   await panel.locator("[name=email]").fill(`una-${test.info().project.name}@example.com`);
   await panel.locator("#cp-text").fill("is anyone there");

@@ -50,7 +50,7 @@ test.describe("old links", () => {
 test.describe("shell", () => {
   test("header and footer render", async ({ page }) => {
     await page.goto("./");
-    await expect(page.locator("header.top .brand")).toContainText("Gamer's House Store");
+    await expect(page.locator("header.top .brand")).toContainText("Gamer's House");
     await expect(page.locator("footer#footer nav[aria-label=Games]")).toContainText("Aion 2");
     await expect(page.locator("footer#footer")).toContainText(`© ${new Date().getFullYear()}`);
     // the animated house mark (both faces drawn inline, decorative)

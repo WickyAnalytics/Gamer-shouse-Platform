@@ -35,10 +35,13 @@ async function mockProfiles(page: Page) {
 
 test.describe("service page", () => {
   test("pre-rendered with title, metadata and the build box", async ({ page, request }) => {
-    const html = await (await request.get("./service/seed-15/")).text();
-    expect(html).toContain("<h1>Starter Package");
-    expect(html).toMatch(/<title>Starter Package · Aion 2/);
-    expect(html).toContain('rel="canonical" href="https://wickyanalytics.github.io/Gamer-shouse-Platform/service/seed-15/"');
+    // which services are pre-rendered depends on the catalog the site was built with: take one from the sitemap
+    const sm = await (await request.get("./sitemap.xml")).text();
+    const id = /\/service\/([^/<]+)\/<\/loc>/.exec(sm)![1];
+    const html = await (await request.get(`./service/${id}/`)).text();
+    expect(html).toMatch(/<h1>[^<]+/);
+    expect(html).toMatch(/<title>[^<]+ · [^<]+<\/title>/);
+    expect(html).toContain(`rel="canonical" href="https://wickyanalytics.github.io/Gamer-shouse-Platform/service/${id}/"`);
     await page.goto("./service/seed-15/");
     await expect(page.locator("aside.build")).toBeVisible();
     await expect(page.locator("nav.crumbs")).toContainText("Aion 2");
@@ -96,7 +99,7 @@ test.describe("pages", () => {
   test("sitemap and robots", async ({ request }) => {
     const sm = await (await request.get("./sitemap.xml")).text();
     expect(sm).toContain("/Gamer-shouse-Platform/game/aion-2/</loc>");
-    expect(sm).toContain("/Gamer-shouse-Platform/service/seed-15/</loc>");
+    expect(sm).toMatch(/\/Gamer-shouse-Platform\/service\/[^/<]+\/<\/loc>/);
     expect(sm).not.toContain("dashboard");
     const rb = await (await request.get("./robots.txt")).text();
     expect(rb).toContain("Disallow: /Gamer-shouse-Platform/admin/");

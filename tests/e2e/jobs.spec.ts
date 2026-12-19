@@ -139,7 +139,7 @@ test("admin: applicants in the order details, accept one, approve a release", as
   const card2 = page.locator(`article[data-oid]`, { hasText: code }).first();
   await card2.getByRole("button", { name: "Release request" }).click();
   const dlg2 = page.getByRole("dialog", { name: `Order ${code}` });
-  await expect(dlg2.getByText("cannot finish")).toBeVisible();
+  await expect(dlg2.getByText("cannot finish").first()).toBeVisible(); // also in the order history
   // first the confirm, then the optional note
   const answers = [undefined, "ok"];
   page.on("dialog", (d) => void d.accept(answers.shift()));
@@ -168,4 +168,18 @@ test("settings: assignment mode and job limit (Settings permission)", async ({ p
   await form.locator("input[name=max]").fill("3");
   await form.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => psql(`select assignment_mode || ',' || max_active_jobs from job_settings`)).toBe("apply,3");
+});
+
+test("a signed-in customer sees why the Jobs page is closed, not a blank page", async ({ page }, info) => {
+  const email = `plain-${info.project.name}@e2e.test`;
+  await ensureUser(email, "Plain Customer");
+  // signIn() waits for the staff bar, which a customer never gets: sign in by hand
+  await page.goto("./login/");
+  const f = page.locator("form").filter({ has: page.locator("[name=password]") }).first();
+  await f.locator("[name=email]").fill(email);
+  await f.locator("[name=password]").fill("any-password");
+  await f.locator("[type=submit]").click();
+  await expect(f).toBeHidden({ timeout: 15_000 });
+  await page.goto("./jobs/");
+  await expect(page.getByText("The job board is for approved boosters.")).toBeVisible();
 });
