@@ -14,9 +14,9 @@ export type DashUi = {
   pay: string;
   game: string;
   team: string;
-  layout: "board" | "list";
+  layout: "list" | "table";
 };
-export const DASH0: DashUi = { view: "active", q: "", status: "", stage: "", pay: "", game: "", team: "", layout: "board" };
+export const DASH0: DashUi = { view: "active", q: "", status: "", stage: "", pay: "", game: "", team: "", layout: "list" };
 
 export function applyFilters(orders: Order[], ui: DashUi): Order[] {
   const q = ui.q.toLowerCase().trim();

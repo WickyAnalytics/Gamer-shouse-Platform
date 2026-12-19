@@ -30,7 +30,7 @@ test("signed out: staff only", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
 });
 
-test("board: start, complete, paid, detail with notes and chat, archive, csv, no delete", async ({ page }, info) => {
+test("orders desk: start, complete, paid, detail with notes and chat, archive, csv, no delete", async ({ page }, info) => {
   const name = `Dash ${info.project.name} ${Date.now() % 10000}`;
   const code = await newOrder(name);
   await signIn(page);
@@ -38,7 +38,12 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
   await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
   const card = page.locator(`article[data-oid]`, { hasText: code });
   await expect(card).toBeVisible();
-  await expect(page.locator(".bcol.c-new").locator("article", { hasText: code })).toBeVisible();
+  // two views of the same orders: List (default) and Table; there is no Board any more
+  await expect(page.getByRole("tab", { name: "Board" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Table" }).click();
+  const row = page.locator(".ord-table tr[data-oid]", { hasText: code });
+  await expect(row.getByRole("button", { name: "Details" })).toBeVisible();
+  await page.getByRole("tab", { name: "List" }).click();
 
   // 19_pay_first.sql: an unpaid order can't be started; mark it paid first
   await expect(card).toContainText("Waiting for payment");
@@ -53,17 +58,13 @@ test("board: start, complete, paid, detail with notes and chat, archive, csv, no
     ),
   ).toBe("1");
   await card.getByRole("button", { name: "Start work" }).click();
-  await expect(page.locator(".bcol.c-work").locator("article", { hasText: code })).toBeVisible();
+  await expect(card).toContainText("In progress");
   expect(await psql(`select status || ',' || coalesce(assigned_name,'') from orders where code=${lit(code)}`)).toMatch(
     /^in_progress,.+/,
   );
 
   // proof → admin "Checked" completes the order → "Payment sent" with a screenshot (20_closeout.sql)
-  await page
-    .locator(".bcol.c-work")
-    .locator("article", { hasText: code })
-    .getByRole("button", { name: "Send proof" })
-    .click();
+  await card.getByRole("button", { name: "Send proof" }).click();
   const pf = page.getByRole("dialog", { name: `Send proof for ${code}` });
   await pf
     .locator("#proof-files")

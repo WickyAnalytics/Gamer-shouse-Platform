@@ -14,6 +14,9 @@ export function AccountLinks({ ctx, onPick }: { ctx: Ctx; onPick?: () => void })
       <Link href={routes.account()} onClick={onPick}>
         My orders
       </Link>
+      <Link href={routes.roles("security")} onClick={onPick}>
+        Two-step sign-in
+      </Link>
       {ctx.booster && (
         <>
           <Link href={routes.jobs()} onClick={onPick}>

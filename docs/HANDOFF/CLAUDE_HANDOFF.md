@@ -3,6 +3,8 @@
 > **The platform owns the catalog, pricing, customer relationships, orders, payments, and financial operations. Boosters
 > only execute assigned platform orders. Boosters cannot create services, listings, or prices.**
 
+**Phase 13 (2026-12-19): launch check, in progress.** The owner tests the live journey with `LAUNCH_CHECK.md`; problems found are fixed afterwards. Checked from outside first: 18 public pages answer 200; `captcha`, `payments`, `discord` functions answer; **the `support` function (AI chat) is not deployed on live** (the menu bot does not need it); live payment settings: PayPal off, crypto off, by hand on; anti-spam check on.
+
 **Phase 12 (2026-12-19): LIVE** (merged as c8879e5; GitHub run green including the SQL tests; live = 01–37). Safety net (owner's choice): the published build (CI, or `STRICT_BUILD=1`) retries a failed database read 3 times and then fails instead of publishing starter content; GitHub runs `test:sql:lite` before each deploy (T-22); `docs/SETUP.md` rewritten and `supabase/APPLIED.md` added (T-23, `docs/PROJECT_AUDIT.md` not updated). `37_discord_start_mode.sql` restores 28's Discord Start rule that 35 removed: the owner ran it (not checkable from outside).
 
 **Phase 11 (2026-12-19): LIVE** (owner ran `36_spam_limits.sql`; merged as 98b41fd; live = 01–36). Spam protection (owner's choice). SEC-10: one customer (account, else network address) may place 5 orders a minute and 30 an hour; staff, chat-created orders and imports are exempt; the 30-a-minute team cap stays. SEC-9: an unpaid order holds its coupon use for 24 hours (owner's choice), a cancelled one gives it back at once, paying later counts it again (a code can rarely go slightly over its limit). Only orders placed after 36 are tracked. Still open: unpaid orders keep their run seats until cancelled.
@@ -291,3 +293,20 @@ The handoff is a living project record and must remain accurate as development p
 Working with the owner (george): he is a beginner with GitHub and Supabase, on Cairo time (UTC+2). Give browser-only,
 step-by-step instructions, list exact files and target folders for uploads, never ask him to paste secrets into a chat, and
 ask before irreversible steps.
+
+## Phase 14 (2026-12-19): ranks, points, verification — owner's decisions and batch 1
+
+Branch `phase-13-launch-check` (not merged). **In repo, not live.** Owner decisions (written in chat):
+
+- Boosters start **Pro** (apply, admin approves); only an admin ranks up to Elite/Legendary (instant pickup). Shares: Pro 60, Elite 60, Legendary 65.
+- Booster **custom service** link with own price, showing the cut (100 → site 30, booster 70).
+- **4-day warranty**: no dispute after it, booster withdraws only after it (replaces the 3-day payout gate D9).
+- Application: solo, or team "Small" 2-5 / "Community" 10+. ID + selfie verification for sellers and boosters.
+- Seller commission by 60-day sales: 8.99 / 7.99 / 6.99 / 5.99 / 4.99 % (from $0 / 1k / 3k / 6k / 15k); withdrawal 2%+$1, Ruby and Diamond 1.5%+$1.
+- Client rank by lifetime spend 0 / 100 / 300 / 2000 / 10000; points per $1 10..50; 1000 points = $0.50 market, $1 boosting.
+
+Batch 1 done: sign-up link returns to `/account/` and says when an e-mail is taken; dashboard List/Table (Board removed);
+Two-step sign-in link in the account menu; `38_application_notify.sql` (bell for new booster applications).
+Owner steps: run 38; set Supabase Site URL and Redirect URLs (`/account/`, `/reset/`); approve the merge.
+Next: Members gives Booster/Seller role; application form (solo / team size, games drop-down); then ranks and shares,
+custom-service links, client points, seller ranks, verification (decide provider vs own storage of ID photos).

@@ -30,7 +30,7 @@ import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
 import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
-import { actsOf, Board, OrderList, type OrderAct } from "./OrderList";
+import { actsOf, OrderList, OrderTable, type OrderAct } from "./OrderList";
 import { STAFF_STAGE } from "../StageBadge";
 import { guard, orderKeys, ordersQuery, POLL, pollEvery, useOrderAction, useOrderRefresh } from "../api";
 import { openOrderDetail } from "./OrderDetail";
@@ -290,16 +290,16 @@ function Dashboard() {
             </>
           ) : null}
           <div className="seg" role="tablist" aria-label="Layout">
-            {(["board", "list"] as const).map((v) => (
+            {(["list", "table"] as const).map((v) => (
               <button
                 key={v}
                 role="tab"
                 data-dlayout={v}
-                className={ui.layout === v ? "on" : ""}
-                aria-selected={ui.layout === v}
+                className={(ui.layout === "table" ? "table" : "list") === v ? "on" : ""}
+                aria-selected={(ui.layout === "table" ? "table" : "list") === v}
                 onClick={() => set({ layout: v })}
               >
-                {v === "board" ? "Board" : "List"}
+                {v === "list" ? "List" : "Table"}
               </button>
             ))}
           </div>
@@ -415,8 +415,8 @@ function Dashboard() {
         </p>
       ) : null}
       <div id="dash-list">
-        {ui.layout === "board" ? (
-          <Board orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />
+        {ui.layout === "table" ? (
+          <OrderTable orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />
         ) : (
           <OrderList orders={rows} ctx={c} me={uid} teams={teams} onAct={onAct} onPass={onPass} />
         )}

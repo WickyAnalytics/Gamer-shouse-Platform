@@ -6,7 +6,7 @@ import { money } from "@/features/pricing/lib/money";
 import { ago, fmt, PAY, STATUS } from "../types";
 import { itemsOf, type Order } from "./lib";
 
-// Order cards for the staff (legacy console.renderOrderList / renderBoard). The buttons come from the database:
+// Order cards and table for the staff (legacy console.renderOrderList). The buttons come from the database:
 // order_views (26_order_stage.sql) lists, per order, the actions the signed-in person can do right now (each one only when
 // its function would accept the call). The UI only draws them; every action is checked again by its function.
 // proof = closeout state per order id (20_closeout.sql), for the proof badge.
@@ -159,7 +159,6 @@ export function OrderList({
   teams,
   onAct,
   onPass,
-  compact = false,
 }: {
   orders: Order[];
   ctx: Ctx;
@@ -167,7 +166,6 @@ export function OrderList({
   teams: Team[];
   onAct: (a: OrderAct, o: Order) => void;
   onPass: (o: Order, teamId: string) => void;
-  compact?: boolean;
 }) {
   if (!orders.length)
     return (
@@ -184,47 +182,6 @@ export function OrderList({
           mine = !!o.assigned_to && o.assigned_to === me,
           stage = ctx.acts?.[o.id]?.stage ?? o.stage,
           acts = <Acts o={o} ctx={ctx} teams={teams} onAct={onAct} onPass={onPass} />;
-        if (compact)
-          return (
-            <article key={o.id} className={`kcard st-${o.status}`} data-oid={o.id}>
-              <header>
-                <b className="code">{o.code}</b>
-                <span className="muted when" title={fmt(o.created_at)}>
-                  {ago(o.created_at)}
-                </span>
-              </header>
-              <p className="who">
-                <b>{o.customer_name}</b>
-                {o.discord ? <span className="muted"> · {o.discord}</span> : null}
-              </p>
-              <p className="muted">
-                {o.game_name || "Custom request"}
-                {o.category ? ` · ${o.category}` : ""}
-              </p>
-              {items.length ? (
-                <ul className="ord-items">
-                  {items.slice(0, 3).map((i, n) => (
-                    <li key={n}>
-                      <Item i={i} />
-                    </li>
-                  ))}
-                  {items.length > 3 ? <li className="muted">+{items.length - 3} more</li> : null}
-                </ul>
-              ) : null}
-              <p className="kfoot">
-                <b>{items.length ? totalOf(o) : "Quote"}</b>
-                <StageBadge stage={stage} who="staff" />
-                <ProofBadge s={ctx.proof?.[o.id]} />
-                <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
-                {o.status === "pending" && o.payment_plan === "upfront" && o.payment_status !== "paid" ? (
-                  <span className="badge plan">Waiting for payment</span>
-                ) : null}
-                {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
-                {o.assigned_name ? <span className="badge team">{o.assigned_name}</span> : null}
-              </p>
-              {acts}
-            </article>
-          );
         return (
           <article key={o.id} className={`ord st-${o.status} ${o.archived ? "arch" : ""}`} data-oid={o.id}>
             <header>
@@ -298,48 +255,54 @@ export function OrderList({
   );
 }
 
-export function Board(props: Omit<React.ComponentProps<typeof OrderList>, "compact">) {
-  const { orders } = props;
-  const done = (o: Order) => o.status === "completed";
-  const col = (title: string, cls: string, rows: Order[], hint: string) => (
-    <section className={`bcol ${cls}`}>
-      <h3>
-        {title} <i>{rows.length}</i>
-      </h3>
-      <div className="bcards">
-        {rows.length ? <OrderList {...props} orders={rows} compact /> : <p className="muted bempty">{hint}</p>}
-      </div>
-    </section>
-  );
+/** The same orders and buttons as a table, one order per row. */
+export function OrderTable(props: React.ComponentProps<typeof OrderList>) {
+  const { orders, ctx, teams, onAct, onPass } = props;
+  if (!orders.length) return <OrderList {...props} />; // the same "No orders here" message
   return (
-    // focusable so keyboard users can scroll the columns sideways (axe: scrollable-region-focusable)
-    <div className="board" tabIndex={0} role="region" aria-label="Orders by status">
-      {col(
-        "New requests",
-        "c-new",
-        orders.filter((o) => o.status === "pending"),
-        "Nothing waiting.",
-      )}
-      {col(
-        "In progress",
-        "c-work",
-        orders.filter((o) => o.status === "in_progress"),
-        "No active jobs.",
-      )}
-      {col(
-        "Done, needs action",
-        "c-wait",
-        orders.filter((o) => done(o) && (!o.client_confirmed_at || o.payment_status === "unpaid")),
-        "All caught up.",
-      )}
-      {col(
-        "Closed",
-        "c-done",
-        orders.filter(
-          (o) => (done(o) && o.client_confirmed_at && o.payment_status !== "unpaid") || o.status === "cancelled",
-        ),
-        "No closed orders in this view.",
-      )}
+    // focusable so keyboard users can scroll the table sideways (axe: scrollable-region-focusable)
+    <div className="tbl-wrap ord-table" tabIndex={0} role="region" aria-label="Orders table">
+      <table>
+        <thead>
+          <tr>
+            {["Order", "Customer", "Game", "Total", "Stage", "Payment", "Booster", "Actions"].map((h) => (
+              <th key={h} scope="col">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((o) => (
+            <tr key={o.id} data-oid={o.id}>
+              <td>
+                <b className="code">{o.code}</b>
+                <br />
+                <span className="muted when" title={fmt(o.created_at)}>
+                  {ago(o.created_at)}
+                </span>
+              </td>
+              <td>
+                <b>{o.customer_name}</b>
+                {o.discord ? <span className="muted"> · {o.discord}</span> : null}
+              </td>
+              <td>{o.game_name || "Custom request"}</td>
+              <td>{itemsOf(o).length ? totalOf(o) : "Quote"}</td>
+              <td>
+                <StageBadge stage={ctx.acts?.[o.id]?.stage ?? o.stage} who="staff" /> <ProofBadge s={ctx.proof?.[o.id]} />
+                {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
+              </td>
+              <td>
+                <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
+              </td>
+              <td>{o.assigned_name || <span className="muted">Unassigned</span>}</td>
+              <td>
+                <Acts o={o} ctx={ctx} teams={teams} onAct={onAct} onPass={onPass} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
