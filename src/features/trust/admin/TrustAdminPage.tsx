@@ -8,11 +8,13 @@ import { toast } from "@/components/ui/Toast";
 import { can, useAuth } from "@/features/auth/store";
 import { StaffGate } from "@/features/admin/StaffGate";
 import { runAdminAction } from "@/features/admin/actions";
+import { RefundsPanel } from "@/features/refunds/Refunds";
 import { LedgerAdminPanel } from "@/features/ledger/Ledger";
 import { ReviewCard } from "@/features/trust/ReviewCard";
 import { money } from "@/features/pricing/lib/money";
 import * as T from "@/lib/supabase/rpc/trust";
 import * as P from "@/lib/supabase/rpc/payments";
+import { refundRequest } from "@/lib/supabase/rpc/refunds";
 import { trustSettings } from "@/lib/supabase/table-reads";
 import { supabase } from "@/lib/supabase/client";
 import { routes } from "@/lib/routes";
@@ -44,6 +46,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
       (can(auth, "orders") || can(auth, "payments") || can(auth, "chat")) && ["disputes", "Problem reports"],
       can(auth, "content") && ["settings", "Settings"],
       can(auth, "payments") && ["payments", "Payments"],
+      can(auth, "payments") && ["refunds", "Refunds"],
       (can(auth, "payments") || can(auth, "payouts")) && ["ledger", "Money ledger"],
     ] as ([string, string] | false)[]
   ).filter((x): x is [string, string] => !!x);
@@ -61,7 +64,12 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
       <div className="wrap support trust">
         <div className="sec-head">
           <div>
-            {tab === "ledger" ? (
+            {tab === "refunds" ? (
+              <>
+                <h1>Refunds</h1>
+                <p className="muted">Give a client their money back, in full, and keep the books right.</p>
+              </>
+            ) : tab === "ledger" ? (
               <>
                 <h1>Money ledger</h1>
                 <p className="muted">What each booster earned, what the house kept and what was paid. Append-only.</p>
@@ -84,6 +92,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
         {tab === "disputes" ? <Disputes /> : null}
         {tab === "settings" ? <Settings /> : null}
         {tab === "payments" ? <Payments /> : null}
+        {tab === "refunds" ? <RefundsPanel /> : null}
         {tab === "ledger" ? <LedgerAdminPanel /> : null}
       </div>
     </StaffGate>
@@ -179,7 +188,7 @@ function Reviews() {
 }
 
 type Dispute = {
-  id: string; order: string; game?: string; client?: string; total: number; payment: string; order_status: string; reason: string; details: string; team?: string; booster?: string;
+  id: string; order: string; order_id?: string; game?: string; client?: string; total: number; payment: string; order_status: string; reason: string; details: string; team?: string; booster?: string;
   at: string; status: string; thread?: string; resolution?: string; amount?: number | null; resolved_name?: string; resolved_at?: string; note?: string;
 };
 function Disputes() {
@@ -224,6 +233,21 @@ function Disputes() {
                   {d.note ? <><br /><span className="muted">{d.note}</span></> : null}
                 </p>
               )}
+              {d.status === "resolved" && d.resolution === "full_refund" && d.payment === "paid" && d.order_id && can(auth, "payments") ? (
+                <p>
+                  <button
+                    type="button"
+                    className={btn("primary sm")}
+                    onClick={async () => {
+                      const r = await run(() => refundRequest(d.order_id!, "Problem report decided: full refund", d.id));
+                      if (r.ok) toast("Refund requested. Finish it in the Refunds tab");
+                    }}
+                  >
+                    Start the refund
+                  </button>{" "}
+                  <Link href={routes.trust("refunds")}>Refunds tab</Link>
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>

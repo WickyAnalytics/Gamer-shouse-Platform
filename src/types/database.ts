@@ -1876,6 +1876,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      refunds: {
+        Row: {
+          id: string
+          order_id: string
+          payment_id: string | null
+          dispute_id: string | null
+          amount: number
+          currency: string
+          reason: string
+          method: string
+          status: string
+          requested_by: string | null
+          requested_at: string
+          decided_by: string | null
+          done_at: string | null
+          provider_ref: string | null
+          note: string | null
+          error: string | null
+        };
+        Insert: {
+          id?: string
+          order_id: string
+          payment_id?: string | null
+          dispute_id?: string | null
+          amount: number
+          currency?: string
+          reason: string
+          method: string
+          status?: string
+          requested_by?: string | null
+          requested_at?: string
+          decided_by?: string | null
+          done_at?: string | null
+          provider_ref?: string | null
+          note?: string | null
+          error?: string | null
+        };
+        Update: {
+          id?: string
+          order_id?: string
+          payment_id?: string | null
+          dispute_id?: string | null
+          amount?: number
+          currency?: string
+          reason?: string
+          method?: string
+          status?: string
+          requested_by?: string | null
+          requested_at?: string
+          decided_by?: string | null
+          done_at?: string | null
+          provider_ref?: string | null
+          note?: string | null
+          error?: string | null
+        };
+        Relationships: [];
+      };
       reviews: {
         Row: {
           id: string
@@ -4215,6 +4272,72 @@ export type Database = {
           p_note?: string | null
         };
         Returns: undefined;
+      };
+      refund_cancel: {
+        Args: {
+          p_refund: string | null
+        };
+        Returns: undefined;
+      };
+      refund_complete: {
+        Args: {
+          p_refund: string | null
+          p_ref?: string | null
+          p_note?: string | null
+        };
+        Returns: Json;
+      };
+      refund_failed: {
+        Args: {
+          p_refund: string | null
+          p_error: string | null
+        };
+        Returns: undefined;
+      };
+      refund_finish: {
+        Args: {
+          p_refund: string | null
+          p_ref: string | null
+          p_detail?: Json | null
+        };
+        Returns: Json;
+      };
+      refund_finish_core: {
+        Args: {
+          p_id: string | null
+          p_ref: string | null
+          p_note: string | null
+          p_by: string | null
+        };
+        Returns: Json;
+      };
+      refund_prepare: {
+        Args: {
+          p_refund: string | null
+        };
+        Returns: Json;
+      };
+      refund_request: {
+        Args: {
+          p_order: string | null
+          p_reason: string | null
+          p_dispute?: string | null
+        };
+        Returns: Json;
+      };
+      refund_request_by_code: {
+        Args: {
+          p_code: string | null
+          p_reason: string | null
+          p_dispute?: string | null
+        };
+        Returns: Json;
+      };
+      refunds_admin: {
+        Args: {
+          p_status?: string | null
+        };
+        Returns: Json;
       };
       reject_release: {
         Args: {
