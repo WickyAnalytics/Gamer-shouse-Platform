@@ -199,7 +199,7 @@ export function MobileSheetMenu({
           <L onPick={close} href={routes.account()} icon="👤">
             Account and orders
           </L>
-          <L onPick={close} href={routes.twoFactor()} icon="🔒">
+          <L onPick={close} href={routes.roles("security")} icon="🔒">
             Two-step sign-in
           </L>
           {ctx.booster ? (

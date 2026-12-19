@@ -75,7 +75,7 @@ export function RolesPage() {
       <section className="wrap hub roles" aria-labelledby="roles-h">
         <div className="hub-head">
           <div>
-            <h1 id="roles-h">Members</h1>
+            <h1 id="roles-h">{tabs.length === 1 ? "Two-step sign-in" : "Members"}</h1>
             <p className="muted">
               You are <b>{ROLE_NAME[a.role ?? ""] || (a.team_leader ? "a team leader" : "signed in")}</b>
               {a.role === "admin" ? ` with ${a.perms?.length || 0} permissions` : ""}.{" "}

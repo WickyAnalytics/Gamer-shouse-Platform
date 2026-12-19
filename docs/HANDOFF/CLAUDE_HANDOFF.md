@@ -293,3 +293,20 @@ The handoff is a living project record and must remain accurate as development p
 Working with the owner (george): he is a beginner with GitHub and Supabase, on Cairo time (UTC+2). Give browser-only,
 step-by-step instructions, list exact files and target folders for uploads, never ask him to paste secrets into a chat, and
 ask before irreversible steps.
+
+## Phase 14 (2026-12-19): ranks, points, verification — owner's decisions and batch 1
+
+Branch `phase-13-launch-check` (not merged). **In repo, not live.** Owner decisions (written in chat):
+
+- Boosters start **Pro** (apply, admin approves); only an admin ranks up to Elite/Legendary (instant pickup). Shares: Pro 60, Elite 60, Legendary 65.
+- Booster **custom service** link with own price, showing the cut (100 → site 30, booster 70).
+- **4-day warranty**: no dispute after it, booster withdraws only after it (replaces the 3-day payout gate D9).
+- Application: solo, or team "Small" 2-5 / "Community" 10+. ID + selfie verification for sellers and boosters.
+- Seller commission by 60-day sales: 8.99 / 7.99 / 6.99 / 5.99 / 4.99 % (from $0 / 1k / 3k / 6k / 15k); withdrawal 2%+$1, Ruby and Diamond 1.5%+$1.
+- Client rank by lifetime spend 0 / 100 / 300 / 2000 / 10000; points per $1 10..50; 1000 points = $0.50 market, $1 boosting.
+
+Batch 1 done: sign-up link returns to `/account/` and says when an e-mail is taken; dashboard List/Table (Board removed);
+Two-step sign-in link in the account menu; `38_application_notify.sql` (bell for new booster applications).
+Owner steps: run 38; set Supabase Site URL and Redirect URLs (`/account/`, `/reset/`); approve the merge.
+Next: Members gives Booster/Seller role; application form (solo / team size, games drop-down); then ranks and shares,
+custom-service links, client points, seller ranks, verification (decide provider vs own storage of ID photos).
