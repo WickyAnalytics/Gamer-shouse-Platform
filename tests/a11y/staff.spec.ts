@@ -20,10 +20,12 @@ test.beforeEach(async ({ page }) => {
   await mockSupabase(page);
   await page.addInitScript(() => localStorage.setItem("gh_cookies", JSON.stringify({ choice: "essential", at: Date.now() })));
 });
-test("axe: staff screens at 360-2560 px", async ({ page }) => {
-  test.setTimeout(240_000);
-  await signIn(page);
-  for (const w of WIDTHS) {
+// one test per width: all four together need about 290 s on a slow laptop, more than one test may take
+for (const w of WIDTHS) {
+  test(`axe: staff screens at ${w} px`, async ({ page }) => {
+    test.setTimeout(240_000);
+    found.length = 0;
+    await signIn(page);
     await page.setViewportSize({ width: w, height: 900 });
     for (const p of PAGES) {
       await page.goto(`./${p}`);
@@ -31,6 +33,6 @@ test("axe: staff screens at 360-2560 px", async ({ page }) => {
       await page.waitForTimeout(400);
       await axe(page, `${p} @${w}`);
     }
-  }
-  expect(found).toEqual([]);
-});
+    expect(found).toEqual([]);
+  });
+}

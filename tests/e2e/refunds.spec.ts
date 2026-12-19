@@ -129,3 +129,50 @@ test("a pending refund stops the payout; a client cannot ask for one", async ({ 
     await psql(`select coalesce(order_payout_problem(o), 'none') from orders o where code = ${lit(code)}`),
   ).not.toContain("refund");
 });
+
+test("a partial refund from a problem report: payout waits for the recorded amount", async ({ page }, info) => {
+  const tag = `pt-${info.project.name}-${Date.now() % 100000}`;
+  const code = await paidOrder(tag, false);
+  const w = `where code = ${lit(code)}`;
+  const uid = await ensureUser(`partial-${tag}@e2e.test`, "Partial Booster");
+  await psql(`insert into team_members(team_id, user_id, role, display_name) select id, ${lit(uid)}, 'booster', 'Partial Booster' from teams where is_host on conflict do nothing;
+    update orders set assigned_to = ${lit(uid)}, assigned_name = 'Partial Booster' ${w};
+    update orders set status = 'in_progress' ${w};
+    insert into order_closeout(order_id, payee_user, payee_name, work_state, submitted_at, checked, checked_at)
+      select id, ${lit(uid)}, 'Partial Booster', 'checked', now(), true, now() from orders ${w};
+    update orders set status = 'completed' ${w}`);
+  await rpc("open_dispute", { p_code: code, p_reason: "not_finished", p_details: "One part was missing" });
+  const blocked = () => psql(`select coalesce(order_payout_problem(o), 'none') from orders o ${w}`);
+
+  await signIn(page);
+  await page.goto("./trust/disputes/");
+  const report = page.locator("li.tr-item", { hasText: code });
+  // pressed with the keyboard: on phones this page lays out side by side (BUG-20) and a pointer click lands on a neighbour
+  await report.getByRole("button", { name: "Decide" }).press("Enter");
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Partial refund", { exact: true }).check();
+  await dlg.getByLabel("Partial refund amount ($)").fill("5");
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => psql(`select count(*) from refunds r join orders o on o.id = r.order_id where o.code = ${lit(code)} and r.partial and r.status = 'pending'`)).toBe("1");
+  expect(await blocked()).toContain("A refund is waiting");
+
+  await page.goto("./trust/refunds/");
+  const row = page.locator(`[data-refund="${code}"]`);
+  await expect(row).toContainText("Partial");
+  await row.getByRole("button", { name: "Mark refunded" }).press("Enter"); // BUG-20, as above
+  await expect(dlg.getByLabel("Amount you sent ($)")).toHaveValue("5");
+  await dlg.getByLabel("How you sent it").fill("Cash, receipt 12");
+  await axe(page);
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText("Refunded");
+  await expect(row).toContainText("Cash, receipt 12");
+  expect(await psql(`select payment_status from orders ${w}`)).toBe("paid");
+  expect(await psql(`select amount from ledger_entries l join orders o on o.id = l.order_id where o.code = ${lit(code)} and l.kind = 'refund'`)).toBe("-5.00");
+  expect(await blocked()).not.toContain("refund");
+
+  await page.goto("./dashboard/");
+  await page.locator("[data-dlayout=list]").click();
+  await page.locator("article[data-oid]", { hasText: code }).getByRole("button", { name: "Details" }).click();
+  await expect(page.locator("[data-od-refund]")).toContainText("Partial refund $5");
+  await expect(page.locator("[data-od-refund]")).toContainText("sent");
+});

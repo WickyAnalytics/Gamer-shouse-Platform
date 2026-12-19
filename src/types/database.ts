@@ -1933,6 +1933,7 @@ export type Database = {
           provider_ref: string | null
           note: string | null
           error: string | null
+          partial: boolean
         };
         Insert: {
           id?: string
@@ -1951,6 +1952,7 @@ export type Database = {
           provider_ref?: string | null
           note?: string | null
           error?: string | null
+          partial?: boolean
         };
         Update: {
           id?: string
@@ -1969,6 +1971,7 @@ export type Database = {
           provider_ref?: string | null
           note?: string | null
           error?: string | null
+          partial?: boolean
         };
         Relationships: [];
       };
@@ -2511,6 +2514,13 @@ export type Database = {
         Returns: undefined;
       };
       admin_cancel: {
+        Args: {
+          p_order: string | null
+          p_reason: string | null
+        };
+        Returns: undefined;
+      };
+      admin_confirm_for_buyer: {
         Args: {
           p_order: string | null
           p_reason: string | null
@@ -4347,6 +4357,14 @@ export type Database = {
           p_refund: string | null
           p_ref?: string | null
           p_note?: string | null
+        };
+        Returns: Json;
+      };
+      refund_complete_partial: {
+        Args: {
+          p_refund: string | null
+          p_amount: number | null
+          p_note: string | null
         };
         Returns: Json;
       };

@@ -12,5 +12,6 @@ Add a line when a file is run.
 | 29–34 | yes | owner ran them; checked from outside where possible |
 | 35 | yes (2026-12-19) | reported |
 | 36 | yes (2026-12-19) | checked from outside |
-| 37 | yes (2026-12-19) | reported |
-| 38 | yes (2026-12-19) | reported (a trigger; it cannot be checked from outside) |
+| 37 | **no** (2026-12-19): run it again | read-only check: the Discord Start rule was missing |
+| 38 | yes (2026-12-19) | read-only check |
+| 39 | not yet | run after 37, then check the result line "refund fix and confirm-for-buyer ready" |

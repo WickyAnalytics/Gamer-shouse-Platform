@@ -25,6 +25,7 @@ export type Ctx = {
       release_requested?: boolean;
       confirm_due?: string | null;
       payout_wait?: string | null;
+      refund?: { status: "pending" | "done" | "failed"; amount: number; partial: boolean } | null;
     }
   >;
 };

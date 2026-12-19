@@ -11,7 +11,7 @@ import { fmt, PAY, STATUS } from "../types";
 import { itemsOf, type Order } from "./lib";
 import { VaultStaff } from "./VaultStaff";
 import { StageBadge } from "../StageBadge";
-import type { StaffAction } from "@/lib/supabase/rpc/orders";
+import { adminConfirmForBuyer, type OrderActions, type StaffAction } from "@/lib/supabase/rpc/orders";
 import { Applicants } from "@/features/jobs/Applicants";
 
 type Member = { user_id: string; team_id: string; display_name: string; role: string };
@@ -22,6 +22,8 @@ export type DetailCb = {
   /** what this person can do on this order, from the database (order_views, 26_order_stage.sql) */
   actions?: StaffAction[];
   stage?: string | null;
+  /** 39: the order's latest refund (Payments or Orders permission) */
+  refund?: OrderActions["refund"];
   onSave: (o: Order, patch: Record<string, unknown>) => Promise<void>;
   /** after an applicant or release decision (27_job_board.sql): reload the list */
   onChanged?: () => Promise<void>;
@@ -142,6 +144,20 @@ function Form({
             </p>
           </>
         ) : null}
+        {cb.refund ? (
+          <p data-od-refund>
+            <b>
+              {cb.refund.partial ? "Partial refund" : "Refund"} {money(+cb.refund.amount)}
+            </b>{" "}
+            <span className="muted">
+              {cb.refund.status === "done"
+                ? "sent"
+                : cb.refund.status === "failed"
+                  ? "failed: see the Refunds tab"
+                  : "waiting to be sent"}
+            </span>
+          </p>
+        ) : null}
         {o.notes ? <p className="ord-notes">{o.notes}</p> : null}
         <p className="muted">
           {o.category ? (
@@ -191,6 +207,36 @@ function Form({
             </select>
           </label>
         </div>
+        {has("confirm_for_buyer") ? (
+          <fieldset>
+            <legend>Waiting for the buyer to confirm</legend>
+            <label>
+              Why do you confirm for the buyer?
+              <input id="od-confirm-why" maxLength={500} placeholder="Buyer confirmed on Discord" />
+            </label>
+            <button
+              type="button"
+              className={btn("ghost sm")}
+              data-confirm-for-buyer
+              onClick={async (e) => {
+                const why = e.currentTarget.form!.querySelector<HTMLInputElement>("#od-confirm-why")!.value.trim();
+                if (why.length < 3) return say("Please write why you confirm for the buyer.");
+                if (!window.confirm(`Confirm order ${o.code} for the buyer? The booster can then be paid. This cannot be undone.`))
+                  return;
+                try {
+                  await adminConfirmForBuyer(o.id, why);
+                  await cb.onChanged?.();
+                  toast("Confirmed for the buyer");
+                  done();
+                } catch (er) {
+                  say((er as Error).message);
+                }
+              }}
+            >
+              Confirm for buyer
+            </button>
+          </fieldset>
+        ) : null}
         {has("assign") || has("accept_application") || has("approve_release") ? (
           <Applicants
             orderId={o.id}

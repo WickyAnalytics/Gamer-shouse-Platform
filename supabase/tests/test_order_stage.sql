@@ -80,6 +80,7 @@ create or replace function os.q(a text, oid uuid, code text) returns text langua
     when 'pass'            then format('select public.route_order(%L, ''pass'', %L)', oid, os.v('team2'))
     when 'accept'          then format('select public.route_order(%L, ''accept'')', oid)
     when 'decline'         then format('select public.route_order(%L, ''decline'')', oid)
+    when 'confirm_for_buyer' then format('select public.admin_confirm_for_buyer(%L, %L)', oid, 'buyer said it on Discord')
     when 'pay'             then format('select public.payment_start(%L, ''paypal'')', code)
     when 'confirm'         then format('select public.confirm_order(%L)', code)
     when 'review'          then format('select public.submit_review(%L, 5, %L)', code, 'Great work, thanks')
@@ -93,7 +94,7 @@ create or replace function os.check(lbl text, k text, who text) returns text[] l
 declare v jsonb; acts text[]; a text; r text; code text := os.v('code_' || k); oid uuid := os.id(k);
         vocab text[] := case who when 'buyer' then array['pay', 'confirm', 'review', 'open_dispute', 'chat']
           else array['start_job', 'release_job', 'send_proof', 'check_proof', 'uncheck_proof', 'send_back_proof', 'record_payout',
-                     'view_proof', 'mark_paid', 'assign', 'cancel', 'reopen', 'archive', 'unarchive', 'take', 'pass', 'accept', 'decline'] end;
+                     'view_proof', 'mark_paid', 'assign', 'cancel', 'reopen', 'archive', 'unarchive', 'take', 'pass', 'accept', 'decline', 'confirm_for_buyer'] end;
 begin
   -- two statements: Postgres checks the right to call every function in an expression, even a branch not taken
   if who = 'buyer' then v := public.order_view_code(code); else v := public.order_view(oid); end if;
@@ -282,7 +283,9 @@ select os.as_user(os.u('c01')); select public.open_dispute(os.v('code_o19'), 'no
 select os.is('o19', 'disputed', 'dispute on a paid order');
 select os.put('d_o19', (select id::text from public.disputes where order_id = os.id('o19') and status = 'open'));
 select os.as_user(os.u('a02')); select public.resolve_dispute(os.id('d_o19'), 'full_refund'); select os.as_db();
-select os.is('o19', 'refunded', 'resolve_dispute full refund');
+select os.is('o19', 'open', 'resolve_dispute full refund: still paid until the money is sent (39)');
+select os.as_user(os.u('a02')); select public.refund_complete((select id from public.refunds where order_id = os.id('o19') and status = 'pending'), 'sent'); select os.as_db();
+select os.is('o19', 'refunded', 'refund recorded');
 -- marketplace flow untouched: test_seller_market.sql still passes; here, the buyer's own steps keep NULL
 select os.is('mk', null, 'market order after everything');
 
@@ -403,7 +406,7 @@ select os.as_user(os.u('a01'));
 select os.same_visibility('orders admin');
 select os.eq(os.check('orders p1', 'p1', 'staff'), array['assign', 'cancel'], 'orders admin, unpaid: no Mark paid (needs Payments), no Start (not on the team), no Take/Pass (needs Routing)');
 select os.eq(os.check('orders p5', 'p5', 'staff'), array['send_proof', 'check_proof', 'send_back_proof', 'view_proof', 'assign', 'cancel'], 'orders admin, proof waiting: check / send back');
-select os.eq(os.check('orders p6', 'p6', 'staff'), array['uncheck_proof', 'view_proof', 'reopen', 'archive'], 'orders admin, checked: no payout (needs Payouts)');
+select os.eq(os.check('orders p6', 'p6', 'staff'), array['uncheck_proof', 'view_proof', 'reopen', 'archive', 'confirm_for_buyer'], 'orders admin, checked: no payout (needs Payouts)');
 select os.eq(os.check('orders p7', 'p7', 'staff'), array['view_proof', 'reopen', 'unarchive'], 'orders admin, archived and paid out');
 select os.eq(os.check('orders o13', 'o13', 'staff'), array['reopen', 'archive'], 'orders admin, cancelled');
 select os.eq(os.check('orders mk', 'mk', 'staff'), '{}', 'orders admin, market order: the order buttons refuse it');

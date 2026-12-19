@@ -98,3 +98,21 @@ test("settings: the buyer protection period (Settings permission)", async ({ pag
   await form.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => psql(`select protection_days from job_settings`)).toBe("3");
 });
+
+test("admin: Confirm for buyer in the order details, with a reason", async ({ page }, info) => {
+  const code = await doneOrder(`cfb-${info.project.name}-${Date.now() % 100000}`);
+  await signIn(page);
+  await page.goto("./dashboard/");
+  await page.locator("[data-dlayout=list]").click();
+  const card = page.locator("article[data-oid]", { hasText: code }).first();
+  await card.getByRole("button", { name: "Details" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByRole("button", { name: "Confirm for buyer" }).click();
+  await expect(dlg.locator("#ed-err")).toContainText("why you confirm");
+  expect(await psql(`select stage from orders where code = ${lit(code)}`)).toBe("awaiting_customer");
+  await dlg.getByLabel("Why do you confirm for the buyer?").fill("Buyer confirmed on Discord");
+  page.once("dialog", (d) => void d.accept());
+  await dlg.getByRole("button", { name: "Confirm for buyer" }).click();
+  await expect.poll(() => psql(`select stage from orders where code = ${lit(code)}`)).toBe("completed");
+  await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
+});

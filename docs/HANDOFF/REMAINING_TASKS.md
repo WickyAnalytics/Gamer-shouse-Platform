@@ -3,7 +3,11 @@
 Written 2026-12-11 from the inspection of repo @ `d2f9d51`. **Refreshed 2026-12-12** against the repo at `3e72792`.
 Work top to bottom: take the lowest ID whose dependencies are done.
 
-**Status check 2026-12-12 (grep of `src/` and `supabase/`):** nothing from T-03 to T-24 and T-26 to T-29 has been started. None of these exist: `orders.stage`, `order_assignments`, `ledger_entries`, `quote_order`, `coupon_usages`, `payout_requests`, a notifications table, booster documents, a password-reset flow, a List/Table desk switch, SQL tests in CI, `.env.example`. The policy "orders admin delete", the team-admin write policies on `items` and `discount_codes`, and the booster scope policy that exposes open-job contacts are unchanged. T-25 (redesign) and T-30 (bundle) are done, see below.
+## Current state (2026-12-19)
+
+**Done:** T-00a to T-05, T-08, T-09, T-10, T-11 (record only), T-16 (full refunds; fix 39 adds partial refunds by hand), T-18 (in-app), T-20, T-22, T-23 (except PROJECT_AUDIT.md). Phases 1–6 of the core-flow plan are done.
+**Open:** T-06 sandbox payments (owner) · T-07 owner settings · BUG-17 and BUG-18 (ask first) · T-12, T-13, T-14 (partly: 36), T-17, T-19, T-21, T-24, T-26 to T-29 · the rest of Phase 14.
+The task descriptions below are the original plan; where they say "not live" or "not started", this section wins.
 
 **Phase 1 DONE and LIVE (2026-12-12; PR #6 merged `109a691`; live has 01–25):** T-03, T-04 and the SEC-6 part of T-05 (migrations 23, 24, 25; see KNOWN_ISSUES). Everything else below is still not started.
 
@@ -33,11 +37,11 @@ Work top to bottom: take the lowest ID whose dependencies are done.
 Every database change is a **new, additive, re-runnable** file in `supabase/` with a test in `supabase/tests/`. Anything that
 drops a policy/column, deletes data, or changes live payments needs george's explicit OK first.
 
-Decisions still open with the owner (ask once, with a recommendation):
-- **D1** Teams = internal squads run by the platform (recommended) → only platform staff set prices/coupons.
-- **D4** Add an `orders.stage` column for the full status list (recommended) instead of widening `status`.
-- **D5** Archive only, no hard delete of orders (recommended).
-- **D6** Default platform commission % (owner's number).
+Decisions still open with the owner:
+- **D6** Platform commission: the code's default is 0%; Phase 14 decided booster shares 60/60/65% (not built).
+- **Protection period:** 3 days in code (and 14 for problem reports); Phase 14 decided a 4-day warranty (not built).
+Decided since: D1 (boosters are members of the platform team), D4 (one stage column), D5 (archive only), D8 (boosters apply).
+
 Decided already: payment before service (2026-12-10); only the admin completes an order after checking a proof
 screenshot, then records the payout with a screenshot (2026-12-10); boosters use job buttons only (18, 2026-12-09).
 
@@ -115,7 +119,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Acceptance:** SQL test: team admin without perms cannot insert/update a service, change a run price, create a code, or
   mark paid; platform staff can.
 
-### T-05 Job board without customer contacts: DONE IN REPO (Phase 3, 2026-12-18), not live until the owner runs 27
+### T-05 Job board without customer contacts: DONE and LIVE (Phase 3)
 - **Done:** `27_job_board.sql`: `job_board()` (game, lines + options, qty/runs, created, ETA, applicant count, estimated
   earnings; no name/e-mail/Discord/notes/client id/order code) and the RESTRICTIVE policy "orders boosters see own jobs
   only" (SEC-5). Tests: `test_job_board.sql` A–B, `tests/e2e/jobs.spec.ts`. Still leaking elsewhere: SEC-15, SEC-16.
@@ -148,7 +152,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Description:** "Forgot password" link → `resetPasswordForEmail` (redirect to `/reset/`) → `updateUser({ password })`.
 - **Database:** none. **Acceptance:** e2e test with the mock; works live with the redirect URL.
 
-### T-09 Order stage (full status list): DONE IN REPO (Phase 2, 2026-12-15), not live until the owner runs 26
+### T-09 Order stage (full status list): DONE and LIVE (Phase 2)
 - **Done:** `26_order_stage.sql`: `orders.stage` with the lowercase names of `MVP_CORE_FLOW_PLAN.md` §5.2 (decision D4,
   2026-12-12 — they replace the uppercase list that was here): awaiting_payment, open, applied (reserved for Phase 3),
   assigned, in_progress, proof_review, changes_requested, awaiting_customer, completed, paid_out, disputed, cancelled,
@@ -158,7 +162,7 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 - **Not done (later phases):** REFUND_PENDING (T-16), `applied` (Phase 3 job board), using `assert_stage` inside the
   order functions (only when a phase changes a rule).
 
-### T-10 Assignment: eligibility, offer/accept, history: DONE IN REPO (Phase 3, 2026-12-18), not live until 27 runs
+### T-10 Assignment: eligibility, offer/accept, history: DONE and LIVE (Phase 3)
 - **Done (decision D8, boosters apply, an admin accepts):** `order_applications` (instead of `order_assignments`),
   `order_release_requests`, `job_settings` (assignment mode apply/first_come, max active jobs), per-booster limit,
   eligibility by `booster_profiles.games`, RPCs `apply_for_job`, `withdraw_application`, `accept_application`,

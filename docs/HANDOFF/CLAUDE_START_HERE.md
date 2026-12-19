@@ -9,6 +9,10 @@ at commit `d2f9d51`, and **refreshed on 2026-12-12** against the repo at `3e7279
 seller marketplace phases 1–3). Phase 4 of the marketplace (`c3713c6`) was merged into `main` afterwards.
 The 2026-12-12 refresh was done by reading code and SQL; the test suites were not re-run.
 
+**2026-12-19: fix 39 (refund from a problem report + confirm for buyer). IN REPO on `fix-39-refund-confirm`, NOT LIVE until the owner runs `39_refund_disputes_admin_confirm.sql` and merges.** Live was checked with a read-only query the same day: 01–36 and 38 present, **37 missing** (the owner was told to run it again). Once 37 and 39 are run: live = 01–39. **Next free migration number: 40.** Phases 1–6 of `MVP_CORE_FLOW_PLAN.md` are done. Details: `KNOWN_ISSUES.md` (BUG-16 to BUG-19).
+
+**Open owner decisions (nothing built):** (1) D6, the platform commission: the code's default is still 0%; Phase 14 decided booster shares of 60/60/65%. (2) The protection period: the code pays boosters after 3 days (and takes problem reports for 14); Phase 14 decided a 4-day warranty.
+
 **Phase 13 (2026-12-19): launch check, in progress.** The owner tests the live journey with `LAUNCH_CHECK.md`; problems found are fixed afterwards. Checked from outside first: 18 public pages answer 200; `captcha`, `payments`, `discord` functions answer; **the `support` function (AI chat) is not deployed on live** (the menu bot does not need it); live payment settings: PayPal off, crypto off, by hand on; anti-spam check on.
 
 **Phase 12 (2026-12-19): LIVE** (merged as c8879e5; GitHub run green including the SQL tests; live = 01–37). Safety net (owner's choice): the published build (CI, or `STRICT_BUILD=1`) retries a failed database read 3 times and then fails instead of publishing starter content; GitHub runs `test:sql:lite` before each deploy (T-22); `docs/SETUP.md` rewritten and `supabase/APPLIED.md` added (T-23, `docs/PROJECT_AUDIT.md` not updated). `37_discord_start_mode.sql` restores 28's Discord Start rule that 35 removed: the owner ran it (not checkable from outside).
@@ -46,13 +50,13 @@ The 2026-12-12 refresh was done by reading code and SQL; the test suites were no
 1. **Inspect the actual repository before changing anything.** Open the files you will touch. Do not trust this handoff
    over the code: if they disagree, the code wins, and you fix the handoff.
 2. **Continue with the highest-priority unfinished task** in `REMAINING_TASKS.md` (lowest ID whose dependencies are done).
-   T-00a, T-00, T-01 and T-02 are done (migrations 19, 20 and 21 are in the repo; 19 and 20 are live, confirmed 2026-12-11). 21 and 22 are in the repo but not confirmed live: check before relying on them. The next open tasks are T-03, T-04 and T-05. **Update 2026-12-15:** 19–25 are live (Phase 1, see `KNOWN_ISSUES.md`); T-09 (one order stage, `26_order_stage.sql`) is done in the repo on `phase-2-stage` and not live until the owner runs 26. New migrations start at `27_`. **Update 2026-12-18:** Phase 2 (26) is merged and live (live = 01–26). Phase 3 (T-05 + T-10, job board) is done in the repo on `phase-3-jobs`: `27_job_board.sql` and the optional `28_discord_assignment_mode.sql`, not live until the owner runs them. **New migrations start at `29_`.**
+   State on 2026-12-19: T-01 to T-05 and T-08 to T-11 are done (T-11 as record-only), T-16 for refunds, T-18 in-app, T-20, T-22. Phases 1–13 are merged; batch 1 of Phase 14 is live. Open: T-06, T-07, the rest of Phase 14 and the items in `REMAINING_TASKS.md` "Current state".
 3. **Preserve all existing functionality.** Do not recreate features that already exist. Reuse the existing components,
    RPC wrappers (`src/lib/supabase/rpc/*`) and SQL functions.
 4. **Never reset the database or delete existing work.** No `drop table`, `drop column`, `truncate`, renames, or data
    deletes without explicit written approval from the owner (george).
 5. **Use safe, additive, idempotent migrations.** New file `supabase/NN_name.sql` with the next free number
-   (**`38_` is next** as of 2026-12-19, Phase 12; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
+   (**`40_` is next** as of 2026-12-19; check `supabase/` for the highest number). Use `create ... if not exists`, `create or replace`, `drop policy if exists`
    + `create policy`. Each new migration must survive running twice (`supabase/tests/run.sh` re-runs 08+).
 6. **Keep the architecture.** Supabase stays (Postgres, Auth, Storage, Realtime, Edge Functions). Do not add Express,
    NestJS or another backend. The site is a **static export**: there are no Next.js API routes or Server Actions.

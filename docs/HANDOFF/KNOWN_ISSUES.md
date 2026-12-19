@@ -31,6 +31,16 @@ Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: S
 
 **Update 2026-12-18 (later): Phase 3 is LIVE.** The owner ran 27 and 28 in the Supabase SQL Editor (27 confirmed from outside: `job_board` and `job_settings_get` exist on live; 28 can only be called by the Discord function, so it is taken from the owner's report). `phase-3-jobs` was merged into `main` as `b778f5b` and the Pages deploy is green. **Live = 01–28.** Next free migration number: 29.
 
+## 0. Found and fixed on 2026-12-19 (fix 39)
+
+| ID | Severity | Issue | State |
+|---|---|---|---|
+| BUG-16 | HIGH | Deciding a problem report as "full refund" marked the order refunded without money moving, and the Refunds tab then refused it. A partial decision recorded nothing and left the payout open. | **Fixed in 39** (not live until the owner runs it). Orders hit before: `supabase/read_only/refund_disputes_check.sql` |
+| BUG-17 | HIGH | After a full refund is completed, `record_payout` can still pay the booster once the protection period has passed (older than 39; `order_payout_problem` does not look at `payment_status`). | Open: changes payout behaviour, ask the owner |
+| BUG-18 | MEDIUM (PayPal is off on live) | A refund sent from the provider's own screen, even a partial one, marks the whole order refunded (`payment_record`). | Open: fix before PayPal is switched on |
+| BUG-19 | LOW | While a decided refund waits, the order keeps its stage: an unstarted one can still be on the job board. Only one refund per order can be recorded in the system. | Accepted for now |
+| BUG-20 | MEDIUM (older than 39; live has it) | `/trust/` pages (reviews, problem reports, refunds, ledger): the page wrapper has the class `trust`, which is also the storefront trust badge style (`30-storefront.css`, `.trust{display:inline-flex…}`). Title, tabs and list sit side by side; on a phone the cards are cut off. | Open: use a computer for these pages. Fix: rename the wrapper class |
+
 ## 1. Security concerns
 
 | ID | Severity | Issue | Evidence | Fix (task) |
@@ -39,7 +49,7 @@ Inspected 2026-12-11, repo @ `d2f9d51`. **Refreshed 2026-12-12** at `3e72792`: S
 | SEC-2 | FIXED (live since 2026-12-11) | Boosters completed orders themselves. Now only the admin completes after checking a proof screenshot and recording the payout. | `20_closeout.sql`, `Closeout.tsx` | Live: owner ran 20 on 2026-12-11 |
 | SEC-3 | FIXED (live since 2026-12-11) | Work could start before payment. Now every new order is pay-first and unpaid orders can't start. | `19_pay_first.sql` | Live: owner ran 19 on 2026-12-11 |
 | SEC-4 | FIXED (LIVE 2026-12-12) | Price control outside the platform. Now RESTRICTIVE policies make `items` writes need the Catalog permission (`item_perm(kind)`) and `discount_codes` writes need the Discounts permission; `save_run` lets only Catalog change `price`/`sale_price` (a leader's new run takes the linked service's price); `check_discount` answers only for the host team. Team-admin policies were NOT dropped, only narrowed. | `24_booster_model.sql`, `test_solo_booster.sql`, `test_runs.sql` | T-04 done |
-| SEC-5 | FIXED IN REPO (Phase 3, 2026-12-18), NOT LIVE until the owner runs 27 | Boosters saw customer name, email and Discord on **open, unassigned** jobs of their team. Now a RESTRICTIVE policy "orders boosters see own jobs only" (function `order_booster_own_job`) hides every order a plain booster is not assigned to; open jobs come only from `job_board()`, which returns no name, e-mail, Discord, notes, client id or order code. Order events, order messages and the closeout follow the orders policy, so they are closed too; `order_view`/`order_views` apply the same rule. Nothing was dropped ("orders booster scope" still exists, the new policy narrows it). | `27_job_board.sql`, `test_job_board.sql` sections A–B, `test_lockdown.sql` | T-05 done in repo |
+| SEC-5 | FIXED (LIVE, Phase 3, `27_job_board.sql`) | Boosters saw customer name, email and Discord on open jobs. | `27_job_board.sql`, `34_privacy.sql` | Done |
 | SEC-6 | FIXED (LIVE 2026-12-12), one path left | `payment_status` could be set by team leaders. Now trigger `orders_zzzzzz_admin_guard` refuses any direct `payment_status` change from an API caller; "Mark paid" is `admin_mark_paid` (Payments permission, note required, order event); status/assignment/archive need the Orders permission or the job buttons. **Remaining path:** `discord_order_action` (Discord "paid/unpaid" buttons, service role via the Edge Function) still lets team leaders flip payment. Left unchanged on purpose (outside Phase 1). | `25_admin_order_rpcs.sql`, `test_admin_orders.sql`, `test_pay_first.sql` | T-04/T-05 partly done |
 | SEC-7 | HIGH | Turnstile secret was pasted in a chat earlier; it must be rotated and saved as `TURNSTILE_SECRET` in Supabase. | Project notes | Owner action, NEEDS VERIFICATION |
 | SEC-8 | MEDIUM | Boosters self-report work units (`join_order`), which sets their share until a lead locks the split. | `06_payouts.sql` `join_order` | T-11 |
@@ -96,7 +106,7 @@ Still not built: boosting categories unified across all games (catalog restructu
 | ID | Severity | Item |
 |---|---|---|
 | TD-1 | MEDIUM | Legacy direct table writes in `src/lib/supabase/table-writes.ts` (orders, items, order messages, discounts, chat KB). Allowed by an owner decision; move behind RPCs gradually. |
-| TD-2 | MEDIUM | CI runs typecheck, lint, unit, build only. SQL tests and Playwright run only locally. |
+| TD-2 | LOW | GitHub runs typecheck, lint, unit tests, `test:sql:lite` and the build. Playwright runs only locally. |
 | TD-3 | LOW | Two booster tables: `boosters` (per-team payout list) and `booster_profiles` (per user). Not linked. |
 | TD-4 | LOW | Order status is split across `status`, `payment_status`, `payment_plan`, `assigned_to`, `archived`. |
 | TD-5 | LOW (probably fixed) | Public JS was 366.1 KB gzip vs about 363 KB budget on 2026-12-11. The Stage 7 commit reports home at 363.2 KB after splitting modules. Not re-measured since the marketplace work; run `npm run build` to confirm. |
