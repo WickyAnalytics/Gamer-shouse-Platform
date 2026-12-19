@@ -29,6 +29,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      # every SQL file on a throwaway in-memory database (no connection to Supabase), then the SQL tests
+      - run: npm run test:sql:lite
       # builds the static site into out/ and fails if a secret name or a private history file ended up in it
       - run: npm run build
       - run: touch out/.nojekyll

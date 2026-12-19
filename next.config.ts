@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 // Target A: GitHub Pages static export. Switching to Vercel (target B) = drop `output`, `images.unoptimized`
-// and use the @supabase/ssr client helper in src/lib/supabase/client.ts (see docs/ARCHITECTURE.md).
+// and use the @supabase/ssr client helper in src/lib/supabase/client.ts.
 const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {

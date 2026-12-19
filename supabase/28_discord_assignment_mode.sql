@@ -1,4 +1,4 @@
--- SUPERSEDED (2026-12-19) by 35_discord_privacy.sql: DO NOT RUN.
+-- Run on live 2026-12-18 (owner's report). 35 later removed its change and 37 brings it back: no need to run this again.
 -- 28_discord_assignment_mode.sql: the Discord "Start" button follows the assignment mode (Phase 3, decision D8).
 -- OPTIONAL and needs the owner's written OK before it runs on live: it changes what a Discord button does.
 -- Needs 27. Safe to run twice. Re-creates one function (same signature); no Edge Function code changes, so nothing has

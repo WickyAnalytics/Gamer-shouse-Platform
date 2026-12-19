@@ -1,69 +1,55 @@
-# Setup and go-live guide (browser only, no command line)
+# Setup and maintenance guide (browser only)
 
-You do everything below in a web browser. Nothing here changes your database or your Edge Functions: SQL files 01–17 and
-`supabase/functions/*` are the same as the live site.
+Updated 2026-12-19. The site is live at https://wickyanalytics.github.io/Gamer-shouse-Platform/. It is a static site on
+GitHub Pages; all data and rules are in Supabase.
 
-## A. Put the new site on GitHub
+## 1. How the site gets published
 
-1. Open your repository on github.com (the one that serves https://wickyanalytics.github.io/Gamer-shouse-Platform/).
-2. Click **Add file → Upload files** and drag the whole content of the new project zip (after unzipping it on your computer)
-   into the page. The folder `.github/workflows` must be included. If your browser hides folders that start with a dot, use
-   **Add file → Create new file**, type `.github/workflows/deploy.yml` as the name and paste the content of that file.
-3. Scroll down and click **Commit changes**.
-4. Keep a copy of the old files first (download the old repository as a zip: **Code → Download ZIP**). Do not delete `legacy/`
-   from the new project until step F says the new site works.
+Every change to the `main` branch starts **Actions → Deploy to GitHub Pages**. It checks the types, the code style, the
+unit tests and every SQL file (on a temporary in-memory database, never on Supabase), then builds the site.
 
-## B. Tell GitHub to publish from Actions
+- Green tick: the new site is online (a few minutes).
+- Red cross: nothing changed online. The old site stays. Open the run and send the red lines to whoever maintains it.
+- "could not read the shop from Supabase": the database could not be reached during the build. Press **Re-run all jobs**.
+  The build stops on purpose so that sample services are never published as yours.
 
-1. Repository → **Settings** → **Pages** (left menu).
-2. Under **Build and deployment → Source** choose **GitHub Actions**.
+New services or games you add on the website show up at once. Their pre-built pages refresh at the next publish
+(**Actions → Deploy to GitHub Pages → Run workflow**).
 
-## C. Add the three public settings
+## 2. Public settings in GitHub
 
-1. Repository → **Settings** → **Secrets and variables** → **Actions** → tab **Variables** → **New repository variable**.
-2. Add these three (name exactly as written):
-   - `NEXT_PUBLIC_SUPABASE_URL` = `https://lheplpdetvmlyhgcxkaq.supabase.co`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = your **anon public** key (Supabase → Project Settings → API → `anon` `public`)
-   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = your Cloudflare Turnstile **site key** (the public one; leave empty if you do not use it)
-3. Never put the service role key, the PayPal secret or any secret here. The build stops if it finds one.
+**Settings → Secrets and variables → Actions → Variables**:
 
-## D. Run it
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase → Project Settings → API → Project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the **anon public** key on the same page
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: the Cloudflare Turnstile **site** key (may be empty)
 
-1. Repository → **Actions** → **Deploy to GitHub Pages** → **Run workflow** (or just commit something to `main`).
-2. Wait for the green tick (about 3–4 minutes). A red cross means a check failed: open it and send me the red lines.
-3. The address is shown at the end of the run, and is still https://wickyanalytics.github.io/Gamer-shouse-Platform/.
+Never put the service role key, a PayPal secret or any other secret here.
 
-## E. What you must check in other websites
+## 3. Database (SQL) files
 
-Your addresses did not change, so most things keep working. Old links such as `.../#/track/GH-ABC123` still work: the new site
-forwards them to `/track/?code=GH-ABC123`. Please check these once:
+The files are in `supabase/`, numbered in order. `supabase/APPLIED.md` records which ones the live database has.
+To run a new one: Supabase → **SQL Editor → New query**, paste the whole file, make sure no text is highlighted, click
+**Run**, and check the message in the last line of the result. Red text means it did not run: copy it.
+Do not run old files again unless you are told to: a later file may have changed what they create.
 
-**Supabase** (supabase.com → your project)
-- Authentication → URL Configuration: **Site URL** = `https://wickyanalytics.github.io/Gamer-shouse-Platform/`
-- Same page, **Redirect URLs**: add `https://wickyanalytics.github.io/Gamer-shouse-Platform/**`
-- Authentication → Attack Protection: leave CAPTCHA as it is now (only turn it on if the Admin page tells you to).
-- Nothing to run in the SQL Editor. Do not re-run old SQL files.
+For a brand-new project, run `01` to the highest number in order. `02_first_team.sql` is not needed.
 
-**PayPal** (developer.paypal.com → your app)
-- Return and cancel addresses are built from "Your site address" in the site: open the site → `/trust/payments/` and make sure it says
-  `https://wickyanalytics.github.io/Gamer-shouse-Platform` (no `#`). The webhook address (the Supabase `payments` function) does not change.
+## 4. Edge Functions
 
-**NOWPayments** (nowpayments.io → Store settings)
-- Success / cancel URLs come from the same "Your site address". The IPN callback address (Supabase function) does not change.
+`captcha`, `payments`, `discord` and `support`. To update one: Supabase → **Edge Functions** → the function → paste
+`supabase/functions/<name>/paste-in-dashboard.ts` → deploy, with **Verify JWT OFF**. Their secrets are set under
+**Edge Functions → Secrets** and never go into GitHub or a chat.
 
-**Discord**
-- Webhooks and the bot keep working. Links inside Discord messages that point to `#/dashboard` or `#/track/...` are forwarded by the new site.
-- If you use the Discord bot, nothing to change in the Discord developer portal.
+- `payments`: `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_WEBHOOK_ID`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`
+- `discord`: `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `SYNC_SECRET`
+- `captcha`: `TURNSTILE_SECRET` (optional)
+- `support`: `ANTHROPIC_API_KEY`
 
-**Cloudflare Turnstile**
-- Domain list must contain `wickyanalytics.github.io`.
+## 5. Other websites
 
-## F. Check that the new site works, then tell me
-
-Open the live site and try: home page, a game page, add to cart, checkout page, sign in, `/dashboard/`, `/hub/`, `/roles/`,
-`/support/`, `/trust/reviews/`, the chat bubble. Then tell me "it works" and I will remove the `legacy/` folder.
-If something is wrong, do not delete anything: the old site files are still in your downloaded zip.
-
-## Known differences from the old site
-
-See `docs/MIGRATION_NOTES.md` (section "Known differences").
+- **Supabase** → Authentication → URL Configuration: Site URL `https://wickyanalytics.github.io/Gamer-shouse-Platform/`,
+  Redirect URLs include `https://wickyanalytics.github.io/Gamer-shouse-Platform/**`.
+- **PayPal / NOWPayments**: return addresses come from the site address shown on the site's `/trust/payments/` page.
+  Sandbox test before real use: `docs/HANDOFF/T06_SANDBOX_CHECKLIST.md`.
+- **Cloudflare Turnstile**: the domain list includes `wickyanalytics.github.io`.
