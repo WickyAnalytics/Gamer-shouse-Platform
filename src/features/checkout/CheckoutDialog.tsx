@@ -77,6 +77,8 @@ export function CheckoutDialog() {
 
 function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onDone: (d: Done) => void }) {
   const store = useStore().data!;
+  // the Terms and the Refund policy, once the owner has published them (Admin → Pages → Show)
+  const legalLinks = ["terms", "refund"].flatMap((s) => rowsOf(store.catalog, "page").filter((r) => r.visible && r.data.slug === s));
   const close = useUi((u) => u.closeCheckout);
   const disc = useUi((u) => u.disc);
   const setDisc = useUi((u) => u.setDisc);
@@ -244,6 +246,20 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
             </div>
           ) : null}
           <p className="muted">{site.payment_note || "Pay online on the next screen, or by hand on Discord. Nothing is charged until you choose how to pay."}</p>
+          {legalLinks.length ? (
+            <p className="muted" data-agree>
+              By paying you agree to the{" "}
+              {legalLinks.map((p, i) => (
+                <span key={p.data.slug}>
+                  {i ? " and the " : ""}
+                  <Link href={routes.page(p.data.slug)} target="_blank" rel="noopener">
+                    {p.data.title}
+                  </Link>
+                </span>
+              ))}
+              .
+            </p>
+          ) : null}
           <div className="disc">
             <label>
               Discount code

@@ -217,3 +217,35 @@ test("no fixed price: Ask for a price opens the chat, the database refuses a $0 
   );
   expect(err).toMatch(/no fixed price/);
 });
+
+// 41: the legal pages are hidden drafts until the owner presses Show; then the footer and the checkout link them
+test("legal pages: hidden drafts, then linked from the footer and the checkout once shown", async ({ page }) => {
+  const slugs = `('terms', 'refund', 'privacy')`;
+  const openStep2 = async () => {
+    await page.goto(`./service/${RAID}/`);
+    await page.locator("aside.build [data-act=svc-buy]").click();
+    await fillDetails(page);
+    await page.locator("#order-form [data-step-go='2']").click();
+    await expect(page.locator('#order-form [data-panel="2"]')).toBeVisible();
+  };
+  await psql(`update items set visible = false where kind = 'page' and data->>'slug' in ${slugs}`);
+  await openStep2();
+  await expect(page.locator("[data-agree]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#footer")).not.toContainText("coming soon");
+  try {
+    await psql(`update items set visible = true where kind = 'page' and data->>'slug' in ${slugs}`);
+    await openStep2();
+    const agree = page.locator("[data-agree]");
+    await expect(agree).toContainText("By paying you agree to the Terms of Service and the Refund Policy");
+    await expect(agree.getByRole("link", { name: "Refund Policy" })).toHaveAttribute("href", /\/page\/refund\/$/);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#footer").getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+    await page.goto("./page/terms/");
+    await expect(page.getByRole("heading", { name: "Terms of Service" })).toBeVisible();
+    await expect(page.locator("article")).toContainText("confirms itself 4 days after we checked the proof");
+    await expect(page.locator("article")).toContainText("[COMPANY LEGAL NAME]");
+  } finally {
+    await psql(`update items set visible = false where kind = 'page' and data->>'slug' in ${slugs}`);
+  }
+});

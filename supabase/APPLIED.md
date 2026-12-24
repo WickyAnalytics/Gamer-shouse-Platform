@@ -16,3 +16,4 @@ Add a line when a file is run.
 | 38 | yes (2026-12-19) | read-only check |
 | 39 | yes (owner, 2026-12-19) | check the result line "refund fix and confirm-for-buyer ready" |
 | 40 | yes (owner, 2026-12-19; probe: new functions exist) | result line "money rules ready: booster share 60%, protection 4 days" |
+| 41 | not yet | result line "legal pages ready: 3 of 3 exist (hidden until you press Show)" |

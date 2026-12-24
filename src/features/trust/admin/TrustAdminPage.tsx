@@ -61,7 +61,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
   );
   return (
     <StaffGate ok={tabs.length > 0} title="Reviews & problem reports" signedOutText="Sign in first." text="You don't have access to this page.">
-      <div className="wrap support trust">
+      <div className="wrap support trust-admin">
         <div className="sec-head">
           <div>
             {tab === "refunds" ? (

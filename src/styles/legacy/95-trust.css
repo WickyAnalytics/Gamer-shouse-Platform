@@ -107,3 +107,15 @@ nav[aria-label="Legal"] .link-btn{display:block;padding:0;margin-top:6px;text-al
 .tbl th,.tbl td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl th{background:var(--panel2);font-weight:700}
 .tbl tr:last-child td{border-bottom:0}
+
+/* Staff trust pages (/trust/…): the wrapper used to be called .trust, which is also the storefront badge. Now: 44 px
+   targets, tabs that wrap, and nothing wider than the screen. */
+.trust-admin{min-width:0;overflow-x:clip}
+.trust-admin .sup-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.trust-admin .sup-tabs .chip,.trust-admin button,.trust-admin select,.trust-admin input:not([type=checkbox],[type=radio]){min-height:44px}
+.trust-admin input[type=checkbox],.trust-admin input[type=radio]{inline-size:22px;block-size:22px}
+.trust-admin .tbl-wrap,.trust-admin .tr-list{max-inline-size:100%;overflow-x:auto}
+@media (max-width:640px){
+  .trust-admin .tr-filter{flex-wrap:wrap}
+  .trust-admin .tr-filter>*{flex:1 1 100%}
+}
