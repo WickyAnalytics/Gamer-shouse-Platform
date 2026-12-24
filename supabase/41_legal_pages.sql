@@ -214,7 +214,7 @@ This page explains what personal data this site keeps. The data controller is [C
 
 ## Who sees it
 
-Our staff see what they need to run your order. The booster assigned to your order sees the details needed for the job and your game login while they work, but not your e-mail address. We do not sell your data.
+Our staff see what they need to run your order. The booster assigned to your order sees the details needed for the job (for example your Discord name and character details) and your game login while they work. We do not sell your data.
 
 ## Cookies
 
@@ -244,7 +244,7 @@ This page explains what personal data this site keeps. The data controller is [C
 
 ## Who sees it
 
-Our staff see what they need to run your order. The booster assigned to your order sees the details needed for the job and your game login while they work, but not your e-mail address. We do not sell your data.
+Our staff see what they need to run your order. The booster assigned to your order sees the details needed for the job (for example your Discord name and character details) and your game login while they work. We do not sell your data.
 
 ## Cookies
 
