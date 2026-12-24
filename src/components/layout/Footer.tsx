@@ -35,7 +35,6 @@ export function Footer({ mark }: { mark?: React.ReactNode }) {
   const s = shell.site;
   const em = mediaUrl(s.emblem);
   const discord = safeUrl(s.discord);
-  const legal = shell.footerPages.length + pairs(s.legal_links).filter((x) => safeUrl(x.b)).length;
   const socials = pairs(s.socials).filter((x) => safeUrl(x.b)).length;
   return (
     <footer id="footer">
@@ -74,7 +73,6 @@ export function Footer({ mark }: { mark?: React.ReactNode }) {
             </Link>
           ))}
           <Links list={s.legal_links} />
-          {!legal && <span className="muted">Terms and policies are coming soon.</span>}
           <Button variant="link" className="quiet" onClick={openCookieSettings}>
             Cookie settings
           </Button>
