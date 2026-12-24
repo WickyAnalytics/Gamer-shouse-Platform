@@ -17,3 +17,4 @@ Add a line when a file is run.
 | 39 | yes (owner, 2026-12-19) | check the result line "refund fix and confirm-for-buyer ready" |
 | 40 | yes (owner, 2026-12-19; probe: new functions exist) | result line "money rules ready: booster share 60%, protection 4 days" |
 | 41 | yes (owner, 2026-12-24) | result line "legal pages ready: 3 of 3 exist (hidden until you press Show)" |
+| 42 | NO (on branch phase-14-batch-2, not pushed to live yet) | result line from the file; team applications + Make booster/seller buttons |
