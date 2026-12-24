@@ -1,3 +1,4 @@
+-- The protection period is 4 days since 40.
 -- Phase 4 (29_confirm_and_payout_gate.sql): buyer confirmation, protection period, payout gate (decision D9).
 -- Local test database only (run.sh / run-pglite.mjs); everything is rolled back at the end.
 --   A. people, orders that are done and checked
@@ -69,7 +70,7 @@ insert into public.team_members(team_id, user_id, role, display_name) values (pg
 insert into public.platform_roles(user_id, role, perms, preset) values
   (pg4.u('a91'), 'admin', array['payments', 'payouts'], null), (pg4.u('501'), 'admin', array['settings'], null);
 update public.trust_settings set dispute_days = 14;
-select pg4.ok((select protection_days from public.job_settings) = 3, 'default protection period is 3 days');
+select pg4.ok((select protection_days from public.job_settings) = 4, 'default protection period is 4 days (40)');
 select pg4.ok((select gate_start is not null and gate_start <= now() from public.job_settings), '29 recorded when it first ran');
 -- the gate started a month ago, so only completed_at counts (section D moves it to test the orders that were waiting)
 update public.job_settings set gate_start = now() - interval '30 days';
@@ -95,7 +96,7 @@ select pg4.done_order(k) from unnest(array['d1', 'd2', 'd3', 'd4', 'd5', 'd6', '
 select pg4.is('d1', 'awaiting_customer', 'done and checked: waiting for the client');
 
 -- ═══ B. the gate ═════════════════════════════════════════════════════════════════════════════════════════════════
-select pg4.ok(public.order_confirm_due(pg4.o('d1')) = now() + interval '3 days', 'confirms itself 3 days after completion');
+select pg4.ok(public.order_confirm_due(pg4.o('d1')) = now() + interval '4 days', 'confirms itself 4 days after completion');
 select pg4.as_user(pg4.u('a91'));
 select pg4.expect('payout before the client confirms', pg4.pay('d1'), 'Waiting for the client to confirm.*confirms itself on');
 select pg4.as_db();
@@ -117,8 +118,8 @@ select pg4.ok(public.order_tick() = 0, 'nothing is due yet');
 select pg4.ok(not pg4.confirmed('d2'), 'd2 still waits');
 select pg4.age('d2', 2);
 select pg4.ok(public.order_tick() = 0, '2 days later: still nothing');
-select pg4.age('d2', 1);                                        -- 3 days after completion
-select pg4.ok(public.order_tick() = 1, '3 days later: d2 confirms itself');
+select pg4.age('d2', 2);                                        -- 4 days after completion
+select pg4.ok(public.order_tick() = 1, '4 days later: d2 confirms itself');
 select pg4.ok(public.order_tick() = 0, 'a second tick changes nothing');
 select pg4.is('d2', 'completed', 'auto-confirmed');
 select pg4.ok(exists (select 1 from public.order_events where order_id = pg4.id('d2') and kind = 'confirmed' and actor_name = 'System'
@@ -137,11 +138,11 @@ select pg4.is('d3', 'paid_out', 'and paid it');
 -- d4 was completed 10 days ago, long before the gate started (1 hour ago): its period counts from the gate start
 update public.job_settings set gate_start = now() - interval '1 hour';
 select pg4.age('d4', 10);
-select pg4.ok(public.order_confirm_due(pg4.o('d4')) = (select gate_start from public.job_settings) + interval '3 days', 'old order: 3 days from 29''s first run');
+select pg4.ok(public.order_confirm_due(pg4.o('d4')) = (select gate_start from public.job_settings) + interval '4 days', 'old order: 4 days from 29''s first run');
 select pg4.ok(public.order_tick(pg4.id('d4')) = 0, 'old order: not confirmed at once');
 select pg4.as_user(pg4.u('a91')); select pg4.expect('old order: no payout yet', pg4.pay('d4'), 'Waiting for the client'); select pg4.as_db();
-update public.job_settings set gate_start = now() - interval '3 days 1 hour';
-select pg4.ok(public.order_tick(pg4.id('d4')) = 1, 'old order: confirmed 3 days after the gate start');
+update public.job_settings set gate_start = now() - interval '4 days 1 hour';
+select pg4.ok(public.order_tick(pg4.id('d4')) = 1, 'old order: confirmed 4 days after the gate start');
 update public.job_settings set gate_start = now() - interval '30 days';
 
 -- ═══ E. disputes ═════════════════════════════════════════════════════════════════════════════════════════════════
@@ -195,7 +196,7 @@ select pg4.as_db();
 -- ═══ G. buttons and dashboard ════════════════════════════════════════════════════════════════════════════════════
 select pg4.as_user(pg4.u('a91'));
 select pg4.ok(not ('record_payout' = any(pg4.acts('d8'))), 'waiting for the client: no Pay booster button');
-select pg4.ok((select (r->>'payout_wait') like 'Waiting for the client to confirm%' and (r->>'confirm_due')::timestamptz = now() + interval '3 days'
+select pg4.ok((select (r->>'payout_wait') like 'Waiting for the client to confirm%' and (r->>'confirm_due')::timestamptz = now() + interval '4 days'
                  from jsonb_array_elements(public.order_views(array[pg4.id('d8')])) r), 'order_views: why it waits and until when');
 select pg4.ok('record_payout' = any(pg4.acts('d2')), 'confirmed: Pay booster');
 select pg4.ok((select r->>'payout_wait' is null from jsonb_array_elements(public.order_views(array[pg4.id('d2')])) r), 'confirmed: nothing to wait for');
@@ -208,7 +209,7 @@ select pg4.as_db();
 select pg4.as_user(pg4.u('c01'));
 select pg4.put('v8', public.order_view_code(pg4.v('code_d8'))::text);
 select pg4.as_db();
-select pg4.ok((pg4.v('v8')::jsonb->>'confirm_due')::timestamptz = now() + interval '3 days', 'client: the confirmation date');
+select pg4.ok((pg4.v('v8')::jsonb->>'confirm_due')::timestamptz = now() + interval '4 days', 'client: the confirmation date');
 select pg4.ok((select array_agg(s->>'key' order by n) from jsonb_array_elements(pg4.v('v8')::jsonb->'timeline') with ordinality t(s, n))
               = array['paid', 'assigned', 'in_progress', 'proof', 'confirm', 'completed'], 'timeline: the six steps');
 select pg4.ok((select array_agg(s->>'state' order by n) from jsonb_array_elements(pg4.v('v8')::jsonb->'timeline') with ordinality t(s, n))

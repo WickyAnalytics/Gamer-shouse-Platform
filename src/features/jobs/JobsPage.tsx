@@ -175,7 +175,7 @@ export function JobFacts({ j }: { j: JobPublic }) {
 
 const Earnings = ({ v }: { v: number }) => (
   <p className="job-pay">
-    <span>Estimated earnings</span> <b>{money(+(+v).toFixed(2))}</b>
+    <span>You receive</span> <b>{money(+(+v).toFixed(2))}</b>
   </p>
 );
 
@@ -230,8 +230,7 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
         </ul>
       )}
       <p className="muted job-foot">
-        Estimated earnings use today&apos;s split: the order total minus the site&apos;s commission. The site keeps no
-        commission yet, so it is the order total. Customer details appear only once the job is yours.
+        &quot;You receive&quot; is your share of what the customer paid. Customer details appear only once the job is yours.
       </p>
     </>
   );

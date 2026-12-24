@@ -1,4 +1,4 @@
--- 40_team_applications_and_roles.sql: team applications and roles given by an admin. Local test database only; rolled back.
+-- 42_team_applications_and_roles.sql: team applications and roles given by an admin. Local test database only; rolled back.
 \set ON_ERROR_STOP 1
 begin;
 create schema if not exists ta; grant usage on schema ta to anon, authenticated, service_role;

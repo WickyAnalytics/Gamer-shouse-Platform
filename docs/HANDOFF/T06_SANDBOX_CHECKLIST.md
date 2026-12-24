@@ -1,5 +1,9 @@
 # T-06: sandbox payment checklist (owner, browser only)
 
+> **2026-12-24: branch B `polish-legal-ui` (LIVE: owner ran 41, merged as 9d6a8c3, deploy green).** Adds `41_legal_pages.sql` (Terms of Service, Refund Policy, Privacy Policy as hidden draft pages, never overwrites edits), the footer no longer says "coming soon", the checkout says "By paying you agree to the Terms and Refund Policy" once those pages are shown, and BUG-20 (`/trust/` layout on phones) is fixed (wrapper class renamed to `trust-admin`, 44 px targets). **State of the project:** live = 01–40 (after 41: 01–41). Done: Phases 1–13, fix 39, Phase 14 money (40). **Open:** T-06 sandbox payments (owner); paste the new `payments` function only with T-06; fill the legal placeholders (`[COMPANY LEGAL NAME]`, `[CONTACT EMAIL]`, `[COUNTRY]`, `[REFUND TIMING…]`, `[CRYPTO REFUND DETAILS…]`, `[LIABILITY, GAME PUBLISHER RULES AND GOVERNING LAW…]`, `[RETENTION PERIODS…]`), read the three pages and press Show in Admin → Pages; unmerged `phase-14-batch-2` (its file `42_team_applications_and_roles.sql` must be renumbered to 42+ and its table restyle and phone fix are not live). **Next migration: 42.**
+
+> **2026-12-19: Phase 14 money (`40_booster_share_and_money.sql`). LIVE (the owner ran 40; merged as `0908e0c`; the Pages deploy was green; live = 01–40). The new `payments` function is NOT pasted (waits for T-06).** Booster share default 60% of the amount paid (own share per booster: Members → Jobs; only orders first paid after 40); protection 4 days; PayPal partial refunds stay partial (BUG-18, needs the new `payments` function, paste only with T-06); dashboard "Confirm for buyers" (one Discord message). 39 is live. Read-only checks that went with 40: `supabase/read_only/40_*.sql`. Next migration: **41** (the unmerged `phase-14-batch-2` branch also has a file numbered 40: renumber it). The older lines below about open share/protection decisions are superseded.
+
 > **Before switching PayPal to Live:** BUG-18 in `KNOWN_ISSUES.md` must be fixed first (a refund sent from PayPal’s own screen, even a partial one, marks the whole order refunded). Sandbox testing below is fine.
 
 Goal: one PayPal **test** payment and one NOWPayments **test** payment on the live site, both ending as `paid` in the
@@ -62,3 +66,9 @@ function Logs (no keys). Then the agent records the result here and in `REMAININ
 ## Result (fill in)
 - PayPal sandbox: ☐ paid ☐ failed: ____
 - NOWPayments sandbox: ☐ paid ☐ failed: ____
+
+## Partial refund (BUG-18, after 40 and pasting the new `payments` function)
+
+1. Pay a test order with PayPal sandbox.
+2. In PayPal sandbox refund PART of it: the order stays paid, the Refunds tab shows one done partial refund with that amount.
+3. Refund the rest: the order becomes refunded.

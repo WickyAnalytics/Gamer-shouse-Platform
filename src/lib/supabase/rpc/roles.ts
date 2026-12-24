@@ -34,7 +34,7 @@ export const applyAsTeam = (a: Omit<BoosterApplication, "mode" | "teamCode"> & {
     p_team_size: a.teamSize,
     p_note: a.note || null,
   });
-// 40_team_applications_and_roles.sql: an admin gives the role by hand
+// 42_team_applications_and_roles.sql: an admin gives the role by hand
 export const makeBooster = (user: string) => call("admin_make_booster", { p_user: user });
 export const makeSeller = (user: string) => call("admin_make_seller", { p_user: user });
 export const withdrawApplication = () => call("withdraw_booster_application");

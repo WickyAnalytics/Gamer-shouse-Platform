@@ -1,4 +1,4 @@
--- 40_team_applications_and_roles.sql: "I have a team" applications, and admins giving the Booster or Seller role.
+-- 42_team_applications_and_roles.sql: "I have a team" applications, and admins giving the Booster or Seller role.
 -- Needs 10, 22 and 38. Additive and safe to run twice. Two new columns and new functions. Two functions
 -- are re-created with something added and nothing removed: booster_applications_list (also returns team_size and the new
 -- team's name) and booster_application_notify (stays quiet when an admin adds the person).

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ensureUser, lit, mockSupabase, psql } from "./support/mock-supabase";
 import { OWNER_EMAIL } from "./support/auth";
 
-// 40_team_applications_and_roles.sql: a team leader applies with a games drop-down; the owner gives a role by hand.
+// 42_team_applications_and_roles.sql: a team leader applies with a games drop-down; the owner gives a role by hand.
 test.beforeEach(async ({ page }) => {
   await mockSupabase(page);
   await page.addInitScript(() => localStorage.setItem("gh_cookies", JSON.stringify({ choice: "essential", at: Date.now() })));

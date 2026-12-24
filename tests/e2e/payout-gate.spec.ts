@@ -68,7 +68,7 @@ test("admin: no payout while the client hasn't confirmed; Ready to pay out after
 
   // the protection period ends (the "moved clock": the completion date and the gate start set back); the next load confirms it
   await psql(`update job_settings set gate_start = least(gate_start, now() - interval '30 days');
-    update orders set completed_at = now() - interval '4 days' where code = ${lit(code)}`);
+    update orders set completed_at = now() - interval '5 days' where code = ${lit(code)}`);
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect.poll(() => psql(`select stage from orders where code = ${lit(code)}`)).toBe("completed");
   expect(
@@ -90,13 +90,13 @@ test("settings: the buyer protection period (Settings permission)", async ({ pag
   await page.goto("./roles/?tab=jobs");
   const form = page.locator("form.job-settings");
   const days = form.getByLabel("Buyer protection period (days)");
-  await expect(days).toHaveValue("3");
+  await expect(days).toHaveValue("4");
   await days.fill("5");
   await form.getByRole("button", { name: "Save" }).click();
   await expect.poll(() => psql(`select protection_days from job_settings`)).toBe("5");
-  await days.fill("3");
+  await days.fill("4");
   await form.getByRole("button", { name: "Save" }).click();
-  await expect.poll(() => psql(`select protection_days from job_settings`)).toBe("3");
+  await expect.poll(() => psql(`select protection_days from job_settings`)).toBe("4");
 });
 
 test("admin: Confirm for buyer in the order details, with a reason", async ({ page }, info) => {
@@ -115,4 +115,30 @@ test("admin: Confirm for buyer in the order details, with a reason", async ({ pa
   await dlg.getByRole("button", { name: "Confirm for buyer" }).click();
   await expect.poll(() => psql(`select stage from orders where code = ${lit(code)}`)).toBe("completed");
   await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
+});
+
+// 40: the booster share and the bulk "Confirm for buyers"
+test("admin: booster share settings, and confirm several orders for their buyers", async ({ page }, info) => {
+  const a = await doneOrder(`bulk-a-${info.project.name}-${Date.now() % 100000}`);
+  const b = await doneOrder(`bulk-b-${info.project.name}-${Date.now() % 100000}`);
+  await signIn(page);
+  await page.goto("./roles/?tab=jobs");
+  const share = page.getByLabel("Default share (%)");
+  await expect(share).toHaveValue("60");
+  await page.getByRole("button", { name: "Save Default share" }).click();
+  await expect(page.getByText("Saved").first()).toBeVisible();
+  await page.screenshot({ path: `test-results/shares-${info.project.name}.png`, fullPage: true });
+
+  await page.goto("./dashboard/");
+  await page.getByRole("button", { name: "Confirm for buyers" }).click();
+  const dlg = page.getByRole("dialog", { name: "Confirm for buyers" });
+  await dlg.getByRole("checkbox", { name: new RegExp(a) }).check();
+  await dlg.getByRole("checkbox", { name: new RegExp(b) }).check();
+  await dlg.getByLabel(/^Why/).fill("Old orders, checked with the clients");
+  await page.screenshot({ path: `test-results/confirm-${info.project.name}.png` });
+  await dlg.getByRole("button", { name: "Confirm 2 for buyers" }).click();
+  await expect(dlg).toHaveCount(0);
+  await expect
+    .poll(() => psql(`select count(*) from orders where code in (${lit(a)}, ${lit(b)}) and client_confirmed_at is not null`))
+    .toBe("2");
 });

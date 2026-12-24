@@ -1,6 +1,8 @@
 -- Phase 8 (33_refunds.sql): full refunds. Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- this file checks other rules: the booster gets the whole amount (the 60% share of 40 is tested in test_booster_money.sql)
+update public.job_settings set booster_share_percent = 100;
 create schema if not exists rf; grant usage on schema rf to anon, authenticated, service_role;
 create table rf.box (k text primary key, v text); grant all on rf.box to anon, authenticated, service_role;
 create or replace function rf.v(k text) returns text language sql stable as $$ select v from rf.box where box.k = $1 $$;

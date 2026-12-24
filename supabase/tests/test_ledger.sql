@@ -2,6 +2,8 @@
 -- because none changed (test_payout_gate / test_payments still pass). Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- this file checks 32's commission rule, which still applies to orders paid before 40: switch 40's stamp off (rolled back)
+alter table public.orders disable trigger orders_zzzzzz_booster_share;
 create schema if not exists lg; grant usage on schema lg to anon, authenticated, service_role;
 create table lg.box (k text primary key, v text); grant all on lg.box to anon, authenticated, service_role;
 create or replace function lg.v(k text) returns text language sql stable as $$ select v from lg.box where box.k = $1 $$;
