@@ -58,7 +58,7 @@ You are responsible for your account details. What we keep about you is describe
 We may change these terms. The date at the bottom of this page shows the last change.
 $body$::text))
  where kind = 'page' and data->>'slug' = 'terms' and not visible
-   and data->>'body' = $old$## Draft: please review before publishing
+   and data->>'body' = replace($old$## Draft: please review before publishing
 
 These terms explain how orders work on this site.
 
@@ -72,7 +72,7 @@ For piloted orders you give us temporary access to your game account. Do not log
 
 ## Refunds
 
-See the Refund Policy.$old$;
+See the Refund Policy.$old$, E'\r', '');
 insert into public.items(team_id, kind, data, visible, sort_order)
 select (select id from public.teams where is_host limit 1), 'page',
        jsonb_build_object('slug', 'terms', 'title', 'Terms of Service', 'body', $body$**DRAFT: the owner must review this page before it is published. It is not legal advice.**
@@ -156,13 +156,13 @@ Nothing is refunded automatically. While a refund is waiting, the booster is not
 Refunds for marketplace purchases follow the same steps. The marketplace commission is described in the Terms of Service, section 5.
 $body$::text))
  where kind = 'page' and data->>'slug' = 'refund' and not visible
-   and data->>'body' = $old$## Draft: please review before publishing
+   and data->>'body' = replace($old$## Draft: please review before publishing
 
 - Before work starts: full refund.
 - Work started but not finished: refund of the part not delivered.
 - Finished work: no refund, unless the result is not what was ordered.
 
-Report a problem from your order page within the time shown there.$old$;
+Report a problem from your order page within the time shown there.$old$, E'\r', '');
 insert into public.items(team_id, kind, data, visible, sort_order)
 select (select id from public.teams where is_host limit 1), 'page',
        jsonb_build_object('slug', 'refund', 'title', 'Refund Policy', 'body', $body$**DRAFT: the owner must review this page before it is published. It is not legal advice.**
@@ -225,9 +225,9 @@ See the Cookie Policy.
 You can ask us to show, correct or delete your data. Write to [CONTACT EMAIL] from the e-mail address of your account. We delete what we are not required to keep, for example records of payments and refunds that we must keep for accounting. [RETENTION PERIODS: to be filled in by the owner.]
 $body$::text))
  where kind = 'page' and data->>'slug' = 'privacy' and not visible
-   and data->>'body' = $old$## Draft: please review before publishing
+   and data->>'body' = replace($old$## Draft: please review before publishing
 
-We keep your name, e-mail, Discord name and order details to deliver your order and answer you. Piloted logins are encrypted and deleted when the order ends. Chats can be deleted on request. We do not sell your data.$old$;
+We keep your name, e-mail, Discord name and order details to deliver your order and answer you. Piloted logins are encrypted and deleted when the order ends. Chats can be deleted on request. We do not sell your data.$old$, E'\r', '');
 insert into public.items(team_id, kind, data, visible, sort_order)
 select (select id from public.teams where is_host limit 1), 'page',
        jsonb_build_object('slug', 'privacy', 'title', 'Privacy Policy', 'body', $body$**DRAFT: the owner must review this page before it is published. It is not legal advice.**

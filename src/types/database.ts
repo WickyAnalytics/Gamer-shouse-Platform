@@ -2566,6 +2566,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_confirm_for_buyer_bulk: {
+        Args: {
+          p_orders: string[] | null
+          p_reason: string | null
+        };
+        Returns: number;
+      };
       admin_make_booster: {
         Args: {
           p_user: string | null
@@ -2577,13 +2584,6 @@ export type Database = {
           p_user: string | null
         };
         Returns: Json;
-      };
-      admin_confirm_for_buyer_bulk: {
-        Args: {
-          p_orders: string[] | null
-          p_reason: string | null
-        };
-        Returns: number;
       };
       admin_mark_paid: {
         Args: {
