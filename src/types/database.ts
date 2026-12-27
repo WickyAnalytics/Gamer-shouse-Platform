@@ -202,6 +202,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      booster_ranks: {
+        Row: {
+          user_id: string
+          rank: string
+          set_by: string | null
+          set_at: string
+        };
+        Insert: {
+          user_id: string
+          rank: string
+          set_by?: string | null
+          set_at?: string
+        };
+        Update: {
+          user_id?: string
+          rank?: string
+          set_by?: string | null
+          set_at?: string
+        };
+        Relationships: [];
+      };
       booster_shares: {
         Row: {
           user_id: string
@@ -658,6 +679,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      custom_offers: {
+        Row: {
+          id: string
+          token: string
+          booster_id: string
+          title: string
+          description: string | null
+          game: string | null
+          price: number
+          status: string
+          expires_at: string
+          order_id: string | null
+          created_at: string
+        };
+        Insert: {
+          id?: string
+          token?: string
+          booster_id: string
+          title: string
+          description?: string | null
+          game?: string | null
+          price: number
+          status?: string
+          expires_at?: string
+          order_id?: string | null
+          created_at?: string
+        };
+        Update: {
+          id?: string
+          token?: string
+          booster_id?: string
+          title?: string
+          description?: string | null
+          game?: string | null
+          price?: number
+          status?: string
+          expires_at?: string
+          order_id?: string | null
+          created_at?: string
+        };
+        Relationships: [];
+      };
       discount_codes: {
         Row: {
           id: string
@@ -844,6 +907,8 @@ export type Database = {
           commission_percent: number
           booster_share_percent: number
           money_rules_at: string | null
+          legendary_share_percent: number
+          custom_link_share_percent: number
         };
         Insert: {
           id?: number
@@ -856,6 +921,8 @@ export type Database = {
           commission_percent?: number
           booster_share_percent?: number
           money_rules_at?: string | null
+          legendary_share_percent?: number
+          custom_link_share_percent?: number
         };
         Update: {
           id?: number
@@ -868,6 +935,8 @@ export type Database = {
           commission_percent?: number
           booster_share_percent?: number
           money_rules_at?: string | null
+          legendary_share_percent?: number
+          custom_link_share_percent?: number
         };
         Relationships: [];
       };
@@ -2720,9 +2789,28 @@ export type Database = {
         };
         Returns: undefined;
       };
+      booster_legendary_share_save: {
+        Args: {
+          p_percent: number | null
+        };
+        Returns: Json;
+      };
       booster_profile: {
         Args: {
           p_slug: string | null
+        };
+        Returns: Json;
+      };
+      booster_rank_of: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: string;
+      };
+      booster_rank_set: {
+        Args: {
+          p_user: string | null
+          p_rank: string | null
         };
         Returns: Json;
       };
@@ -3355,6 +3443,40 @@ export type Database = {
         };
         Returns: string;
       };
+      custom_offer_accept: {
+        Args: {
+          p_token: string | null
+          p_name: string | null
+          p_discord: string | null
+          p_email: string | null
+        };
+        Returns: string;
+      };
+      custom_offer_cancel: {
+        Args: {
+          p_id: string | null
+        };
+        Returns: undefined;
+      };
+      custom_offer_create: {
+        Args: {
+          p_title: string | null
+          p_description: string | null
+          p_game: string | null
+          p_price: number | null
+        };
+        Returns: Json;
+      };
+      custom_offer_public: {
+        Args: {
+          p_token: string | null
+        };
+        Returns: Json;
+      };
+      custom_offers_mine: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       decline_application: {
         Args: {
           p_application: string | null
@@ -3910,6 +4032,10 @@ export type Database = {
         Returns: Json;
       };
       my_booster_profile: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      my_booster_rank: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };

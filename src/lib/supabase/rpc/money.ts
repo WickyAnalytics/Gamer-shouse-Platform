@@ -3,9 +3,10 @@ import { call } from "../rpc";
 // 40_booster_share_and_money.sql: the booster's share of a boosting order and the bulk "Confirm for buyer".
 export type BoosterShares = {
   default_percent: number;
+  legendary_percent?: number;
   can_edit_default: boolean;
   can_edit_boosters: boolean;
-  boosters: { user_id: string; name: string; percent: number | null }[];
+  boosters: { user_id: string; name: string; percent: number | null; rank?: "pro" | "elite" | "legendary" }[];
 };
 export type WaitingOrder = { id: string; code: string; completed_at: string; total: number; due: string };
 

@@ -9,6 +9,7 @@ import { TabBar } from "@/components/ui/Tabs";
 import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
 import { useAuth } from "@/features/auth/store";
+import { CustomLinks } from "./CustomLinks";
 import { useCtx } from "@/features/auth/use-ctx";
 import { StaffGate } from "@/features/admin/StaffGate";
 import { money } from "@/features/pricing/lib/money";
@@ -37,7 +38,7 @@ import { ago, fmt } from "@/features/orders/types";
 // The booster Jobs page (27_job_board.sql, decision D8): the job board (open, paid jobs for your games, without any
 // customer details), your applications, and your own jobs with their buttons. The database decides everything; this page
 // shows it and refreshes every 30 s while it is open (no Realtime).
-type Tab = "board" | "applications" | "jobs" | "earnings";
+type Tab = "board" | "applications" | "jobs" | "earnings" | "links";
 const POLL = pollEvery(PollMs.jobs);
 
 export function JobsPage() {
@@ -99,6 +100,7 @@ function Jobs() {
           ["applications", `My applications${activeApps ? ` (${activeApps})` : ""}`],
           ["jobs", `My jobs${openJobs ? ` (${openJobs})` : ""}`],
           ["earnings", "My earnings"],
+          ["links", "Custom links"],
         ]}
       />
       <div
@@ -111,13 +113,16 @@ function Jobs() {
               ? "My applications"
               : tab === "earnings"
                 ? "My earnings"
-                : "My jobs"
+                : tab === "links"
+                  ? "Custom links"
+                  : "My jobs"
         }
       >
         {tab === "board" ? <Board q={board} /> : null}
         {tab === "applications" ? <Applications list={apps.data} loading={apps.isPending} /> : null}
         {tab === "jobs" ? <MyJobsList list={jobs.data} loading={jobs.isPending} /> : null}
         {tab === "earnings" ? <MyEarningsPanel /> : null}
+        {tab === "links" ? <CustomLinks /> : null}
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
+import { boosterRankSet, boosterLegendaryShareSave, RANKS, type Rank } from "@/lib/supabase/rpc/ranks";
 import { boosterSharesAdmin, boosterShareDefaultSave, boosterShareSet, type BoosterShares as Data } from "@/lib/supabase/rpc/money";
 
 // Members → Jobs (40): how much of a paid boosting order goes to the booster. The database checks every save:
@@ -21,6 +22,13 @@ export function BoosterShares() {
         site&apos;s part. A change counts for orders paid from now on.
       </p>
       <ShareForm label="Default share (%)" name="Default" value={d.default_percent} can={d.can_edit_default} save={(n) => boosterShareDefaultSave(n!)} required />
+      {d.legendary_percent != null ? (
+        <ShareForm label="Legendary share (%)" name="Legendary" value={d.legendary_percent} can={d.can_edit_default} save={(n) => boosterLegendaryShareSave(n!)} required />
+      ) : null}
+      <p className="muted">
+        Ranks: every booster starts as Pro. Pro and Elite get the default share, Legendary gets the Legendary share. An own share below
+        beats the rank. Custom links are always 70% for the booster, whatever the rank.
+      </p>
       {d.boosters.length ? (
         <div className="tbl-wrap">
           <table className="tbl">
@@ -28,6 +36,7 @@ export function BoosterShares() {
             <thead>
               <tr>
                 <th scope="col">Booster</th>
+                <th scope="col">Rank</th>
                 <th scope="col">Own share (%)</th>
               </tr>
             </thead>
@@ -35,6 +44,9 @@ export function BoosterShares() {
               {d.boosters.map((b) => (
                 <tr key={b.user_id}>
                   <td>{b.name}</td>
+                  <td>
+                    <RankSelect id={b.user_id} name={b.name} value={b.rank ?? "pro"} can={d.can_edit_boosters} />
+                  </td>
                   <td>
                     <ShareForm label={`Own share for ${b.name} (empty = the default)`} name={b.name} value={b.percent} can={d.can_edit_boosters} save={(n) => boosterShareSet(b.user_id, n)} hideLabel />
                   </td>
@@ -80,5 +92,31 @@ function ShareForm({ label, name, value, can, save, required = false, hideLabel 
         Save
       </button>
     </form>
+  );
+}
+
+function RankSelect({ id, name, value, can }: { id: string; name: string; value: Rank; can: boolean }) {
+  const qc = useQueryClient();
+  const label = RANKS.find((r) => r.value === value)?.label ?? "Pro";
+  if (!can) return <b>{label}</b>;
+  return (
+    <select
+      aria-label={`Rank for ${name}`}
+      value={value}
+      onChange={async (e) => {
+        try {
+          qc.setQueryData(["booster-shares"], await boosterRankSet(id, e.target.value as Rank));
+          toast("Rank saved");
+        } catch (er) {
+          toast((er as Error).message, true);
+        }
+      }}
+    >
+      {RANKS.map((r) => (
+        <option key={r.value} value={r.value}>
+          {r.label}
+        </option>
+      ))}
+    </select>
   );
 }
