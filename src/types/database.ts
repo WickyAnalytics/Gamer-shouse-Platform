@@ -679,6 +679,66 @@ export type Database = {
         };
         Relationships: [];
       };
+      client_points: {
+        Row: {
+          id: string
+          user_id: string
+          pool: string
+          delta: number
+          kind: string
+          order_id: string | null
+          ref: string
+          note: string | null
+          created_at: string
+        };
+        Insert: {
+          id?: string
+          user_id: string
+          pool: string
+          delta: number
+          kind: string
+          order_id?: string | null
+          ref?: string
+          note?: string | null
+          created_at?: string
+        };
+        Update: {
+          id?: string
+          user_id?: string
+          pool?: string
+          delta?: number
+          kind?: string
+          order_id?: string | null
+          ref?: string
+          note?: string | null
+          created_at?: string
+        };
+        Relationships: [];
+      };
+      client_rank_tiers: {
+        Row: {
+          rank: string
+          label: string
+          min_spend: number
+          points_per_dollar: number
+          sort: number
+        };
+        Insert: {
+          rank: string
+          label: string
+          min_spend: number
+          points_per_dollar: number
+          sort: number
+        };
+        Update: {
+          rank?: string
+          label?: string
+          min_spend?: number
+          points_per_dollar?: number
+          sort?: number
+        };
+        Relationships: [];
+      };
       custom_offers: {
         Row: {
           id: string
@@ -1972,6 +2032,24 @@ export type Database = {
         Update: {
           key?: string
           value?: string
+        };
+        Relationships: [];
+      };
+      points_settings: {
+        Row: {
+          id: number
+          boosting_per_1000: number
+          market_per_1000: number
+        };
+        Insert: {
+          id?: number
+          boosting_per_1000?: number
+          market_per_1000?: number
+        };
+        Update: {
+          id?: number
+          boosting_per_1000?: number
+          market_per_1000?: number
         };
         Relationships: [];
       };
@@ -3379,6 +3457,18 @@ export type Database = {
         };
         Returns: undefined;
       };
+      client_rank_for: {
+        Args: {
+          p_spend: number | null
+        };
+        Returns: string;
+      };
+      client_spend: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
+      };
       closeout_states: {
         Args: Record<PropertyKey, never>;
         Returns: string[];
@@ -4040,6 +4130,10 @@ export type Database = {
         Returns: Json;
       };
       my_chats: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      my_client_status: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
