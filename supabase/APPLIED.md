@@ -19,3 +19,4 @@ Add a line when a file is run.
 | 41 | yes (owner, 2026-12-24) | result line "legal pages ready: 3 of 3 exist (hidden until you press Show)" |
 | 42 | yes (owner, 2026-12-27; probe: new functions exist) | result line from the file; team applications + Make booster/seller buttons |
 | 43 | yes (owner, 2026-12-27; probe: new functions exist) | result line "ranks and custom links ready: Legendary 65%, custom links 70% to the booster" |
+| 44 | yes (owner, 2026-12-28; probe: my_client_status exists) | result line "client points ready: 5 ranks, 1000 points = $1.00 boosting / $0.50 market" |

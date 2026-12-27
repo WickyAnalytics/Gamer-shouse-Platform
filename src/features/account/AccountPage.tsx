@@ -17,6 +17,7 @@ import { OrderCard } from "@/features/orders/OrderCard";
 import type { ClientOrder } from "@/features/orders/types";
 import type { SiteData } from "@/features/catalog/types";
 import { openApply } from "./ApplyDialog";
+import { ClientRank } from "./ClientRank";
 
 /** My orders (legacy orders.renderAccount + app.paintAccount): orders, Discord link, add an earlier order, rewards. */
 export function AccountPage() {
@@ -124,7 +125,9 @@ export function AccountPage() {
         </Link>
       </div>
       <ApplyCard isBooster={auth.memberships.length > 0} app={auth.access?.application as Application | null | undefined} games={shell.games.map((g) => g.data.name ?? "")} />
-      <Rewards site={shell.site} orders={orders} />
+      <ClientRank>
+        <Rewards site={shell.site} orders={orders} />
+      </ClientRank>
       {q.isError ? <p className="err">{(q.error as Error).message} (run supabase/04_accounts.sql if this keeps happening)</p> : null}
       {q.isPending ? <p className="muted">Loading your orders…</p> : null}
       {q.isSuccess && !orders.length ? (
