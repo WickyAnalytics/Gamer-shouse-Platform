@@ -184,6 +184,16 @@ function MemberDialog({
   const asClient = (orders ?? []).filter((o) => o.client_id === u.id || (!!o.email && o.email.toLowerCase() === mail));
   const asBooster = (orders ?? []).filter((o) => o.assigned_to === u.id);
   const spent = asClient.filter((o) => o.payment_status === "paid").reduce((t, o) => t + +o.total, 0);
+  const give = async (role: "booster" | "seller") => {
+    if (!confirm(`Make ${u.name || u.email} a ${role}? This skips the application.`)) return;
+    try {
+      await (role === "booster" ? R.makeBooster(u.id) : R.makeSeller(u.id));
+      toast(role === "booster" ? "They are a booster now. Ask them to pick their games under My public profile." : "They are a seller now");
+      await onChanged();
+    } catch (e) {
+      toast((e as Error).message || String(e), true);
+    }
+  };
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()} title={u.name || u.email.split("@")[0]}>
       <div className="mem-dlg">
@@ -271,6 +281,18 @@ function MemberDialog({
 
         {u.role === "owner" ? null : (
           <div className="mem-act">
+            {u.confirmed && !u.suspended ? (
+              <>
+                {u.teams.length ? null : (
+                  <button className={btn("ghost sm")} onClick={() => void give("booster")}>
+                    Make booster
+                  </button>
+                )}
+                <button className={btn("ghost sm")} onClick={() => void give("seller")}>
+                  Make seller
+                </button>
+              </>
+            ) : null}
             <button
               className={btn("ghost sm")}
               onClick={async () => {

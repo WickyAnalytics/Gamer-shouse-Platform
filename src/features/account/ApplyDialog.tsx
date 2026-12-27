@@ -4,10 +4,11 @@ import { create } from "zustand";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
-import { applyAsBooster } from "@/lib/supabase/rpc/roles";
+import { GamePicker } from "@/components/ui/GamePicker";
+import { applyAsBooster, applyAsTeam } from "@/lib/supabase/rpc/roles";
 import { useAuth } from "@/features/auth/store";
 
-// "Become a booster" application (legacy roles.openApply). An admin or the team leader reviews it.
+// "Become a booster" application (legacy roles.openApply). An admin reviews it. A team is applied for by its leader.
 const useApply = create<{ games: string[] | null; open: (games: string[]) => void; close: () => void }>((set) => ({
   games: null,
   open: (games) => set({ games }),
@@ -17,13 +18,13 @@ export const openApply = (games: string[]) => useApply.getState().open(games);
 
 export function ApplyDialog() {
   const { games, close } = useApply();
-  const [join, setJoin] = useState(false);
+  const [team, setTeam] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={!!games} onOpenChange={(o) => !o && close()} title="Become a booster" hideTitle>
       <form
-        className="dlg-form editor"
+        className="dlg-form apply"
         onSubmit={async (e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget),
@@ -31,18 +32,16 @@ export function ApplyDialog() {
           setBusy(true);
           setErr("");
           try {
-            await applyAsBooster({
-              mode: join ? "join" : "solo",
-              teamCode: v("code"),
-              games: v("games")
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean),
+            const common = {
+              games: f.getAll("games").map(String),
               rank: v("rank"),
               experience: v("experience"),
               discord: v("discord"),
               note: v("note"),
-            });
+            };
+            if (!common.games.length) throw new Error("Pick the games you play");
+            if (team) await applyAsTeam({ ...common, teamName: v("team_name"), teamSize: v("team_size") });
+            else await applyAsBooster({ ...common, mode: "solo" });
             close();
             toast("Application sent. We'll get back to you.");
             await useAuth.getState().loadRole();
@@ -54,29 +53,35 @@ export function ApplyDialog() {
         }}
       >
         <h3>Become a booster</h3>
-        <p className="muted">Tell us what you play. An admin, or the leader of the team you want to join, reviews it. You&apos;ll see the answer on My orders.</p>
+        <p className="muted">Tell us what you play. An admin reviews it. You&apos;ll see the answer on My orders.</p>
         <fieldset className="acct">
-          <legend>How do you want to work?</legend>
+          <legend>How do you work?</legend>
           <label>
-            <input type="radio" name="mode" value="solo" checked={!join} onChange={() => setJoin(false)} /> On my own (solo booster)
+            <input type="radio" name="mode" value="solo" checked={!team} onChange={() => setTeam(false)} /> I&apos;m solo
           </label>
           <label>
-            <input type="radio" name="mode" value="join" checked={join} onChange={() => setJoin(true)} /> Join a team (I have its team code)
+            <input type="radio" name="mode" value="team" checked={team} onChange={() => setTeam(true)} /> I have a team (I lead it)
           </label>
         </fieldset>
-        <label className="tcode-only" hidden={!join}>
-          Team code
-          <input name="code" maxLength={12} autoComplete="off" style={{ textTransform: "uppercase" }} required={join} />
-        </label>
-        <label>
-          Games you play (comma separated)
-          <input name="games" required list="apply-games" placeholder="AION 2, World of Warcraft" />
-          <datalist id="apply-games">
-            {(games ?? []).map((g) => (
-              <option key={g} value={g} />
-            ))}
-          </datalist>
-        </label>
+        {team ? (
+          <>
+            <label>
+              Team name
+              <input name="team_name" required minLength={2} maxLength={60} autoComplete="off" />
+            </label>
+            <label>
+              Team size
+              <select name="team_size" required defaultValue="">
+                <option value="" disabled>
+                  Choose…
+                </option>
+                <option value="small">Small Team (2–5 members)</option>
+                <option value="community">Community (10+ members)</option>
+              </select>
+            </label>
+          </>
+        ) : null}
+        <GamePicker games={games ?? []} />
         <label>
           Rank, rating or level
           <input name="rank" maxLength={200} placeholder="e.g. Top 100 Gladiator, 3,200 M+ rating" />
