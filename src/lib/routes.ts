@@ -16,6 +16,8 @@ export const routes = {
   checkout: (game?: string) => (game ? `/checkout/?game=${enc(game)}` : "/checkout/"),
   track: (code?: string, pay?: string) =>
     code ? `/track/?code=${enc(code)}${pay ? `&pay=${enc(pay)}` : ""}` : "/track/",
+  /** A booster's custom service link (43_ranks_and_custom_links.sql). */
+  offer: (token?: string) => (token ? `/offer/?t=${enc(token)}` : "/offer/"),
   account: () => "/account/",
   login: () => "/login/",
   signup: () => "/signup/",
