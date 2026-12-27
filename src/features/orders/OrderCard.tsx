@@ -15,6 +15,7 @@ import {
 } from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
 import { PayButtons } from "@/features/payments/PayButtons";
+import { UsePoints } from "@/features/account/UsePoints";
 import { payMethods } from "@/features/payments/PayChips";
 import { OrderChat } from "./OrderChat";
 import { StageBadge } from "./StageBadge";
@@ -229,6 +230,7 @@ const PST: Record<string, string> = {
 /** Pay this order online (the database decides if it can be paid: order_payments in 17_payments.sql). */
 function PayBox({ o }: { o: ClientOrder & { pay?: OrderPay | null } }) {
   const p = o.pay;
+  const [newTotal, setNewTotal] = useState<number | null>(null);
   if (!p) return null;
   const cfg = p.config || {},
     online = buyerCan(o, "pay") && !!p.can_pay && payMethods(cfg).length > 0,
@@ -237,7 +239,8 @@ function PayBox({ o }: { o: ClientOrder & { pay?: OrderPay | null } }) {
   return (
     <section className="pay-box" aria-labelledby={`pay-h-${o.code}`}>
       <h4 id={`pay-h-${o.code}`}>Payment</h4>
-      {online ? <PayButtons cfg={cfg} code={o.code} amount={p.amount} /> : null}
+      {online ? <UsePoints code={o.code} onTotal={setNewTotal} /> : null}
+      {online ? <PayButtons cfg={cfg} code={o.code} amount={newTotal ?? p.amount} /> : null}
       {cfg.manual && p.can_pay !== false ? <p className="muted small">{cfg.manual_text || ""}</p> : null}
       {list.length ? (
         <ul className="pay-list">
