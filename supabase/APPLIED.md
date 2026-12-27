@@ -18,4 +18,4 @@ Add a line when a file is run.
 | 40 | yes (owner, 2026-12-19; probe: new functions exist) | result line "money rules ready: booster share 60%, protection 4 days" |
 | 41 | yes (owner, 2026-12-24) | result line "legal pages ready: 3 of 3 exist (hidden until you press Show)" |
 | 42 | yes (owner, 2026-12-27; probe: new functions exist) | result line from the file; team applications + Make booster/seller buttons |
-| 43 | NO (on branch phase-14-batch-3, waits for the owner) | result line "ranks and custom links ready: Legendary 65%, custom links 70% to the booster" |
+| 43 | yes (owner, 2026-12-27; probe: new functions exist) | result line "ranks and custom links ready: Legendary 65%, custom links 70% to the booster" |
