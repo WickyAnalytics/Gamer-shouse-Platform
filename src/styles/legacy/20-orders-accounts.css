@@ -183,3 +183,7 @@ label small{color:var(--mute);font-size:13px}}
 .proof-grid img{display:block;width:160px;height:110px;object-fit:cover;border:1px solid var(--line,#444);border-radius:6px}
 .proof-grid figcaption{font-size:12px;margin-top:2px;overflow-wrap:anywhere}
 [data-closeout] h4{margin:14px 0 4px}
+
+/* use your points on an unpaid order (45) */
+.use-points { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 12px; display: grid; gap: 8px; justify-items: start; }
+.use-points p { margin: 0; }

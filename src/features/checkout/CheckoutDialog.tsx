@@ -24,6 +24,7 @@ import { cartStep } from "@/features/cart/CartDrawer";
 import { useCart, usePicks } from "@/features/cart/store";
 import { PayChips, payMethods } from "@/features/payments/PayChips";
 import { PayButtons } from "@/features/payments/PayButtons";
+import { UsePoints } from "@/features/account/UsePoints";
 import { VaultForm } from "@/features/orders/VaultForm";
 import { rememberOrder } from "@/features/orders/saved";
 import { useRefreshRuns } from "@/features/runs/use-runs";
@@ -343,6 +344,7 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
   const signed = !!useAuth((a) => a.session);
   const discord = safeUrl(site.discord);
   const [acct, setAcct] = useState<null | "made" | "mail">(null);
+  const [payTotal, setPayTotal] = useState<number | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -396,7 +398,8 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
           <section className="co-paynow" aria-labelledby="co-pay-h">
             <h3 id="co-pay-h">Pay now</h3>
             <p className="muted">Work starts once your payment is confirmed. Pay securely online now, or later from the order page.</p>
-            <PayButtons cfg={payConfig} code={done.code} />
+            <UsePoints code={done.code} onTotal={setPayTotal} />
+            <PayButtons cfg={payConfig} code={done.code} amount={payTotal} />
           </section>
         ) : null}
         <p>

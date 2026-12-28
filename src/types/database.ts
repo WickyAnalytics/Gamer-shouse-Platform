@@ -1684,6 +1684,8 @@ export type Database = {
           stage: string | null
           share_base: number | null
           share_percent: number | null
+          points_used: number
+          points_value: number
         };
         Insert: {
           id?: string
@@ -1735,6 +1737,8 @@ export type Database = {
           stage?: string | null
           share_base?: number | null
           share_percent?: number | null
+          points_used?: number
+          points_value?: number
         };
         Update: {
           id?: string
@@ -1786,6 +1790,8 @@ export type Database = {
           stage?: string | null
           share_base?: number | null
           share_percent?: number | null
+          points_used?: number
+          points_value?: number
         };
         Relationships: [];
       };
@@ -2040,16 +2046,19 @@ export type Database = {
           id: number
           boosting_per_1000: number
           market_per_1000: number
+          max_percent_boosting: number
         };
         Insert: {
           id?: number
           boosting_per_1000?: number
           market_per_1000?: number
+          max_percent_boosting?: number
         };
         Update: {
           id?: number
           boosting_per_1000?: number
           market_per_1000?: number
+          max_percent_boosting?: number
         };
         Relationships: [];
       };
@@ -4435,6 +4444,18 @@ export type Database = {
         };
         Returns: boolean;
       };
+      order_points_quote: {
+        Args: {
+          p_code: string | null
+        };
+        Returns: Json;
+      };
+      order_points_release: {
+        Args: {
+          p_code: string | null
+        };
+        Returns: Json;
+      };
       order_rate_key: {
         Args: Record<PropertyKey, never>;
         Returns: string;
@@ -4490,6 +4511,13 @@ export type Database = {
       order_timeline: {
         Args: {
           o: string | null
+        };
+        Returns: Json;
+      };
+      order_use_points: {
+        Args: {
+          p_code: string | null
+          p_points: number | null
         };
         Returns: Json;
       };
