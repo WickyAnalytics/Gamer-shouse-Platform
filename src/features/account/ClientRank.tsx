@@ -50,7 +50,7 @@ export function ClientRank({ children }: { children?: ReactNode }) {
         </div>
       </dl>
       <p className="muted">
-        1,000 boosting points = {money(s.boosting_per_1000)}, 1,000 marketplace points = {money(s.market_per_1000)}. You can use boosting points to pay part of an unpaid boosting order, before you pay for it. Marketplace points can't be spent yet. Points from an order are taken back if the order is refunded.
+        1,000 boosting points = {money(s.boosting_per_1000)}, 1,000 marketplace points = {money(s.market_per_1000)}. You can use boosting points to pay part of an unpaid boosting order, before you pay for it. Marketplace points can&apos;t be spent yet. Points from an order are taken back if the order is refunded.
       </p>
       <ol className="ladder">
         {s.tiers.map((t) => (
