@@ -63,6 +63,16 @@ On each paid test order: sign in as a booster → the job appears on `/jobs/` (u
 Send the agent: which part failed, the exact on-screen message, the Payment attempts row (status), and the last few lines of the
 function Logs (no keys). Then the agent records the result here and in `REMAINING_TASKS.md` (T-06).
 
+## E. Also test (added 2026-12-28, after batches 4 and 5)
+1. **Points on a PayPal test order.** Sign in as a client who has boosting points (an earlier order confirmed after 44), place a boosting
+   order, open its track page, press **Use … points**. The price drops; the pay button shows the new price. Pay it with PayPal sandbox.
+   Expected: `payments.amount` = the lowered price, the order is paid, and (after the work is done) the booster is still paid on the full price.
+2. **Read-only check after every test:** run `supabase/read_only/t06_payments_check.sql` in the SQL Editor and send me the rows
+   (no secrets are in them).
+3. **Order of work for the new function:** do Part A and B first with the function that is already on live. Only when both are paid, paste
+   `supabase/functions/payments/paste-in-dashboard.ts` (it has the partial-refund fix, BUG-18) as the `payments` function, keep Verify JWT OFF,
+   then run the "Partial refund" test below. Never switch to Live mode as part of this test.
+
 ## Result (fill in)
 - PayPal sandbox: ☐ paid ☐ failed: ____
 - NOWPayments sandbox: ☐ paid ☐ failed: ____
