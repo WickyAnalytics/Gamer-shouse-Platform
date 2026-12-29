@@ -145,10 +145,10 @@ Owner decisions of 2026-12-11 (see `CLAUDE_HANDOFF.md` §3a). These do not repla
 ### T-06 Verify payments end to end in sandbox
 - **Before switching PayPal on:** fix BUG-18 (`KNOWN_ISSUES.md`): a refund from PayPal’s own screen marks the whole order refunded.
 - **Priority:** P0 · **Dependencies:** T-01
-- **Description:** With the owner, run a PayPal sandbox and a NOWPayments sandbox payment on the live site; confirm webhooks
+- **Description:** (2026-12-29: the owner will NOT offer crypto, so PayPal only.) With the owner, run a PayPal sandbox payment on the live site; confirm webhooks
   mark the order paid and that pay-first unlocks Start. Document the result. Do not switch to live mode without the owner.
 - **Reuse:** `supabase/functions/payments`, `/trust/payments`.
-- **Acceptance:** Two sandbox payments recorded in `payments` with `status = paid`, events in `payment_events`.
+- **Acceptance:** One PayPal sandbox payment recorded in `payments` with `status = paid`, events in `payment_events` (crypto dropped by the owner).
 
 ### T-07 Owner configuration checklist
 - **Priority:** P0 · **Dependencies:** none (owner actions)

@@ -1,5 +1,8 @@
 # T-06: sandbox payment checklist (owner, browser only)
 
+> **2026-12-29: the owner decided there will be NO crypto payments.** Skip Part B and every NOWPayments step. Leave "Offer crypto" unticked on `/trust/payments/` (it is off on live now). T-06 is PayPal only: one PayPal sandbox payment recorded as `paid`. The crypto code stays in the repo, switched off.
+
+
 > **2026-12-24: branch B `polish-legal-ui` (LIVE: owner ran 41, merged as 9d6a8c3, deploy green).** Adds `41_legal_pages.sql` (Terms of Service, Refund Policy, Privacy Policy as hidden draft pages, never overwrites edits), the footer no longer says "coming soon", the checkout says "By paying you agree to the Terms and Refund Policy" once those pages are shown, and BUG-20 (`/trust/` layout on phones) is fixed (wrapper class renamed to `trust-admin`, 44 px targets). **State of the project:** live = 01–40 (after 41: 01–41). Done: Phases 1–13, fix 39, Phase 14 money (40). **Open:** T-06 sandbox payments (owner); paste the new `payments` function only with T-06; fill the legal placeholders (`[COMPANY LEGAL NAME]`, `[CONTACT EMAIL]`, `[COUNTRY]`, `[REFUND TIMING…]`, `[CRYPTO REFUND DETAILS…]`, `[LIABILITY, GAME PUBLISHER RULES AND GOVERNING LAW…]`, `[RETENTION PERIODS…]`), read the three pages and press Show in Admin → Pages; unmerged `phase-14-batch-2` (its file `42_team_applications_and_roles.sql` must be renumbered to 42+ and its table restyle and phone fix are not live). **Next migration: 42.**
 
 > **2026-12-19: Phase 14 money (`40_booster_share_and_money.sql`). LIVE (the owner ran 40; merged as `0908e0c`; the Pages deploy was green; live = 01–40). The new `payments` function is NOT pasted (waits for T-06).** Booster share default 60% of the amount paid (own share per booster: Members → Jobs; only orders first paid after 40); protection 4 days; PayPal partial refunds stay partial (BUG-18, needs the new `payments` function, paste only with T-06); dashboard "Confirm for buyers" (one Discord message). 39 is live. Read-only checks that went with 40: `supabase/read_only/40_*.sql`. Next migration: **41** (the unmerged `phase-14-batch-2` branch also has a file numbered 40: renumber it). The older lines below about open share/protection decisions are superseded.
@@ -69,13 +72,13 @@ function Logs (no keys). Then the agent records the result here and in `REMAININ
    Expected: `payments.amount` = the lowered price, the order is paid, and (after the work is done) the booster is still paid on the full price.
 2. **Read-only check after every test:** run `supabase/read_only/t06_payments_check.sql` in the SQL Editor and send me the rows
    (no secrets are in them).
-3. **Order of work for the new function:** do Part A and B first with the function that is already on live. Only when both are paid, paste
+3. **Order of work for the new function:** do Part A first with the function that is already on live. Only when it is paid, paste
    `supabase/functions/payments/paste-in-dashboard.ts` (it has the partial-refund fix, BUG-18) as the `payments` function, keep Verify JWT OFF,
    then run the "Partial refund" test below. Never switch to Live mode as part of this test.
 
 ## Result (fill in)
 - PayPal sandbox: ☐ paid ☐ failed: ____
-- NOWPayments sandbox: ☐ paid ☐ failed: ____
+- NOWPayments sandbox: not needed (no crypto)
 
 ## Partial refund (BUG-18, after 40 and pasting the new `payments` function)
 
