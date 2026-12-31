@@ -130,6 +130,38 @@ test("a pending refund stops the payout; a client cannot ask for one", async ({ 
   ).not.toContain("refund");
 });
 
+test("a partial refund of a marketplace sale lowers the seller's share (54)", async ({ page }, info) => {
+  const tag = `mk-${info.project.name}-${Date.now() % 100000}`;
+  const code = `MK-${tag}`.toUpperCase();
+  const seller = await ensureUser(`${tag}@e2e.test`, "Part Seller");
+  const buyer = await ensureUser(`${tag}-buyer@e2e.test`, "Part Buyer");
+  await psql(`insert into sellers(user_id, display_name, slug) values (${lit(seller)}, ${lit("Part " + tag)}, ${lit(tag)});
+    insert into orders(code, team_id, client_id, customer_name, items, total, kind) select ${lit(code)}, id, ${lit(buyer)}, 'Part Buyer', '[]', 100, 'market' from teams where is_host;
+    insert into market_deals(order_id, seller_id, buyer_id, qty, unit_price, gross, commission_percent, commission, seller_amount)
+      select id, ${lit(seller)}, ${lit(buyer)}, 1, 100, 100, 8.99, 8.99, 91.01 from orders where code = ${lit(code)};
+    update orders set payment_status = 'paid' where code = ${lit(code)};
+    insert into refunds(order_id, amount, reason, method, partial) select id, 40, 'Problem report decided: partial refund', 'manual', true from orders where code = ${lit(code)}`);
+  await signIn(page);
+  await page.goto("./trust/refunds/");
+  const row = page.locator(`[data-refund="${code}"]`);
+  await row.getByRole("button", { name: "Mark refunded" }).press("Enter"); // BUG-20, as below
+  const dlg = page.getByRole("dialog");
+  await expect(dlg).toContainText("the seller is paid as if the sale was that much smaller");
+  await dlg.getByLabel("How you sent it").fill("Cash, receipt 13");
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await expect(row).toContainText("Refunded");
+  expect(await psql(`select commission || ' ' || seller_amount from market_deals d join orders o on o.id = d.order_id where o.code = ${lit(code)}`)).toBe("5.39 54.61");
+
+  await page.evaluate(() => localStorage.clear());
+  await signIn(page, `${tag}@e2e.test`);
+  await page.goto("./sell/");
+  await page.getByRole("tab", { name: "Sales" }).click();
+  const sale = page.locator(`[data-sale="${code}"]`);
+  await expect(sale).toContainText("Sent back to the buyer");
+  await expect(sale).toContainText("$54.61");
+  await axe(page);
+});
+
 test("a partial refund from a problem report: payout waits for the recorded amount", async ({ page }, info) => {
   const tag = `pt-${info.project.name}-${Date.now() % 100000}`;
   const code = await paidOrder(tag, false);

@@ -54,7 +54,7 @@ export function RefundsPanel() {
         order paid by hand, send the money back yourself, then press <b>Mark refunded</b>. When a full refund is done the
         order becomes “Refunded”, the booster’s earning is reversed in the ledger and the buyer gets a message. A{" "}
         <b>partial</b> refund comes from a problem report: you send it by hand and write the amount; the order stays paid
-        and the booster’s earning does not change. While a refund is waiting, the booster can’t be paid.
+        and the booster’s earning does not change. On a marketplace sale the seller’s share goes down with it. While a refund is waiting, the booster can’t be paid.
       </p>
       <form
         id="rf-new"
@@ -143,8 +143,11 @@ function openPartial(
     <>
       <h3>Partial refund for {r.order}</h3>
       <p className="muted">
-        Send the money to the customer first. The order stays paid and the booster keeps the full earning. This cannot be
-        undone.
+        Send the money to the customer first. The order stays paid and{" "}
+        {r.market
+          ? "the seller is paid as if the sale was that much smaller"
+          : "the booster keeps the full earning"}
+        . This cannot be undone.
       </p>
       <label>
         Amount you sent ($)

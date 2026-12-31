@@ -19,4 +19,7 @@ File `supabase/53_seller_ranks.sql`. Owner's decisions of 2026-12-19.
   with the same fee and no such check; the website does not use it any more.
 - The numbers: Members → Marketplace → Commission & protection (Settings permission, written to the audit log).
   `market_settings.commission_percent` (the old flat 10%) is not used any more.
-- After a partial refund the seller still gets their full share (rule from 46). Not changed here.
+- Partial refund (54, `54_market_partial_refunds.sql`): when it is recorded as sent, by hand or by PayPal, commission and seller share are
+  worked out again from what is left ($100 sale, $40 back = a $60 sale). `gross` stays, `refunded` in `seller_orders` shows the rest. If the
+  seller was already paid, recording by hand is refused; a PayPal report is kept and the admins get a bell message. Marketplace refunds are
+  not written in `ledger_entries` any more. Boosters keep their full earning after a partial refund, as before.

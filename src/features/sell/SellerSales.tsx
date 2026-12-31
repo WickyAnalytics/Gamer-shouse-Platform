@@ -96,6 +96,12 @@ function Sale({ s }: { s: SellerSale }) {
           <dt>Buyer paid</dt>
           <dd>{money(s.gross)}</dd>
         </div>
+        {+(s.refunded ?? 0) > 0 ? (
+          <div>
+            <dt>Sent back to the buyer</dt>
+            <dd>−{money(s.refunded)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>Commission</dt>
           <dd>−{money(s.commission)}</dd>

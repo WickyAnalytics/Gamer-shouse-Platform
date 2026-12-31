@@ -238,6 +238,8 @@ export type SellerSale = {
   unit_price: number;
   gross: number;
   commission: number;
+  /** 54: sent back to the buyer; commission and seller_amount are already worked out from the rest */
+  refunded?: number;
   seller_amount: number;
   delivered_at: string | null;
   delivery_note: string | null;
