@@ -310,7 +310,7 @@ select rd.ok(not rd.on_board('g1'), 'off the board while the refund waits');
 select rd.expect('apply', format('select public.apply_for_job(%L)', rd.id('g1')), 'no longer open');
 select rd.as_user(rd.u('a95'));
 select rd.expect('a lead cannot start it', format('select public.start_job(%L)', rd.id('g1')), 'being refunded');
-select rd.ok(not (public.order_view(rd.id('g1'))->'actions' ? 'start_job'), 'no Start button');
+select rd.ok(public.order_view(rd.id('g1')) is null and not exists (select 1 from jsonb_array_elements(public.team_orders()) x where x->'actions' ? 'start_job'), 'no Start button');   -- 48: a leader has the team list
 select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g1'), rd.u('b02'), 'test');
 select rd.as_user(rd.u('b02'));
 select rd.expect('nor the assigned booster', format('select public.start_job(%L)', rd.id('g1')), 'being refunded');
@@ -376,7 +376,11 @@ select rd.expect('finalize: waiting refund', format('select public.lock_split(%L
 select rd.expect('finalize: refunded', format('select public.lock_split(%L, true)', rd.id('h5')), 'was refunded');
 -- h6 is paid with "Pay booster"
 select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_h6'));
+-- 48 (changed on purpose): not while it has a split; the split is taken off first (the row comes back below, like a late draft)
+select rd.as_user(rd.u('a91')); select rd.expect('Pay booster on an order with a split', rd.payout('h6'), 'paid in the Team hub');
+select rd.as_db(); create temp table h6_split as select * from public.order_shares where order_id = rd.id('h6'); delete from public.order_shares where order_id = rd.id('h6');
 select rd.as_user(rd.u('a91')); select public.record_payout(rd.id('h6'), array[rd.v('h6') || '/payout/sent.png'], 40, 'PayPal');
+select rd.as_db(); insert into public.order_shares select * from h6_split;
 select rd.as_user(rd.u('a91'));
 select rd.expect('finalize: already paid', format('select public.lock_split(%L, true)', rd.id('h6')), 'Already paid with');
 -- h7: confirmed by nobody, but the protection period is over (not yet ticked) · ok: confirmed

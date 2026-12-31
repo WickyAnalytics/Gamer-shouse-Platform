@@ -74,7 +74,7 @@ describe("buyer buttons come from `actions`", () => {
 describe("staff buttons come from `actions`", () => {
   const order = (p: Partial<Order> = {}) =>
     ({ id: "o1", code: "GH-1", status: "pending", payment_status: "unpaid", total: 10, archived: false, items: [], customer_name: "Ann", created_at: new Date().toISOString(), ...p }) as unknown as Order;
-  const ctx = (actions: StaffAction[], stage = "open"): Ctx => ({ admin: true, myTeams: [], host: null, acts: { o1: { stage: stage as never, actions } } });
+  const ctx = (actions: StaffAction[], stage = "open"): Ctx => ({ acts: { o1: { stage: stage as never, actions } } });
   const shown = () => [...document.querySelectorAll("[data-oact]")].map((b) => b.getAttribute("data-oact"));
   const draw = (c: Ctx, o = order()) => render(<OrderList orders={[o]} ctx={c} me="me" teams={[]} onAct={() => {}} onPass={() => {}} />);
 
@@ -106,7 +106,7 @@ describe("staff buttons come from `actions`", () => {
     expect(screen.getByText("Proof to check")).toBeTruthy();
   });
   it("shows no action buttons before the database answers", () => {
-    draw({ admin: true, myTeams: [], host: null });
+    draw({});
     expect(shown()).toEqual(["details"]);
     expect(actsOf({}, "o1")).toEqual([]);
   });

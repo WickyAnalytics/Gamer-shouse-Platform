@@ -301,7 +301,9 @@ select os.expect('a booster cannot write stage on their job', format($q$update p
 select os.as_db();
 select os.ok((select stage <> 'paid_out' from public.orders where id = os.id('o3')), 'and it is unchanged');
 select os.as_user(os.u('101'));
-select os.expect('a team leader cannot write stage', format($q$update public.orders set stage = 'completed' where id = %L$q$, os.id('o2')), 'set by the database');
+select os.expect('a team leader cannot write stage', format($q$update public.orders set stage = 'completed' where id = %L$q$, os.id('o2')), 'ok');   -- 48: the row is not readable for them, 0 rows
+select os.as_db();
+select os.ok((select stage <> 'completed' from public.orders where id = os.id('o2')), 'and it is unchanged');
 select os.as_user(os.u('c01'));
 select os.expect('a client cannot write stage', format($q$update public.orders set stage = 'completed' where id = %L$q$, os.id('o2')), 'ok');   -- no update right at all: 0 rows
 select os.as_anon();
@@ -425,7 +427,9 @@ select os.eq(os.check('pay p2', 'p2', 'staff'), '{}', 'payments admin, paid and 
 -- (also) a team leader of the host team
 select os.as_user(os.u('101'));
 select os.same_visibility('leader');
-select os.eq(os.check('leader p2', 'p2', 'staff'), array['start_job', 'take', 'pass'], 'team leader: start, routing; admin buttons need permissions');
+-- 48 (changed on purpose): a leader has the team list, which offers only the buttons that move an order between teams
+select os.ok(public.order_view(os.id('p2')) is null, 'team leader: no order row');
+select os.eq(array(select jsonb_array_elements_text(x->'actions') from jsonb_array_elements(public.team_orders()) x where x->>'id' = os.id('p2')::text), array['take', 'pass'], 'team leader: routing only');
 select os.as_db();
 
 rollback;

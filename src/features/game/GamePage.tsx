@@ -20,7 +20,7 @@ import { HiddenBadge } from "@/features/catalog/components/SectionHead";
 import { useView, type PageSeed } from "@/features/catalog/use-view";
 import { AdminButton } from "@/features/admin/slots";
 import { RunsBox } from "@/features/runs/RunsBox";
-import { canEditRuns } from "@/lib/access";
+import { canEditRuns, has } from "@/lib/access";
 import { useCanBuy } from "@/features/auth/use-me";
 import { CantBuy } from "@/features/auth/CantBuy";
 import { NotFoundBlock } from "@/components/layout/NotFoundBlock";
@@ -126,7 +126,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
                   <AdminButton action="import-prices" arg={d.slug}>
                     Import prices
                   </AdminButton>
-                  {ctx.catalog ? (
+                  {has(ctx.me, "catalog") ? (
                     <AdminButton action="grid" arg={d.slug}>
                       Bulk edit
                     </AdminButton>

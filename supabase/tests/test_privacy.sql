@@ -62,10 +62,11 @@ select pv.as_user(pv.u('c11'));
 select public.join_order(pv.id('o2'), 2);
 select pv.ok(not exists (select 1 from public.orders where id = pv.id('o2')), 'a helper reads no order row');
 
--- D. the team admin still sees everything
+-- D. 48 (changed on purpose): the team leader sees every order and share in the hub, but no order row, client or price
 select pv.as_user(pv.u('c13'));
 select pv.ok(pv.row('o1') is not null and pv.row('o2') is not null, 'admin sees all orders');
 select pv.ok(jsonb_array_length(pv.row('o2')->'shares') = 2, 'admin sees all shares');
-select pv.ok((select count(*) from public.order_shares where order_id = pv.id('o2')) = 2, 'admin reads all share rows');
+select pv.ok(not exists (select 1 from public.orders) and not exists (select 1 from public.order_shares), 'no order rows and no share rows');
+select pv.ok(public.team_ledger(pv.id('host'))::text !~ 'Client One|Client Two|PV-ONE' and jsonb_typeof(pv.row('o2')->'total') = 'null', 'no client name, code or price');
 select pv.as_db();
 rollback;

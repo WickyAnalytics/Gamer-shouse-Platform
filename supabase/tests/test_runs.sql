@@ -153,7 +153,7 @@ select tr.as_user(tr.u('d2')); select tr.expect_error($q$select public.view_orde
 select tr.sql(); update public.orders set payment_status = 'paid' where code = tr.v('o1'); update public.orders set status = 'in_progress' where code = tr.v('o1');   -- pay-first: paid before work starts
 select tr.as_user(tr.u('d3')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'Only the booster assigned'); reset role;
 select tr.as_user(tr.u('d1')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'Only the booster assigned');
-select tr.ok((public.order_login_status(tr.v('o1id')::uuid)->>'has')::boolean and not (public.order_login_status(tr.v('o1id')::uuid)->>'can_view')::boolean, 'the leader sees that details exist, not the details'); reset role;
+select tr.expect_error($q$select public.order_login_status(tr.v('o1id')::uuid)$q$, 'Not allowed'); reset role;   -- 48 (changed on purpose): not even that details exist
 select tr.as_user(tr.u('a')); select tr.expect_error($q$select public.view_order_login(tr.v('o1id')::uuid)$q$, 'Only the booster assigned'); reset role;
 select tr.as_user(tr.u('d2'));
 select tr.ok((public.view_order_login(tr.v('o1id')::uuid))->>'password' = 's3cret!pass', 'the assigned booster can open it while in progress');

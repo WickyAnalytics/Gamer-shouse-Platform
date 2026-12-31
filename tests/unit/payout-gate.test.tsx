@@ -121,9 +121,6 @@ describe("the payout gate on the dashboard", () => {
   } as unknown as Order;
   const ctx = (a: Partial<NonNullable<Ctx["acts"]>[string]>): Ctx =>
     ({
-      admin: true,
-      myTeams: [],
-      host: "t1",
       proof: {},
       acts: { o1: { stage: "awaiting_customer", actions: ["view_proof"], ...a } },
     }) as unknown as Ctx;

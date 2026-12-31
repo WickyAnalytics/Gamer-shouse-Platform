@@ -72,16 +72,21 @@ select tl.expect_error(format($q$select public.submit_job_proof(%L, array['x'])$
 select tl.expect_error(format($q$select public.release_job(%L)$q$, tl.v('id1')), 'only release your own');
 reset role;
 
+-- 48: a direct change that finds no row (the person can't read the order), so nothing is written
+create or replace function tl.no_row(q text) returns void language plpgsql as $$ declare n int; begin execute q; get diagnostics n = row_count; if n <> 0 then raise exception 'expected no row, but % changed: %', n, q; end if; end $$;
+grant execute on function tl.no_row(text) to authenticated;
+
 -- 3. an admin assigns order two to booster one: booster two can't grab it. (25_admin_order_rpcs.sql: a team leader without
 --    platform permissions can no longer change assignment directly; the platform owner assigns through admin_assign.)
 select tl.as_user(tl.u('181'));
-select tl.expect_error(format($q$update public.orders set assigned_to = %L, assigned_name = 'Booster One' where code = %L$q$, tl.u('182'), tl.v('o2')), 'Use the order buttons');
+select tl.no_row(format($q$update public.orders set assigned_to = %L, assigned_name = 'Booster One' where code = %L$q$, tl.u('182'), tl.v('o2')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 reset role;
 select tl.as_user(tl.u('0a'));
 select public.admin_assign(tl.v('id2')::uuid, tl.u('182'), 'test');
 reset role;
 select tl.as_user(tl.u('181'));
-select tl.ok((select count(*) from public.orders where code in (tl.v('o1'), tl.v('o2'), tl.v('o3'))) = 3, 'the leader sees everything');
+-- 48 (changed on purpose): the leader gets the team's list, without contacts or prices, and no order row
+select tl.ok((select count(*) from jsonb_array_elements(public.team_orders()) x where x->>'id' in (tl.v('id1'), tl.v('id2'), tl.v('id3'))) = 3 and not exists (select 1 from public.orders), 'the leader sees the orders of the team in their list');
 reset role;
 select tl.as_user(tl.u('183'));
 select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id2')), 'Another booster');
@@ -114,7 +119,7 @@ select tl.ok((select status = 'pending' and assigned_to is null from public.orde
 -- 6. leaders, webhooks and admins keep their powers
 -- (25: marking paid by hand needs the Payments permission and a note, through admin_mark_paid; a leader without it can't any more)
 select tl.as_user(tl.u('181'));
-select tl.expect_error(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Mark paid');
+select tl.no_row(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, tl.v('o1')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 select tl.expect_error(format($q$select public.admin_mark_paid(%L, 'paid in cash')$q$, tl.v('id1')), 'Payments permission');
 reset role;
 select tl.as_user(tl.u('0a'));

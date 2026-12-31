@@ -59,7 +59,8 @@ test("team leader: reads the ledger, no money buttons, can still add a booster",
   await psql(`update orders set payment_status = 'paid', status = 'completed', completed_at = now() where code = ${lit(code)}`);
   await signIn(page, email);
   await page.goto("./hub/");
-  const row = page.locator("tr[data-oid]", { hasText: code });
+  // 48 (changed on purpose): a leader sees the job reference, not the order code
+  const row = page.locator("tr[data-oid]", { hasText: await psql(`select job_ref(id) from orders where code = ${lit(code)}`) });
   await expect(row).toBeVisible();
   await expect(row.getByRole("checkbox")).toHaveCount(0);
   await expect(row.getByRole("button", { name: "View" })).toBeVisible();

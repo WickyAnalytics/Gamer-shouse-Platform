@@ -1,5 +1,6 @@
 // Staff dashboard logic (legacy console.js applyFilters / renderStats / renderKpis / toCSV). Pure.
 import type { Row } from "@/lib/supabase/table-reads";
+import type { Queue } from "@/lib/access";
 
 export type Order = Row<"orders">;
 /** The reference boosters and Discord see (job_ref, 27_job_board.sql). */
@@ -7,6 +8,22 @@ export const jobRef = (id: string) => "J-" + id.replace(/-/g, "").slice(0, 6).to
 export type OItem = { title: string; qty: number; price?: number | null; opts?: string };
 export const itemsOf = (o: Pick<Order, "items">): OItem[] =>
   Array.isArray(o.items) ? (o.items as unknown as OItem[]) : [];
+/** What one part of the Orders desk holds (access.ts queuesOf). `a` = what order_views sent for the order. */
+export const inQueue = (q: Queue, o: Order, a?: { actions: readonly string[]; release_requested?: boolean }): boolean =>
+  !o.archived &&
+  (q === "check"
+    ? o.stage === "proof_review" || !!a?.release_requested
+    : q === "assign"
+      ? o.stage === "open" || o.stage === "applied"
+      : q === "unpaid"
+        ? o.payment_status === "unpaid" && o.status !== "cancelled"
+        : !!a?.actions.includes("record_payout"));
+export const QUEUE: Record<Queue, string> = {
+  check: "To check",
+  assign: "To assign",
+  unpaid: "Not paid yet",
+  pay: "Ready to pay out",
+};
 export type DashUi = {
   view: "active" | "archive" | "all";
   q: string;
@@ -39,7 +56,8 @@ export function applyFilters(orders: Order[], ui: DashUi): Order[] {
 }
 
 export type Stat = { label: string; n: number; cls: string; status: string; pay: string; team: string };
-export function statsOf(orders: Order[], admin: boolean): Stat[] {
+/** `routes`: the person can give an order to a team */
+export function statsOf(orders: Order[], routes: boolean): Stat[] {
   const live = orders.filter((o) => !o.archived),
     n = (f: (o: Order) => boolean) => live.filter(f).length;
   const s = (label: string, v: number, cls: string, status = "", pay = "", team = ""): Stat => ({
@@ -76,7 +94,7 @@ export function statsOf(orders: Order[], admin: boolean): Stat[] {
       "completed",
       "unpaid",
     ),
-    ...(admin
+    ...(routes
       ? [
           s(
             "Needs a team",

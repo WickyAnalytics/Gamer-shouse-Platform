@@ -85,15 +85,15 @@ reset role;
 
 -- ═══ (b): direct changes to the routed order are now refused ═══
 select sb.as_user(sb.u('a51'));
-select sb.expect('(b) mark paid directly', format($q$update public.orders set payment_status = 'paid' where id = %L$q$, sb.v('id1')), 'Mark paid|Payments permission');
-select sb.expect('(b) assign self directly', format($q$update public.orders set assigned_to = %L, assigned_name = 'x' where id = %L$q$, sb.u('a51'), sb.v('id1')), 'order buttons|Orders permission');
-select sb.expect('(b) start directly', format($q$update public.orders set status = 'in_progress' where id = %L$q$, sb.v('id1')), 'order buttons|Orders permission|paid');
+select sb.expect('(b) mark paid directly', format($q$update public.orders set payment_status = 'paid' where id = %L$q$, sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
+select sb.expect('(b) assign self directly', format($q$update public.orders set assigned_to = %L, assigned_name = 'x' where id = %L$q$, sb.u('a51'), sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
+select sb.expect('(b) start directly', format($q$update public.orders set status = 'in_progress' where id = %L$q$, sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
 select sb.expect('(b) admin_mark_paid needs the Payments permission', format($q$select public.admin_mark_paid(%L, 'trust me')$q$, sb.v('id1')), 'Payments permission');
 select sb.expect('(b) admin_assign needs the Orders permission', format($q$select public.admin_assign(%L, %L, 'self')$q$, sb.v('id1'), sb.u('a51')), 'Orders permission');
-select sb.expect('(b) complete is blocked', format($q$update public.orders set status = 'completed' where id = %L$q$, sb.v('id1')), 'Only an admin can complete|order buttons|not paid yet');
-select sb.expect('(b) archive is blocked', format($q$update public.orders set archived = true where id = %L$q$, sb.v('id1')), 'Only an admin can cancel or archive|order buttons|not paid yet');
+select sb.expect('(b) complete is blocked', format($q$update public.orders set status = 'completed' where id = %L$q$, sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
+select sb.expect('(b) archive is blocked', format($q$update public.orders set archived = true where id = %L$q$, sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
 select sb.expect('(b) admin_archive is blocked', format($q$select public.admin_archive(%L, 'x')$q$, sb.v('id1')), 'Orders permission');
-select sb.expect('(b) cancel is blocked', format($q$update public.orders set status = 'cancelled' where id = %L$q$, sb.v('id1')), 'Only an admin can cancel or archive|order buttons|not paid yet');
+select sb.expect('(b) cancel is blocked', format($q$update public.orders set status = 'cancelled' where id = %L$q$, sb.v('id1')), 'ok0');   -- 48: the row is not readable for them, 0 rows
 select sb.expect('(b) delete order changes nothing', format($q$delete from public.orders where id = %L$q$, sb.v('id1')), 'ok0');
 reset role;
 select sb.ok((select payment_status = 'unpaid' and status = 'pending' and assigned_to is null from public.orders where id = sb.v('id1')::uuid), '(b) the order did not change: still unpaid, pending and unassigned');

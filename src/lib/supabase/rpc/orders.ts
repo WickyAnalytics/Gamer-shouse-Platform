@@ -234,6 +234,25 @@ export const orderView = <T = Json>(orderId: string) =>
   call<"order_view", (T & { stage: OrderStage | null; actions: StaffAction[] }) | null>("order_view", {
     p_order: orderId,
   });
+/** 48: one order of a team the signed-in person leads. No client, no price, no order code. */
+export type TeamOrder = {
+  id: string;
+  ref: string;
+  game: string | null;
+  game_name: string | null;
+  category: string | null;
+  lines: Array<{ title?: string; qty?: number; opts?: string }>;
+  stage: OrderStage | null;
+  archived: boolean;
+  created_at: string;
+  completed_at: string | null;
+  booster: string | null;
+  team_id: string;
+  /** false: the client asked for this team and nobody accepted yet */
+  accepted: boolean;
+  actions: Array<Extract<StaffAction, "take" | "pass" | "accept" | "decline">>;
+};
+export const teamOrders = () => call<"team_orders", TeamOrder[] | null>("team_orders", {}).then((r) => r ?? []);
 /** Staff / booster: stage and actions for the dashboard list (only orders the caller can read). */
 export const orderViews = (ids: string[]) =>
   ids.length

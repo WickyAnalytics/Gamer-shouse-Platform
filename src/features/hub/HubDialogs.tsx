@@ -53,7 +53,8 @@ export function openSplit(r: LedgerRow, bal: Balance[], adm: boolean) {
 function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: boolean; done: (v: boolean | null) => void }) {
   const locked = !!r.locked,
     paid = rstate(r) === "paid",
-    ro = !adm || locked;
+    ro = !adm || locked || paid,
+    prices = r.total != null; // 48: a team leader gets no price, so the shares are shown as the database sent them
   const [o, setO] = useState(() => {
     const d = ruleDefaults(r),
       fresh = !r.shares.length && !r.locked && !r.imported;
@@ -81,7 +82,10 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
   const [err, setErr] = useState("");
   const mode = useRef<"draft" | "final">("draft");
   const free = bal.filter((b) => (b.active || rows.some((x) => x.booster_id === b.id)) && !rows.some((x) => x.booster_id === b.id));
-  const res = useMemo(() => calc({ ...o, total: r.total, house: r.house }, rows), [o, rows, r.total, r.house]);
+  const res = useMemo(() => {
+    const c = calc({ ...o, total: r.total, house: r.house }, rows);
+    return prices ? c : { ...c, rows: c.rows.map((x) => ({ ...x, share: r.shares.find((s) => s.booster_id === x.booster_id)?.share ?? 0 })) };
+  }, [o, rows, r, prices]);
   const set = <K extends keyof typeof o>(k: K, v: (typeof o)[K]) => setO((p) => ({ ...p, [k]: v }));
   const setRow = (i: number, k: "done" | "manual", v: string) =>
     setRows((p) => p.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
@@ -117,7 +121,7 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
     <form className="dlg-form editor" id="sp-form" onSubmit={submit}>
       <Head
         title={`Split · ${r.code}`}
-        sub={`${r.service || r.game_name || ""} · ${usd(r.total)}${r.currency !== "USD" && r.currency ? ` (${fmt(r.orig_price)} ${r.currency})` : ""}`}
+        sub={`${r.service || r.game_name || ""}${prices ? ` · ${usd(r.total)}` : ""}${prices && r.currency !== "USD" && r.currency ? ` (${fmt(r.orig_price)} ${r.currency})` : ""}`}
         done={() => done(null)}
       />
       <div className="ed-body">
@@ -135,6 +139,7 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
             Seats <small>0 = people who worked</small>
             <input name="seats" type="number" min="0" step="1" value={o.seats} disabled={ro} onChange={(e) => set("seats", +e.target.value || 0)} />
           </label>
+          {prices ? (
           <label>
             House % <small>blank = team default</small>
             <input
@@ -148,6 +153,7 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
               onChange={(e) => set("house_percent", e.target.value === "" ? null : +e.target.value)}
             />
           </label>
+          ) : null}
         </div>
         <div className="two">
           <label>
@@ -240,16 +246,18 @@ function SplitView({ r, bal, adm, done }: { r: LedgerRow; bal: Balance[]; adm: b
             </button>
           </div>
         )}
+        {prices ? (
         <div className="sp-sum" id="sp-sum">
           <span>
             Pool <b>{usd(res.pool)}</b>
-            {res.pool < r.total - 0.004 ? <small className="muted"> after {num(o.house_percent ?? r.house)}% house</small> : null}
+            {res.pool < (r.total ?? 0) - 0.004 ? <small className="muted"> after {num(o.house_percent ?? r.house)}% house</small> : null}
           </span>
           <span>
             To boosters <b>{usd(res.paid)}</b>
           </span>
           <span>{res.kept > 0.004 ? <>Team keeps <b>{usd(res.kept)}</b></> : "Fully shared"}</span>
         </div>
+        ) : null}
         <p className="err" id="sp-err" role="alert">
           {err}
         </p>

@@ -33,6 +33,10 @@ insert into public.team_members(team_id, user_id, role, display_name)
   where t.is_host;
 insert into public.platform_roles(user_id, role, perms, preset) values (tc.u('204'), 'admin', array['orders'], null), (tc.u('205'), 'admin', array['payouts'], null);
 
+-- 48: a direct change that finds no row (the person can't read the order), so nothing is written
+create or replace function tc.no_row(q text) returns void language plpgsql as $$ declare n int; begin execute q; get diagnostics n = row_count; if n <> 0 then raise exception 'expected no row, but % changed: %', n, q; end if; end $$;
+grant execute on function tc.no_row(text) to authenticated;
+
 select tc.as_anon();
 insert into tc.box values ('o1', public.create_order('gamers-house', 'wow', 'Close Client', 'cc#1', null, '[]', 'order one', 'after'));
 insert into tc.box values ('o2', public.create_order('gamers-house', 'wow', 'Close Client', 'cc#1', null, '[]', 'order two', 'after'));
@@ -50,7 +54,7 @@ select public.start_job(tc.v('id1')::uuid);
 select tc.expect_error(format($q$select public.complete_job(%L)$q$, tc.v('id1')), 'Send proof');
 reset role;
 select tc.as_user(tc.u('201'));
-select tc.expect_error(format($q$update public.orders set status = 'completed' where code = %L$q$, tc.v('o1')), 'Only an admin can complete');
+select tc.no_row(format($q$update public.orders set status = 'completed' where code = %L$q$, tc.v('o1')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 reset role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select tc.expect_error(format($q$update public.orders set status = 'completed' where code = %L$q$, tc.v('o1')), 'Only an admin can complete');
@@ -118,7 +122,7 @@ select tc.ok(exists (select 1 from public.audit_log where action = 'order.checke
 
 -- 5. a team leader can't reopen a checked order; the admin can untick (back to in progress) and tick again
 select tc.as_user(tc.u('201'));
-select tc.expect_error(format($q$update public.orders set status = 'in_progress' where code = %L$q$, tc.v('o1')), 'Only an admin can reopen');
+select tc.no_row(format($q$update public.orders set status = 'in_progress' where code = %L$q$, tc.v('o1')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 reset role;
 select tc.as_user(tc.u('204'));
 select public.review_order_proof(tc.v('id1')::uuid, false, 'client found a problem');

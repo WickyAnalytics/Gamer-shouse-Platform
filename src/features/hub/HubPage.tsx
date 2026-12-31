@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
 import { useMe } from "@/features/auth/use-me";
-import { canOpen, canPayBoosters, has, takesJobs } from "@/lib/access";
+import { canOpen, canPayBoosters, has, seesMoney, takesJobs } from "@/lib/access";
 import { useStore } from "@/features/catalog/use-store";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { RoleGate } from "@/features/auth/RoleGate";
@@ -88,6 +88,7 @@ function Hub() {
   const me = useMe();
   const money = canPayBoosters(me);
   const adm = lead || has(me, "payouts", "reports");
+  const prices = seesMoney(me); // 48: a team leader sees who worked and what they earn, not what the client paid
   const games = rowsOf({ items: st?.catalog.items ?? [] }, "game").map((g) => ({
     slug: String((g.data as { slug?: string }).slug ?? ""),
     name: String((g.data as { name?: string }).name ?? ""),
@@ -223,7 +224,7 @@ function Hub() {
         <div className="kt ok"><span>{adm ? "Owed to boosters now" : "Owed to you now"}</span><b>{usd(owed)}</b><small>finalized, not paid yet</small></div>
         <div className="kt"><span>Waiting for finalize</span><b>{usd(pend)}</b><small>estimated from drafts</small></div>
         <div className="kt gold"><span>Paid out (net)</span><b>{usd(paid)}</b><small>{num(sumOf(bal, "batches"))} payments</small></div>
-        <div className="kt hot"><span>Orders needing a split</span><b>{todo}</b><small>{money ? "assign boosters, then finalize" : lead ? "a Payouts admin finalizes them" : "report your runs on your orders"}</small></div>
+        <div className="kt hot"><span>Orders without a final split</span><b>{todo}</b><small>{money ? "one booster? use Pay booster on the Orders desk" : lead ? "a Payouts admin finalizes them" : "report your runs on your orders"}</small></div>
       </div>
       <div className="hub-tabs">
         <div className="seg">
@@ -238,7 +239,7 @@ function Hub() {
         {!data.data && !err ? <p className="muted">Loading…</p> : null}
         {data.data && cur_tab === "ledger" ? (
           <Ledger
-            {...{ adm, money, led, rows, filter, setFilter: (f: HubFilter) => { setFilter(f); setSel(new Set()); }, q, setQ, sel, setSel, mine }}
+            {...{ adm, money, prices, led, rows, filter, setFilter: (f: HubFilter) => { setFilter(f); setSel(new Set()); }, q, setQ, sel, setSel, mine }}
             onImport={async () => (await openImport(team, games)) && (setFilter("todo"), await refresh())}
             onCsv={() => download(`ledger-${new Date().toISOString().slice(0, 10)}.csv`, ledgerCsv(rows))}
             onAssign={async () => (await openAssign([...sel], bal)) && (await refresh())}
@@ -265,12 +266,12 @@ function Hub() {
 }
 
 function Ledger(p: {
-  adm: boolean; money: boolean; led: LedgerRow[]; rows: LedgerRow[]; filter: HubFilter; setFilter: (f: HubFilter) => void; q: string;
+  adm: boolean; money: boolean; prices: boolean; led: LedgerRow[]; rows: LedgerRow[]; filter: HubFilter; setFilter: (f: HubFilter) => void; q: string;
   setQ: (s: string) => void; sel: Set<string>; setSel: (s: Set<string>) => void; mine?: Balance;
   onImport: () => void; onCsv: () => void; onAssign: () => void; onFinalize: () => void;
   onSplit: (r: LedgerRow) => void; onJoin: (r: LedgerRow) => void;
 }) {
-  const { adm, money, led, rows, sel } = p;
+  const { adm, money, prices, led, rows, sel } = p;
   const selN = [...sel].filter((id) => led.some((r) => r.id === id)).length;
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => {
@@ -300,6 +301,12 @@ function Ledger(p: {
           </span>
         ) : null}
       </div>
+      {money ? (
+        <p className="muted tiny" data-pay-place>
+          An order is paid in one place. One booster: “Pay booster” on the Orders desk. Several boosters: split it here, and it is paid
+          from the Payouts tab.
+        </p>
+      ) : null}
       {money && selN ? (
         <div className="hub-sel">
           <b>{selN} selected</b>
@@ -317,14 +324,14 @@ function Ledger(p: {
                   <input type="checkbox" aria-label="Select all" checked={allOn} onChange={() => p.setSel(allOn ? new Set([...sel].filter((id) => !rows.some((r) => r.id === id))) : new Set([...sel, ...rows.map((r) => r.id)]))} />
                 </th>
               ) : null}
-              <th>Date</th><th>Order</th><th className="r">Total</th><th className="r">Runs</th><th>Who worked</th><th className="r">House</th><th>Status</th><th />
+              <th>Date</th><th>Order</th>{prices ? <th className="r">Total</th> : null}<th className="r">Runs</th><th>Who worked</th>{prices ? <th className="r">House</th> : null}<th>Status</th><th />
             </tr>
           </thead>
           <tbody>
             {rows.map((r) => {
               const s = rstate(r), [lab, cls] = STATE[s];
-              const pool = r.total * (1 - (r.house ?? 0) / 100), assigned = sumOf(r.shares, "share");
-              const kept = r.split_mode === "manual" || !r.shares.length ? 0 : Math.max(pool - assigned, 0) + (r.total - pool);
+              const total = r.total ?? 0, pool = total * (1 - (r.house ?? 0) / 100), assigned = sumOf(r.shares, "share");
+              const kept = r.split_mode === "manual" || !r.shares.length ? 0 : Math.max(pool - assigned, 0) + (total - pool);
               const joined = p.mine && r.shares.some((x) => x.booster_id === p.mine!.id);
               return (
                 <tr key={r.id} data-oid={r.id}>
@@ -344,10 +351,12 @@ function Ledger(p: {
                       {r.source ? " · from " + r.source : ""}
                     </small>
                   </td>
-                  <td className="r nw">
-                    {usd(r.total)}
-                    {r.currency && r.currency !== "USD" ? <><br /><small className="muted">{fmt(r.orig_price)} {r.currency}</small></> : null}
-                  </td>
+                  {prices ? (
+                    <td className="r nw">
+                      {usd(r.total)}
+                      {r.currency && r.currency !== "USD" ? <><br /><small className="muted">{fmt(r.orig_price)} {r.currency}</small></> : null}
+                    </td>
+                  ) : null}
                   <td className="r">
                     {num(r.runs)}
                     {r.seats ? <><br /><small className="muted">{r.seats} seats</small></> : null}
@@ -363,7 +372,7 @@ function Ledger(p: {
                       <span className="muted">Nobody yet</span>
                     )}
                   </td>
-                  <td className="r nw">{kept > 0.004 ? <span className="muted">{usd(kept)}</span> : null}</td>
+                  {prices ? <td className="r nw">{kept > 0.004 ? <span className="muted">{usd(kept)}</span> : null}</td> : null}
                   <td>
                     <span className={`badge ${cls}`}>{lab}</span>
                     {s === "held" ? (
@@ -394,7 +403,7 @@ function Ledger(p: {
       </div>
       {rows.length ? (
         <p className="muted tiny">
-          {rows.length} orders · total {usd(sumOf(rows, "total"))} · {usd(rows.reduce((a, r) => a + sumOf(r.shares, "share"), 0))} assigned to boosters
+          {rows.length} orders · {prices ? <>total {usd(sumOf(rows, "total"))} · </> : null} {usd(rows.reduce((a, r) => a + sumOf(r.shares, "share"), 0))} assigned to boosters
         </p>
       ) : null}
     </>

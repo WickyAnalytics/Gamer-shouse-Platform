@@ -4241,6 +4241,12 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      team_orders: {
+        Args: {
+          p_limit?: number | null
+        };
+        Returns: Json;
+      };
       my_notifications: {
         Args: {
           p_limit?: number | null

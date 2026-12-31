@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { routes } from "@/lib/routes";
 import { withOwnReason } from "@/features/orders/own-reason";
 import { money } from "@/features/pricing/lib/money";
 import { useEffect, useRef, useState } from "react";
@@ -222,7 +224,7 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
     !c?.payout_sent &&
     (state === "submitted" || state === "checked") &&
     (c?.checked || o.status === "in_progress");
-  const canPay = info.can_pay && !!c?.checked && !c.payout_sent && !busy;
+  const canPay = info.can_pay && !!c?.checked && !c.payout_sent && !busy && !o.split;
   const savePay = () => {
     if (!pick.files.length) return setErr("Add a screenshot of the payment first.");
     const a = amount.current?.value.trim() ? Number(amount.current.value) : null;
@@ -326,6 +328,11 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
             ) : null}
           </span>
         </label>
+        {o.split && !c?.payout_sent ? (
+          <p className="muted" data-paid-in-hub>
+            This order has a split, so it is paid in the <Link href={routes.hub()}>Team hub</Link>.
+          </p>
+        ) : null}
         {!c?.checked && !c?.payout_sent ? (
           <p className="muted">Tick Checked first. Payment comes after the work is checked.</p>
         ) : null}
@@ -377,6 +384,8 @@ export type ProofOrder = {
   total: number;
   share_percent?: number | null;
   house_percent?: number | null;
+  /** 48: the order has a split, so the Team hub pays it */
+  split?: boolean;
 };
 /** Resolves true when proof was sent. */
 export const openSendProof = (o: ProofOrder) =>

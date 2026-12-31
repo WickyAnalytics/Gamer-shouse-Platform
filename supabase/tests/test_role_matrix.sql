@@ -1,5 +1,5 @@
 -- Who may do what (roles and routing). Grows phase by phase. Phase 1: 46_roles_money_and_permissions.sql.
--- Phase 2: 47_buyer_key_and_booster_privacy.sql (section 6 at the end).
+-- Phase 2: 47_buyer_key_and_booster_privacy.sql (section 6). Phase 4: 48_team_desk_and_pay_place.sql (section 7).
 -- Every "must not" is tried by calling the function or the table directly, never through a button.
 -- Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
@@ -81,7 +81,8 @@ select rm.fails('leader: check proof', format('select public.review_order_proof(
 select rm.fails('leader: record payout', rm.pay('m1'), 'Payouts permission');
 update public.orders set house_percent = 0, total = 1 where id = rm.id('m1');
 select rm.ok((rm.o('m1')).total = 100 and (rm.o('m1')).house_percent is distinct from 0, 'leader: writing the money fields directly changes nothing');
-select rm.fails('leader: payment status by hand', format('update public.orders set payment_status = ''unpaid'' where id = %L', rm.id('m1')), 'Payment status changes only');
+update public.orders set payment_status = 'unpaid' where id = rm.id('m1');
+select rm.ok((rm.o('m1')).payment_status = 'paid', 'leader: payment status by hand changes nothing');   -- 48: no row to change
 select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and jsonb_array_length(public.team_balances(rm.id('host'))) > 0 and public.team_batches(rm.id('host')) is not null, 'leader: still reads the hub');
 select rm.as_db();
 -- Discord buttons
@@ -452,11 +453,77 @@ select rm.fails('30 days later: history', format('select public.job_history(%L)'
 -- orders they placed as a client before they became a booster
 select rm.as_db(); insert into public.orders(code, team_id, game_name, customer_name, client_id, items, total, imported) values ('RM-BUY00', rm.id('host'), 'WoW', 'Bo', rm.u('b01'), '[]', 10, true);
 select rm.me(rm.u('b01')); select rm.ok((select count(*) from public.orders) = 1 and jsonb_array_length(public.my_orders()) = 1, 'their own old order stays readable');
--- the team leader still has the hub and the board
-select rm.me(rm.u('d01')); select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and exists (select 1 from public.orders), 'team leader: hub and orders');
+-- the team leader still has the hub and the board (48: through functions, no order rows)
+select rm.me(rm.u('d01')); select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and jsonb_array_length(public.team_orders()) > 0, 'team leader: hub and orders');
 
 -- Discord: the job reference, never the order code
 select rm.as_db();
 select rm.ok(public.discord_order_payload(rm.id('j1'))->'message' is not null and position(rm.code('j1') in (public.discord_order_payload(rm.id('j1'))->'message')::text) = 0
   and position(public.job_ref(rm.id('j1')) in (public.discord_order_payload(rm.id('j1'))->'message')::text) > 0 and public.discord_order_payload(rm.id('j1'))->>'order_id' = rm.id('j1')::text, 'Discord: J-reference in the text, the id for the bot');
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- 7. Phase 4 (48): the team leader's desk, and one place to pay a booster
+-- ═══════════════════════════════════════════════════════════════════════
+select rm.as_db(); select rm.key(null);
+insert into auth.users(id, email, email_confirmed_at) values (rm.u('d02'), 'd02@rm.test', now());
+insert into public.teams(slug, name) values ('rm-second', 'RM Second'); insert into rm.box select 'second', id::text from public.teams where slug = 'rm-second';
+insert into public.team_members(team_id, user_id, role, display_name) values (rm.id('second'), rm.u('d02'), 'owner', 'Second Leader');
+select rm.new('t1', 'open'); select rm.new('t2', 'proof'); select rm.new('t3', 'open'); select rm.new('t4', 'unpaid');
+alter table public.orders disable trigger user;
+update public.orders set customer_name = 'Lena Client', discord = 'lena#7', email = 'lena@rm.test', notes = 'call me on +2010', staff_notes = 'vip' where code like 'RM-T_00';
+update public.orders set fulfil_team = rm.id('second') where id = rm.id('t2'); update public.orders set requested_team = rm.id('second') where id = rm.id('t3');
+alter table public.orders enable trigger user;
+insert into public.order_messages(order_id, team_id, sender, sender_name, body) values (rm.id('t1'), rm.id('host'), 'client', 'Lena Client', 'my number is +2010');
+insert into public.payments(order_id, client_id, provider, mode, amount, status) values (rm.id('t1'), rm.u('c01'), 'paypal', 'sandbox', 100, 'paid');
+create or replace function rm.desk(k text) returns jsonb language sql stable as $$ select x from jsonb_array_elements(public.team_orders()) x where x->>'id' = rm.v(k) $$;
+grant execute on function rm.desk(text) to authenticated, anon;
+
+select rm.me(rm.u('d01'));
+select rm.ok((select array_agg(k order by k) from jsonb_object_keys(rm.desk('t1')) k) = array['accepted', 'actions', 'archived', 'booster', 'category', 'completed_at', 'created_at', 'game', 'game_name', 'id', 'lines', 'ref', 'stage', 'team_id'], 'leader: a fixed list of fields');
+select rm.ok(public.team_orders()::text !~* 'lena|\+2010|c@rm.test|RM-T|vip|"price"|"total"' and rm.desk('t1')->'lines'->0->>'title' = 'Raid', 'leader: the service, no contact, price or code');
+select rm.ok(rm.desk('t1')->>'stage' = 'open' and rm.desk('t4')->>'stage' = 'awaiting_payment', 'leader: the stage');
+select rm.ok(rm.desk('t2') is null and rm.desk('t3') is null, 'leader: not the orders of another team');
+select rm.ok(not exists (select 1 from jsonb_array_elements(public.team_orders()) x, jsonb_array_elements_text(x->'actions') a where a not in ('take', 'pass', 'accept', 'decline')), 'leader: only team buttons');
+select rm.ok(not exists (select 1 from jsonb_array_elements(public.team_orders()) x join public.orders o on o.id::text = x->>'id'), 'leader: no order rows');
+select rm.ok(not exists (select 1 from public.orders) and not exists (select 1 from public.order_messages) and not exists (select 1 from public.order_events)
+ and not exists (select 1 from public.order_login_views), 'leader: no rows of orders, chat, history, payments, reports or login views');
+select rm.fails('leader: payment records', 'select * from public.payments', 'permission denied');
+select rm.fails('leader: problem reports', 'select * from public.disputes', 'permission denied');
+select rm.ok(public.order_view(rm.id('t1')) is null and public.order_views(array[rm.id('t1')]) = '[]'::jsonb, 'leader: nothing from order_view(s)');
+select rm.ok(not exists (select 1 from public.order_closeout) and not public.proof_can_read(rm.v('t2') || '/work/a.png') and not public.proof_can_read(rm.v('t2') || '/payout/a.png'), 'leader: no proof, no payout');
+select rm.fails('leader: game login', format('select public.order_login_status(%L)', rm.id('t1')), 'Not allowed');
+select rm.fails('leader: writes in the order chat', format('insert into public.order_messages(order_id, team_id, sender, sender_name, body) values (%L, %L, ''team'', ''x'', ''y'')', rm.id('t1'), rm.id('host')), 'row-level security');
+select rm.ok((select bool_and(x->'total' = 'null'::jsonb and x->'customer' = 'null'::jsonb and x->'notes' = 'null'::jsonb and x->'house' = 'null'::jsonb and x->'house_percent' = 'null'::jsonb and x->>'code' like 'J-%') from jsonb_array_elements(public.team_ledger(rm.id('host'))) x), 'leader: the hub without client, price and house share');
+select rm.fails('leader: the hub of another team', format('select public.team_ledger(%L)', rm.id('second')), 'Not allowed');
+-- the leader of the other team: their orders, accept or pass back
+select rm.me(rm.u('d02'));
+select rm.ok(rm.desk('t2')->>'stage' = 'proof_review' and rm.desk('t2')->>'booster' = 'b01' and rm.desk('t1') is null, 'second leader: their team only');
+select rm.ok(rm.desk('t3')->'actions' = '["accept", "decline"]'::jsonb, 'second leader: may accept or decline a request');
+select public.route_order(rm.id('t3'), 'accept'); select rm.ok((rm.desk('t3')->>'accepted')::boolean, 'and accepts it');
+-- nobody else has this list
+do $$ declare w text; begin foreach w in array array['b01', 'c01', 'a06', 'a02', '501'] loop perform rm.me(rm.u(w)); perform rm.fails(w || ': team desk', 'select public.team_orders()', 'Not allowed'); end loop; end $$;
+select rm.guest(null); select rm.fails('visitor: team desk', 'select public.team_orders()', 'permission denied');
+select rm.as_db(); insert into public.account_status(user_id, reason) values (rm.u('d02'), 'test');
+select rm.me(rm.u('d02')); select rm.fails('suspended leader', 'select public.team_orders()', 'Not allowed');
+-- a leader who has an order permission works with that permission, and people with one read what they read before
+select rm.as_db(); insert into public.platform_roles(user_id, role, perms) values (rm.u('d01'), 'admin', array['orders']);
+select rm.me(rm.u('d01')); select rm.ok(exists (select 1 from public.orders where id = rm.id('t1')), 'leader with the Orders permission: order rows');
+select rm.as_db(); delete from public.platform_roles where user_id = rm.u('d01');
+do $$ declare w text; begin foreach w in array array['a02', 'a03', 'a04', 'a06', 'a07', 'e01'] loop perform rm.me(rm.u(w)); perform rm.ok(exists (select 1 from public.orders where id = rm.id('t1')), w || ': still reads the order'); end loop; end $$;
+select rm.me(rm.u('a04')); select rm.ok(exists (select 1 from jsonb_array_elements(public.team_ledger(rm.id('host'))) x where x->>'total' = '100' and x->>'customer' is not null), 'Payouts: the hub with prices');
+-- support reads, and changes nothing
+select rm.me(rm.u('a06')); select rm.ok(public.order_views(array[rm.id('t1')])->0->'actions' = '[]'::jsonb, 'support: no buttons');
+select rm.fails('support: the ledger', format('select public.team_ledger(%L)', rm.id('host')), 'Not allowed');
+
+-- one place to pay: a split moves the order to the hub, no split keeps it on the Orders desk
+select rm.new('pp', 'confirmed');
+select rm.me(rm.u('a04'));
+select rm.ok(rm.acts('pp') @> array['record_payout'], 'no split: Pay booster');
+select public.save_shares(rm.id('pp'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bb'), 'done', 1)));
+select rm.ok(not (rm.acts('pp') && array['record_payout']) and public.order_views(array[rm.id('pp')])->0->>'payout_wait' ~ 'Team hub', 'a split: no Pay booster, and the reason');
+select rm.fails('a split: paying on the order', rm.pay('pp'), 'paid in the Team hub');
+select public.save_shares(rm.id('pp'), '[]'); select rm.ok(rm.acts('pp') @> array['record_payout'], 'the split is emptied: Pay booster is back');
+do $$ begin execute rm.pay('pp'); end $$;
+select public.save_shares(rm.id('pp'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bb'), 'done', 1)));
+select rm.fails('paid on the order: not again in the hub', format('select public.lock_split(%L, true)', rm.id('pp')), 'Already paid');
 rollback;
