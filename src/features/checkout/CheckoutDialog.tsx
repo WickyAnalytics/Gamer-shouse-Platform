@@ -6,7 +6,6 @@ import { Modal, ModalClose, ModalTitle } from "@/components/ui/Dialog";
 import { btn } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Progress } from "@/components/ui/Progress";
-import { toast } from "@/components/ui/Toast";
 import { backendEnabled } from "@/lib/env";
 import { color } from "@/lib/color";
 import { cn } from "@/lib/cn";
@@ -34,7 +33,6 @@ import { useRefreshRuns } from "@/features/runs/use-runs";
 import { seatsLeft, type Run } from "@/features/runs/lib/runs";
 import { formPass } from "@/features/spam/turnstile";
 import { rememberClaim } from "./claim";
-import { orderText } from "./lib/order-text";
 import { TeamCodeField, type TeamCodeHandle } from "./TeamCodeField";
 import type { GameRow } from "@/features/catalog/types";
 
@@ -46,7 +44,7 @@ function Steps({ cur }: { cur: number }) {
     </div>
   );
 }
-type Done = { code: string; text: string; piloted: boolean; payable: boolean; email: string };
+type Done = { code: string; piloted: boolean; payable: boolean; email: string };
 
 /** 3-step checkout for one game's cart (legacy render.renderOrder + app.openOrder): 1 Details → 2 Payment → 3 sent.
  *  Only step 2 sends. Prices here are a preview; create_order prices the order again in the database. */
@@ -165,7 +163,6 @@ function OrderForm({ g, startStep, onDone }: { g: GameRow; startStep: 1 | 2; onD
       setDisc(null);
       onDone({
         code,
-        text: orderText(g, lines, { name: v.name ?? "", discord: v.discord ?? "", character: v.character, discount: v.discount, plan: v.plan, message: v.message }, code, tc.name),
         piloted: lines.some((l) => /pilot/i.test(l.optText || "")),
         payable: lines.length > 0 && lines.every((l) => l.p !== null) && sum.total > 0,
         email: v.email ?? "",
@@ -349,24 +346,13 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
   const close = useUi((u) => u.closeCheckout);
   const signed = !!useAuth((a) => a.session);
   const discord = safeUrl(site.discord);
+  const payNow = done.payable && payMethods(payConfig).length > 0;
   const [acct, setAcct] = useState<null | "made" | "mail">(null);
   const [payTotal, setPayTotal] = useState<number | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const text = useRef<HTMLTextAreaElement>(null);
   const codeEl = useRef<HTMLParagraphElement>(null);
   useEffect(() => codeEl.current?.focus(), []);
-  const copy = () => {
-    const t = text.current!;
-    t.select();
-    (navigator.clipboard?.writeText(t.value) ?? Promise.reject()).then(
-      () => toast("Copied"),
-      () => {
-        document.execCommand("copy");
-        toast("Copied");
-      },
-    );
-  };
   const makeAccount = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = e.currentTarget,
@@ -400,7 +386,7 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
         <p className="big-code" tabIndex={-1} ref={codeEl}>
           {done.code}
         </p>
-        {done.payable && payMethods(payConfig).length ? (
+        {payNow ? (
           <section className="co-paynow" aria-labelledby="co-pay-h">
             <h3 id="co-pay-h">Pay now</h3>
             <p className="muted">Work starts once your payment is confirmed. Pay securely online now, or later from the order page.</p>
@@ -409,22 +395,22 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
           </section>
         ) : null}
         <p>
-          Save this order number. <b>Next step:</b> join our Discord and send us the message below, so we can confirm the price, ETA and payment.
+          <b>What happens next:</b>{" "}
+          {payNow
+            ? "pay above, and we find your booster straight away."
+            : "we contact you on Discord or by e-mail about the payment. Work starts once it is paid."}{" "}
+          You don&apos;t need to send us anything.
         </p>
         {signed ? null : <PrivateLink code={done.code} />}
-        <textarea id="order-text" ref={text} rows={7} readOnly aria-label="Order message" value={done.text} />
         <div className="row l">
-          <button type="button" className={btn("ghost")} data-copy onClick={copy}>
-            <Icon name="copy" size={16} /> Copy message
-          </button>
-          {discord ? (
-            <a className={btn("primary")} href={discord} target="_blank" rel="noopener">
-              <Icon name="chat" size={16} /> Open Discord
-            </a>
-          ) : null}
-          <Link className={btn("ghost")} href={routes.track(done.code)} onClick={() => setTimeout(close)}>
+          <Link className={btn(payNow ? "ghost" : "primary")} href={routes.track(done.code)} onClick={() => setTimeout(close)}>
             <Icon name="search" size={16} /> Track this order
           </Link>
+          {discord ? (
+            <a className={btn("ghost")} href={discord} target="_blank" rel="noopener">
+              <Icon name="chat" size={16} /> Questions? Ask on Discord
+            </a>
+          ) : null}
         </div>
         {done.piloted ? <VaultForm code={done.code} st={null} /> : null}
         {signed && !acct ? null : (

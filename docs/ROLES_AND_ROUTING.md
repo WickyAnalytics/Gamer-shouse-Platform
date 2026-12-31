@@ -1,7 +1,7 @@
 # Roles and routing
 
 Who may open what, who sees what at each stage of an order, and what must never happen. Built in five phases
-(SQL files 46 to 49). Last checked against the code: 2026-12-31.
+(SQL files 46 to 50). Last checked against the code: 2026-12-31.
 
 **Two layers.** The website is static, so its page guards only keep things tidy. The real protection is in the database:
 row-level security, plus a check inside every function. A hidden button is never the protection.
@@ -142,9 +142,11 @@ The staff bar and the editing pencils belong to the Staff workspace; "Editing mo
 - **A new field on `orders`** that only a function should set: add it to `orders_direct_fields()` in a new SQL file.
 - **A changed SQL function:** always start from its copy in the highest-numbered file.
 
-## 9. Open points (owner's decision)
+## 9. Decisions after phase 5
 
-- Team leaders can still approve people who apply to join their team in the database (`review_booster_application`). The page is closed to them.
-- Team leaders can still start a job in the database and in Discord.
-- Discord order posts still show the order total.
-- Support can write in the order chat, not only in the support chat.
+Decided by the owner on 2026-12-31 (50):
+
+- Team size and who joins a team do not matter: one booster takes the job. Nothing changed for leaders approving joiners.
+- Pro boosters apply and an admin picks; Elite and Legendary take a paid job at once. A leader starts only a job that is theirs.
+- Discord posts show no total or prices, and an order is posted only once it is paid (`docs/DISCORD.md`).
+- Support may write in the order chat.

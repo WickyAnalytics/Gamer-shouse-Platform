@@ -392,14 +392,20 @@ select jb.ok((select (r->>'ok')::boolean = false and r->>'error' ~* 'apply on th
 select jb.as_db();
 select jb.ok((jb.order('j8')).status = 'pending' and (jb.order('j8')).assigned_to is null, 'nothing changed');
 select jb.as_user(jb.u('a01')); select public.admin_assign(jb.id('j8'), jb.u('b01'), 'picked'); select jb.as_db();
-select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j8'), 'start', '101101101101101101') r) x), 'Discord Start on an assigned order works');
+-- 50, changed on purpose: a leader starts only a job that is theirs; the owner and Orders admins still can
+select jb.ok((select r->>'error' ~* 'Only the booster who has this job' from (select public.discord_order_action(jb.id('j8'), 'start', '101101101101101101') r) x), 'Discord Start: not on somebody else''s job'); select jb.as_db();
+select jb.ok((jb.order('j8')).status = 'pending', 'nothing started');
+insert into public.profiles(user_id, display_name) values (jb.u('a01'), 'Orders') on conflict (user_id) do nothing;
+update public.profiles set discord_id = '102102102102102102' where user_id = jb.u('a01');
+insert into public.team_members(team_id, user_id, role, display_name) values (jb.id('host'), jb.u('a01'), 'admin', 'Orders') on conflict do nothing;
+select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j8'), 'start', '102102102102102102') r) x), 'an Orders admin can');
 select jb.as_db();
 select jb.ok((jb.order('j8')).status = 'in_progress' and (jb.order('j8')).assigned_to = jb.u('b01'), 'and keeps the assigned booster');
 select jb.new_order('j17');
 update public.job_settings set assignment_mode = 'first_come';
-select jb.ok((select (r->>'ok')::boolean from (select public.discord_order_action(jb.id('j17'), 'start', '101101101101101101') r) x), 'first_come: Discord Start takes an open order (as before)');
+select jb.ok((select r->>'error' ~* 'no booster yet' from (select public.discord_order_action(jb.id('j17'), 'start', '101101101101101101') r) x), 'first_come: a free job is taken on the website, not in Discord (50, changed on purpose)');
 select jb.as_db();
-select jb.ok((jb.order('j17')).assigned_to = jb.u('101') and (jb.order('j17')).status = 'in_progress', 'the leader took it');
+select jb.ok((jb.order('j17')).assigned_to is null, 'nobody got it');
 update public.job_settings set assignment_mode = 'apply';
 
 -- every order's stored stage still equals the computed one

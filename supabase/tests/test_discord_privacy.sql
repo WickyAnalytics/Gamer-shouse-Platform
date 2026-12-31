@@ -8,8 +8,8 @@ select 'DP-ONE00000', id, 'wow', 'World of Warcraft', 'Zed Private', 'zed#9999',
   from public.teams where is_host;
 -- the bot's message
 select public.dp_ok(public.discord_order_payload(o.id)::text !~* 'zed|private\.test|555-0199', 'bot message: no name, contact or notes') from public.orders o where code = 'DP-ONE00000';
-select public.dp_ok(public.discord_order_payload(o.id)->'message'->'embeds'->0->>'description' ~ 'A customer requested', 'lead line') from public.orders o where code = 'DP-ONE00000';
-select public.dp_ok(public.discord_order_payload(o.id)::text ~ '\$40' and public.discord_order_payload(o.id)::text ~ 'Raid', 'items and total stay') from public.orders o where code = 'DP-ONE00000';
+select public.dp_ok(public.discord_order_payload(o.id)->'message'->'embeds'->0->>'description' ~ 'World of Warcraft', 'the game is named') from public.orders o where code = 'DP-ONE00000';
+select public.dp_ok(public.discord_order_payload(o.id)::text !~ '\$|40' and public.discord_order_payload(o.id)->'message'->'embeds'->0->>'description' ~ 'Raid ×1', 'services stay, no price or total (50, changed on purpose)') from public.orders o where code = 'DP-ONE00000';
 -- the webhook message (full and short)
 select public.dp_ok((public.order_embed(o, t, 'x', 1, true))::text !~* 'zed|private\.test|555-0199', 'webhook message: no name, contact or notes')
   from public.orders o join public.teams t on t.id = o.team_id where o.code = 'DP-ONE00000';
