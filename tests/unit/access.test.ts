@@ -72,6 +72,7 @@ const TABLE: Record<string, string[]> = {
   "/two-factor/": signedIn,
   "/jobs/": ["booster", "leader"],
   "/me/profile/": ["booster", "leader"],
+  "/me/verify/": signedIn,
   "/dashboard/": ["leader", "support", "orders", "payments", "payouts", ...FULL],
   "/hub/": ["leader", "payouts", "reports", ...FULL],
   "/support/": ["support", "ai", ...FULL],
@@ -86,6 +87,7 @@ const TABLE: Record<string, string[]> = {
   "/trust/ledger/": ["payments", "payouts", ...FULL],
   "/roles/": ["payouts", "catalog", "settings", "teams", "users", ...FULL],
   "/roles/?tab=people": ["users", ...FULL],
+  "/roles/?tab=verify": ["users", ...FULL],
   "/roles/?tab=apps": ["teams", ...FULL],
   "/roles/?tab=signin": ["owner"],
   "/roles/?tab=audit": ["owner"],
@@ -143,8 +145,8 @@ describe("why a page is closed", () => {
 describe("tabsOf", () => {
   it("lists only the sections the person may open", () => {
     expect(tabsOf("/roles/", WHO.payouts!)).toEqual(["market", "jobs"]);
-    expect(tabsOf("/roles/", WHO.full!)).toEqual(["people", "invites", "apps", "market", "jobs"]);
-    expect(tabsOf("/roles/", WHO.owner!)).toEqual(["people", "invites", "apps", "market", "jobs", "signin", "audit"]);
+    expect(tabsOf("/roles/", WHO.full!)).toEqual(["people", "invites", "verify", "apps", "market", "jobs"]);
+    expect(tabsOf("/roles/", WHO.owner!)).toEqual(["people", "invites", "verify", "apps", "market", "jobs", "signin", "audit"]);
     expect(tabsOf("/roles/", WHO.leader!)).toEqual([]);
     expect(tabsOf("/support/", WHO.support!)).toEqual(["inbox", "canned", "data"]);
     expect(tabsOf("/trust/", WHO.payments!)).toEqual(["disputes", "payments", "refunds", "ledger"]);

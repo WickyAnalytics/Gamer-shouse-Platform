@@ -30,6 +30,7 @@ import {
   type MyJob,
 } from "@/lib/supabase/rpc/jobs";
 import { MyEarningsPanel } from "@/features/ledger/Ledger";
+import { IdentityNotice } from "@/features/identity/IdentityNotice";
 import { StageBadge } from "@/features/orders/StageBadge";
 import { openCloseout, openSendProof } from "@/features/orders/dashboard/Closeout";
 import { VaultStaff } from "@/features/orders/dashboard/VaultStaff";
@@ -86,6 +87,7 @@ function Jobs() {
           {jobsFriendly(err)}
         </p>
       ) : null}
+      <IdentityNotice state={board.data?.identity} what="take jobs and make custom links" />
       <TabBar<Tab>
         label="Jobs"
         value={tab}
@@ -201,6 +203,7 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
       />
     );
   const full = b.active >= b.max;
+  const first = b.first_minutes ?? 0;
   return (
     <>
       <p className="muted jobs-games">
@@ -213,6 +216,13 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
         <p className="notice" role="status">
           You have {b.active} active jobs, the most you can hold at once. Finish one (send proof and get it checked)
           before you take another.
+        </p>
+      ) : null}
+      {first && b.rank ? (
+        <p className="muted" data-first-access>
+          {b.rank === "legendary"
+            ? `You are Legendary: you see new jobs ${first} minutes before the others.`
+            : `Legendary boosters see new jobs ${first} minutes earlier.`}
         </p>
       ) : null}
       {!b.jobs.length ? (
@@ -247,6 +257,13 @@ export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) 
   return (
     <article className="ah-panel job-card" data-job={j.ref} aria-label={`Job ${j.ref}`}>
       <JobFacts j={j} />
+      {j.first_until ? (
+        <p>
+          <span className="ah-stage is-done" data-first>
+            First access: only Legendary boosters see this now
+          </span>
+        </p>
+      ) : null}
       <p className="muted">
         {j.applicants === 0
           ? "No applicants yet"

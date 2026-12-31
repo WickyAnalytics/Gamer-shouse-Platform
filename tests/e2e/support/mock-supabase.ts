@@ -359,21 +359,32 @@ export async function mockSupabase(
       if (path === "/auth/v1/recover") return route.fulfill({ json: {} });
       if (path.startsWith("/auth/v1/factors") || path.startsWith("/auth/v1/mfa"))
         return route.fulfill({ json: { all: [], totp: [] } });
-      // Storage, only the private "order-proofs" bucket (20_closeout.sql): upload, signed link, and the file itself.
+      // Storage of the private "id-checks" bucket (52): the photos an admin deletes after the decision
+      if (path === "/storage/v1/object/id-checks" && req.method() === "DELETE") {
+        const names = (req.postDataJSON() as { prefixes: string[] }).prefixes;
+        const gone: Array<{ name: string }> = [];
+        for (const n of names)
+          if ((await psql(asRole(whoOf(route), `select public.identity_can_delete(${lit(n)})`))) === "t") {
+            await psql(`delete from storage.objects where bucket_id = 'id-checks' and name = ${lit(n)}`);
+            gone.push({ name: n });
+          }
+        return route.fulfill({ json: gone });
+      }
+      // Storage, the private "order-proofs" (20_closeout.sql) and "id-checks" buckets: upload, signed link, and the file itself.
       // The bucket's own rules are checked with the same SQL functions the storage policies use.
-      const sto = path.match(/^\/storage\/v1\/object\/(sign\/)?(order-proofs)\/(.+)$/);
+      const sto = path.match(/^\/storage\/v1\/object\/(sign\/)?(order-proofs|id-checks)\/(.+)$/);
       if (sto) {
         const [, sign, bucket, name] = sto as unknown as [string, string | undefined, string, string];
         const file = decodeURIComponent(name);
         if (req.method() === "GET")
           return route.fulfill({ status: 200, contentType: "image/png", body: Buffer.from(PNG1, "base64") });
         if (sign) {
-          const ok = await psql(asRole(whoOf(route), `select public.proof_can_read(${lit(file)})`));
+          const ok = await psql(asRole(whoOf(route), bucket === "id-checks" ? "select public.can_verify()" : `select public.proof_can_read(${lit(file)})`));
           return ok === "t"
             ? route.fulfill({ json: { signedURL: `/object/sign/${bucket}/${name}?token=e2e` } })
             : fail(400, "Object not found", "404");
         }
-        const ok = await psql(asRole(whoOf(route), `select public.proof_can_upload(${lit(file)})`));
+        const ok = await psql(asRole(whoOf(route), bucket === "id-checks" ? `select public.identity_can_upload(${lit(file)})` : `select public.proof_can_upload(${lit(file)})`));
         if (ok !== "t") return fail(403, "new row violates row-level security policy", "403");
         await psql(
           `insert into storage.objects(bucket_id, name, owner) values (${lit(bucket)}, ${lit(file)}, ${whoOf(route).sub ? lit(whoOf(route).sub!) : "null"})`,

@@ -1084,6 +1084,29 @@
 
 @layer components {
   /* money ledger (Phase 7): the booster's earnings tab and the staff ledger */
+  .wrap.verify {
+    display: grid;
+    gap: 14px;
+    padding-block: 24px 64px;
+  }
+  .verify-admin {
+    display: grid;
+    gap: 12px;
+  }
+  .verify-admin h2 {
+    margin-block-start: 16px;
+  }
+  .identity-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .identity-notice p {
+    margin: 0;
+  }
+  .verify-card,
   .pay-card {
     display: grid;
     gap: 12px;

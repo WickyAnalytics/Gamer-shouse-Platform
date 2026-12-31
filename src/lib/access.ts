@@ -113,6 +113,7 @@ const TRUST_TABS = [
 const ROLES_TABS = [
   tab("people", "This page is for admins who manage members.", (me) => has(me, "users")),
   tab("invites", "This page is for admins who manage members.", (me) => has(me, "users")),
+  tab("verify", "This page is for admins who manage members.", (me) => has(me, "users")),
   tab("apps", "This page is for admins who manage teams.", (me) => has(me, "teams")),
   tab("market", "This page is for admins who run the marketplace.", (me) =>
     has(me, "users", "catalog", "payouts", "settings"),
@@ -128,6 +129,7 @@ const RULES: Rule[] = [
   { path: "/account/", label: "My orders", who: "Sign in to see your orders.", ws: "client", can: signed },
   { path: "/two-factor/", label: "Two-step sign-in", who: "Sign in first.", can: signed },
   { path: "/jobs/", label: "Jobs", who: "The job board is for approved boosters.", ws: "booster", can: takesJobs },
+  { path: "/me/verify/", label: "Verify your identity", who: "Sign in first.", can: signed },
   { path: "/me/profile/", label: "My public profile", who: "Public profiles are for boosters.", can: takesJobs },
   {
     path: "/dashboard/",

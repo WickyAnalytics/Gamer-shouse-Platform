@@ -46,3 +46,27 @@ export async function proofUrl(db: SupabaseClient<Database>, path: string): Prom
   const { data } = await db.storage.from(PROOF_BUCKET).createSignedUrl(path, 600);
   return data?.signedUrl ?? null;
 }
+
+// Private bucket "id-checks" (52): the ID and selfie of a new booster or seller. The sender can't read them back; only the owner
+// and Members admins can, until they decide. Then the photos are deleted.
+const ID_BUCKET = "id-checks";
+export async function uploadIdPhoto(db: SupabaseClient<Database>, file: File, userId: string, kind: "doc" | "selfie"): Promise<string> {
+  if (!/^image\/(png|jpe?g|webp)$/.test(file.type)) throw new Error("Use a photo: JPG, PNG or WebP.");
+  const f = await shrink(file, 2400);
+  if (f.size > 8e6) throw new Error("That photo is over 8 MB. Take it again with a smaller size.");
+  const path = `${userId}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg"}`;
+  const { error } = await db.storage.from(ID_BUCKET).upload(path, f, { contentType: f.type, upsert: false });
+  if (error) throw new Error(error.message);
+  return path;
+}
+/** A link that works for 2 minutes, or null. */
+export async function idPhotoUrl(db: SupabaseClient<Database>, path: string): Promise<string | null> {
+  const { data } = await db.storage.from(ID_BUCKET).createSignedUrl(path, 120);
+  return data?.signedUrl ?? null;
+}
+/** True when every photo is gone. */
+export async function deleteIdPhotos(db: SupabaseClient<Database>, paths: string[]): Promise<boolean> {
+  if (!paths.length) return true;
+  const { data, error } = await db.storage.from(ID_BUCKET).remove(paths);
+  return !error && (data?.length ?? 0) >= paths.length;
+}

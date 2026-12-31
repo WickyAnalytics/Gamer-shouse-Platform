@@ -26,3 +26,4 @@ Add a line when a file is run.
 | 48, 49 | yes (owner, 2026-12-31; 48 checked from outside, 49 reported) | roles phases 4 and 5 |
 | 50 | yes (owner, 2026-12-31; checked from outside) | result line "50 ready: one Discord post per paid order, Elite and Legendary take jobs at once" |
 | 51 | yes (owner, 2026-12-31; checked from outside) | Result line "51 ready: jobs start by themselves, pause with a reason, proof links, payment list" |
+| 52 | 2026-12-31 | run by the owner; the new functions were checked from outside. Result line "52 ready: identity check for new boosters and sellers (… people exempt), Legendary first for 10 minutes" |

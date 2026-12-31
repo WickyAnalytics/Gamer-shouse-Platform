@@ -1,4 +1,5 @@
 import { call } from "../rpc";
+import type { IdentityState } from "./identity";
 import type { OrderStage, StaffAction, WorkHold } from "./orders";
 
 // 27_job_board.sql: the job board (decision D8). Boosters see open, paid jobs for their games without any customer
@@ -30,8 +31,20 @@ export type BoardJob = JobPublic & {
   application_id: string | null;
   /** why the caller can't apply right now (null = they can) */
   problem: string | null;
+  /** 52: until then only Legendary boosters see it */
+  first_until?: string | null;
 };
-export type JobBoard = { mode: AssignmentMode; games: string[]; active: number; max: number; jobs: BoardJob[] };
+export type JobBoard = {
+  mode: AssignmentMode;
+  games: string[];
+  active: number;
+  max: number;
+  jobs: BoardJob[];
+  /** 52: Legendary boosters see a new job this many minutes before the others */
+  rank?: "pro" | "elite" | "legendary";
+  first_minutes?: number;
+  identity?: IdentityState;
+};
 export type ApplicationStatus = "applied" | "accepted" | "declined" | "withdrawn" | "expired";
 export type MyApplication = JobPublic & {
   application_id: string;
@@ -105,6 +118,8 @@ export type JobSettings = {
   can_edit: boolean;
   /** 29_confirm_and_payout_gate.sql: days the client has to report a problem before the order confirms itself */
   protection_days?: number;
+  /** 52: minutes a new job is only for Legendary boosters (0 = off) */
+  first_access_minutes?: number;
 };
 
 export const jobBoard = () => call<"job_board", JobBoard>("job_board");
@@ -154,6 +169,9 @@ export const jobSettingsSave = (mode: AssignmentMode, maxActiveJobs: number) =>
 /** Settings permission (29): the buyer protection period, 1–30 days. */
 export const jobProtectionSave = (days: number) =>
   call<"job_protection_save", JobSettings>("job_protection_save", { p_days: days });
+/** Settings permission (52): Legendary boosters see new jobs this many minutes earlier. 0 = off. */
+export const jobFirstAccessSave = (minutes: number) =>
+  call<"job_first_access_save", JobSettings>("job_first_access_save", { p_minutes: minutes });
 /** Settings or Teams permission. null = the default limit; 0 = no new jobs for now. */
 export const setBoosterMaxJobs = (userId: string, max: number | null) =>
   call("set_booster_max_jobs", { p_user: userId, p_max: max as number });

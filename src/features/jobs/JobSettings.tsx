@@ -8,6 +8,7 @@ import { routes } from "@/lib/routes";
 import {
   jobBoostersAdmin,
   jobSettingsGet,
+  jobFirstAccessSave,
   jobProtectionSave,
   jobSettingsSave,
   jobsFriendly,
@@ -52,6 +53,8 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
             // 29: the buyer protection period (only shown once 29 is run)
             if (f.has("protection") && Number(f.get("protection")) !== r.protection_days)
               r = await jobProtectionSave(Number(f.get("protection")));
+            if (f.has("first") && Number(f.get("first")) !== r.first_access_minutes)
+              r = await jobFirstAccessSave(Number(f.get("first")));
             qc.setQueryData(["job-settings"], r);
             toast("Saved");
           } catch (er) {
@@ -94,6 +97,27 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
           Active = assigned, in progress, proof waiting or proof sent back. You can give one booster a different number
           below.
         </p>
+        {s.first_access_minutes != null ? (
+          <>
+            <label>
+              Legendary first access (minutes)
+              <input
+                name="first"
+                type="number"
+                min={0}
+                max={120}
+                defaultValue={s.first_access_minutes}
+                required
+                disabled={!s.can_edit || busy}
+                aria-describedby="js-first-help"
+              />
+            </label>
+            <p className="muted" id="js-first-help">
+              Legendary boosters see a new paid job this many minutes before everybody else. If no Legendary booster can take it, it
+              opens for everybody at once. 0 switches this off.
+            </p>
+          </>
+        ) : null}
         {s.protection_days != null ? (
           <>
             <label>
