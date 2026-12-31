@@ -1,6 +1,6 @@
 # Gamers House: project handoff for Claude Code
 
-> **2026-12-31: PayPal test (T-06) started: 55 IN REPO, NOT LIVE** (branch `paypal-test-guard`, `supabase/55_test_payments_admins_only.sql`). Found: PayPal was ON in test mode on live, and any visitor could pay an order with a free PayPal test account. 55 makes test mode visible and usable only for the owner and Payments admins. Steps for the owner: `docs/PAYPAL_TEST.md` (replaces `T06_SANDBOX_CHECKLIST.md`; no crypto). The `payments` function on live is still the old one (no refund door). Never switch to Live without the owner's written OK.
+> **2026-12-31: PayPal test (T-06) started: 55 LIVE** (`supabase/55_test_payments_admins_only.sql` run by the owner, checked from outside, merged on 2026-12-31; the test payment itself is still open). Found: PayPal was ON in test mode on live, and any visitor could pay an order with a free PayPal test account. 55 makes test mode visible and usable only for the owner and Payments admins. Steps for the owner: `docs/PAYPAL_TEST.md` (replaces `T06_SANDBOX_CHECKLIST.md`; no crypto). The `payments` function on live is still the old one (no refund door). Never switch to Live without the owner's written OK.
 
 > **2026-12-31: partial refunds of marketplace sales: LIVE** (`supabase/54_market_partial_refunds.sql` run by the owner and merged on 2026-12-31; it has nothing that can be probed from outside). The seller's share and the commission are worked out from what the buyer really paid. Boosting orders unchanged. Rules: `docs/SELLER_RANKS.md`.
 

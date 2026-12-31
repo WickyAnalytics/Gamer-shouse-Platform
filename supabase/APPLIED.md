@@ -29,4 +29,4 @@ Add a line when a file is run.
 | 52 | 2026-12-31 | run by the owner; the new functions were checked from outside. Result line "52 ready: identity check for new boosters and sellers (… people exempt), Legendary first for 10 minutes" |
 | 53 | yes (owner, 2026-12-31; checked from outside) | Result line "53 ready: seller ranks bronze 8.99%, silver 7.99%, gold 6.99%, ruby 5.99%, diamond 4.99%" |
 | 54 | yes (owner, 2026-12-31; the trigger count query gave 1) | Result line "54 ready: a partial refund of a marketplace sale lowers the seller's share (0 older refunded sales left as they were)" |
-| 55 | **not yet** | branch `paypal-test-guard`. Result line starts with "55 ready: test payments only for the owner and Payments admins" |
+| 55 | yes (owner, 2026-12-31; checked from outside) | Result line starts with "55 ready: test payments only for the owner and Payments admins" |
