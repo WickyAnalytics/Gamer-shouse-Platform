@@ -8,7 +8,7 @@ import { can, useAuth } from "@/features/auth/store";
 import { supabase } from "@/lib/supabase/client";
 import { marketCategories, marketGames } from "@/lib/supabase/table-reads";
 import * as M from "@/lib/supabase/rpc/market";
-import type { MarketCategory, MarketGame, MarketKind, SellerAdmin } from "@/lib/supabase/rpc/market";
+import type { MarketCategory, MarketGame, MarketKind, SellerAdmin, SellerRankRow } from "@/lib/supabase/rpc/market";
 import { whenFmt } from "./lib";
 
 // Admin → Members → Marketplace (22_seller_market.sql). Admins run the games, categories and money settings, decide
@@ -208,6 +208,7 @@ function Sellers({ canUsers, canPay }: { canUsers: boolean; canPay: boolean }) {
             <tr>
               <th scope="col">Seller</th>
               <th scope="col">Status</th>
+              <th scope="col">Rank</th>
               <th scope="col">Offers</th>
               <th scope="col">Sales</th>
               <th scope="col">On hold</th>
@@ -241,6 +242,16 @@ function Sellers({ canUsers, canPay }: { canUsers: boolean; canPay: boolean }) {
                   {s.commission_percent != null ? (
                     <small className="muted">Own fee {+s.commission_percent}%</small>
                   ) : null}
+                </td>
+                <td>
+                  {s.rank ? (
+                    <>
+                      {M.RANK_NAME[s.rank.rank]}
+                      <small className="muted">{money(s.rank.sales_60)} in 60 days</small>
+                    </>
+                  ) : (
+                    "–"
+                  )}
                 </td>
                 <td>{s.offers}</td>
                 <td>{s.sales}</td>
@@ -318,8 +329,8 @@ function ManageSeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
           <input name="reason" defaultValue={s.status_reason ?? ""} maxLength={500} />
         </label>
         <label>
-          Own commission % (empty = the site setting)
-          <input name="fee" type="number" min={0} max={99} step="0.5" defaultValue={s.commission_percent ?? ""} />
+          Own commission % (empty = by rank)
+          <input name="fee" type="number" min={0} max={99} step="0.01" defaultValue={s.commission_percent ?? ""} />
         </label>
         <p className="muted">A new commission applies to new sales only.</p>
         <div className="row l">
@@ -337,6 +348,8 @@ function ManageSeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
 
 function PaySeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
   const qc = useQueryClient();
+  const fee = +(s.payout_fee ?? 0);
+  const net = +(+s.available - fee).toFixed(2);
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()} title={`Pay ${s.name}`} small>
@@ -346,7 +359,7 @@ function PaySeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           setBusy(true);
-          const r = await act(() => M.recordPayout(s.user_id, str(f, "method"), str(f, "reference"), str(f, "note")));
+          const r = await act(() => M.paySeller(s.user_id, net, str(f, "method"), str(f, "reference"), str(f, "note")));
           setBusy(false);
           if (r) {
             toast(`Recorded a payout of ${money(r.amount)}`);
@@ -356,9 +369,14 @@ function PaySeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
         }}
       >
         <p>
-          Send <b>{money(s.available)}</b> to the seller first, then record it here. It covers every sale ready to pay
-          now.
+          Send <b>{money(net)}</b> to the seller first, then record it here. It covers every sale ready to pay now.
         </p>
+        <p className="muted">
+          Sales {money(s.available)} − withdrawal fee {money(fee)}
+          {s.rank ? ` (${M.RANK_NAME[s.rank.rank]}: ${+s.rank.fee_percent}% + ${money(s.rank.fee_fixed)})` : ""} ={" "}
+          {money(net)}
+        </p>
+        {net <= 0 ? <p className="err">The sales are not more than the fee. Wait for more sales.</p> : null}
         {s.payout_method || s.payout_details ? (
           <p className="muted">
             Seller&apos;s payout details: {[s.payout_method, s.payout_details].filter(Boolean).join(" · ")}
@@ -385,7 +403,7 @@ function PaySeller({ s, onClose }: { s: SellerAdmin; onClose: () => void }) {
           <input name="note" maxLength={1000} />
         </label>
         <div className="row l">
-          <button className={btn("primary sm")} disabled={busy}>
+          <button className={btn("primary sm")} disabled={busy || net <= 0}>
             Record payout
           </button>
           <button type="button" className={btn("ghost sm")} onClick={onClose}>
@@ -747,47 +765,134 @@ function Settings() {
     );
   const s = q.data;
   return (
+    <>
+      <Ranks />
+      <form
+        className="card stack-f mk-settings"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          setBusy(true);
+          const r = await act(
+            () =>
+              M.settingsSave({
+                commission_percent: s.commission_percent, // 53: the ranks decide now
+                protection_days: +str(f, "days"),
+                unpaid_hours: +str(f, "hours"),
+              }),
+            "Saved",
+          );
+          setBusy(false);
+          if (r) qc.setQueryData(["mk-settings"], r);
+        }}
+      >
+        <label>
+          Protection period, days
+          <input name="days" type="number" min={1} max={30} defaultValue={s.protection_days} required />
+        </label>
+        <p className="muted">
+          After the seller marks an order delivered, the buyer has this long to confirm or open a dispute. With no
+          dispute, the sale completes by itself and the seller&apos;s share becomes ready to pay.
+        </p>
+        <label>
+          Cancel unpaid orders after, hours
+          <input name="hours" type="number" min={1} max={168} defaultValue={s.unpaid_hours} required />
+        </label>
+        <p className="muted">The offer&apos;s stock is held for an unpaid order until then.</p>
+        <div className="row l">
+          <button className={btn("primary sm")} disabled={busy}>
+            Save
+          </button>
+          {s.updated_at ? <small className="muted">Last changed {whenFmt(s.updated_at)}</small> : null}
+        </div>
+      </form>
+    </>
+  );
+}
+
+// ── 53: seller ranks: commission and withdrawal fee ──
+const COLS = [
+  ["min_sales", "Sales in 60 days from, $", 1e9],
+  ["commission_percent", "Commission, %", 99],
+  ["fee_percent", "Withdrawal fee, %", 50],
+  ["fee_fixed", "Withdrawal fee, + $", 100],
+] as const;
+function Ranks() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["mk-ranks"], queryFn: M.ranksGet });
+  const [busy, setBusy] = useState(false);
+  if (q.error) return <p className="err">{M.marketFriendly(q.error)}</p>;
+  if (!q.data) return null;
+  const ranks = q.data;
+  return (
     <form
-      className="card stack-f mk-settings"
+      className="card stack-f mk-ranks"
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
+        const next: SellerRankRow[] = ranks.map((r) => {
+          const n = (k: string) => +str(f, `${r.rank}-${k}`);
+          return {
+            rank: r.rank,
+            min_sales: r.rank === "bronze" ? 0 : n("min_sales"),
+            commission_percent: n("commission_percent"),
+            fee_percent: n("fee_percent"),
+            fee_fixed: n("fee_fixed"),
+          };
+        });
         setBusy(true);
-        const r = await act(
-          () =>
-            M.settingsSave({
-              commission_percent: +str(f, "fee"),
-              protection_days: +str(f, "days"),
-              unpaid_hours: +str(f, "hours"),
-            }),
-          "Saved",
-        );
+        const r = await act(() => M.ranksSave(next), "Saved");
         setBusy(false);
-        if (r) qc.setQueryData(["mk-settings"], r);
+        if (r) qc.setQueryData(["mk-ranks"], r);
       }}
     >
-      <label>
-        Commission the site keeps, %
-        <input name="fee" type="number" min={0} max={99} step="0.5" defaultValue={s.commission_percent} required />
-      </label>
-      <label>
-        Protection period, days
-        <input name="days" type="number" min={1} max={30} defaultValue={s.protection_days} required />
-      </label>
+      <h3>Seller ranks</h3>
       <p className="muted">
-        After the seller marks an order delivered, the buyer has this long to confirm or open a dispute. With no
-        dispute, the sale completes by itself and the seller&apos;s share becomes ready to pay.
+        A seller&apos;s completed sales of the last 60 days decide the rank. The commission counts for new sales, the
+        withdrawal fee is taken from every payout.
       </p>
-      <label>
-        Cancel unpaid orders after, hours
-        <input name="hours" type="number" min={1} max={168} defaultValue={s.unpaid_hours} required />
-      </label>
-      <p className="muted">The offer&apos;s stock is held for an unpaid order until then.</p>
+      <div className="mk-table-wrap" tabIndex={0} role="region" aria-label="Seller ranks">
+        <table className="mk-table">
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              {COLS.map(([k, l]) => (
+                <th key={k} scope="col">
+                  {l}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ranks.map((r) => (
+              <tr key={r.rank}>
+                <th scope="row">
+                  <b>{M.RANK_NAME[r.rank]}</b>
+                </th>
+                {COLS.map(([k, l, max]) => (
+                  <td key={k}>
+                    <input
+                      name={`${r.rank}-${k}`}
+                      aria-label={`${M.RANK_NAME[r.rank]}: ${l}`}
+                      type="number"
+                      min={0}
+                      max={max}
+                      step="0.01"
+                      defaultValue={r[k]}
+                      required
+                      disabled={r.rank === "bronze" && k === "min_sales"}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="row l">
         <button className={btn("primary sm")} disabled={busy}>
-          Save
+          Save ranks
         </button>
-        {s.updated_at ? <small className="muted">Last changed {whenFmt(s.updated_at)}</small> : null}
       </div>
     </form>
   );

@@ -2582,6 +2582,9 @@ export type Database = {
           note: string | null
           created_by: string | null
           created_at: string
+          gross: number | null
+          fee: number
+          rank: string | null
         };
         Insert: {
           id?: string
@@ -2592,6 +2595,9 @@ export type Database = {
           note?: string | null
           created_by?: string | null
           created_at?: string
+          gross?: number | null
+          fee?: number
+          rank?: string | null
         };
         Update: {
           id?: string
@@ -2602,6 +2608,39 @@ export type Database = {
           note?: string | null
           created_by?: string | null
           created_at?: string
+          gross?: number | null
+          fee?: number
+          rank?: string | null
+        };
+        Relationships: [];
+      };
+      seller_ranks: {
+        Row: {
+          rank: string
+          sort: number
+          min_sales: number
+          commission_percent: number
+          fee_percent: number
+          fee_fixed: number
+          updated_at: string
+        };
+        Insert: {
+          rank: string
+          sort: number
+          min_sales: number
+          commission_percent: number
+          fee_percent: number
+          fee_fixed: number
+          updated_at?: string
+        };
+        Update: {
+          rank?: string
+          sort?: number
+          min_sales?: number
+          commission_percent?: number
+          fee_percent?: number
+          fee_fixed?: number
+          updated_at?: string
         };
         Relationships: [];
       };
@@ -4381,6 +4420,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      market_pay_seller: {
+        Args: {
+          p_seller: string | null
+          p_expected: number | null
+          p_method: string | null
+          p_reference: string | null
+          p_note?: string | null
+        };
+        Returns: Json;
+      };
       market_record_payout: {
         Args: {
           p_seller: string | null
@@ -5411,6 +5460,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      seller_available: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
+      };
+      seller_commission: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
+      };
       seller_deliver: {
         Args: {
           p_order: string | null
@@ -5431,11 +5492,46 @@ export type Database = {
         };
         Returns: Json;
       };
+      seller_payout_fee: {
+        Args: {
+          p_user: string | null
+          p_amount: number | null
+        };
+        Returns: number;
+      };
+      seller_rank_json: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: Json;
+      };
+      seller_rank_of: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: string;
+      };
+      seller_ranks_get: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      seller_ranks_save: {
+        Args: {
+          p_ranks: Json | null
+        };
+        Returns: Json;
+      };
       seller_remove_listing: {
         Args: {
           p_id: string | null
         };
         Returns: undefined;
+      };
+      seller_sales_60: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: number;
       };
       seller_save_listing: {
         Args: {

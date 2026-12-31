@@ -16,6 +16,7 @@ import type { MarketGame, MySeller } from "@/lib/supabase/rpc/market";
 import { IdentityNotice } from "@/features/identity/IdentityNotice";
 import { myIdentity } from "@/lib/supabase/rpc/identity";
 import { SellerOffers } from "./SellerOffers";
+import { feeText, RankLadder, SellerRank } from "./SellerRank";
 import { SellerSales } from "./SellerSales";
 import { SellerShop } from "./SellerShop";
 import { money } from "./lib";
@@ -239,6 +240,15 @@ function Applicant({ me }: { me: MySeller }) {
           Approved sellers set their own prices. Gamer&apos;s House keeps a commission on each sale and pays you after
           the buyer confirms delivery.
         </p>
+        {me.ranks ? (
+          <details>
+            <summary>What selling costs</summary>
+            <p className="muted">
+              Your rank comes from your completed sales of the last 60 days. Everybody starts at Bronze.
+            </p>
+            <RankLadder ranks={me.ranks} />
+          </details>
+        ) : null}
         <button className={btn("primary")} disabled={busy}>
           Send application
         </button>
@@ -279,6 +289,11 @@ function SellerHome({ me }: { me: MySeller }) {
             <dt>Ready to pay</dt>
             <dd>
               <b>{money(me.balance.available)}</b>
+              {s.rank && +(s.payout_fee ?? 0) > 0 ? (
+                <small className="muted sell-fee">
+                  {money(+me.balance.available - +s.payout_fee!)} after the {feeText(s.rank)} payout fee
+                </small>
+              ) : null}
             </dd>
           </div>
           <div>
@@ -294,6 +309,7 @@ function SellerHome({ me }: { me: MySeller }) {
           sales.
         </p>
       ) : null}
+      <SellerRank me={me} />
       <IdentityNotice state={identity.data?.state} what="put offers live" />
       <div className="ah-tabs is-p2 sell-tabs" role="tablist" aria-label="Seller">
         {tabs.map(([k, l]) => (

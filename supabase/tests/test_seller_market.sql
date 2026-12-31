@@ -81,7 +81,7 @@ select sm.expect_error($q$select public.seller_save_listing(null, sm.v('cat_off'
 select sm.expect_error($q$select public.seller_save_listing(null, sm.v('cat')::uuid, 'Kinah', null, 0, 10)$q$, 'price above 0');
 insert into sm.box values ('l1', public.seller_save_listing(null, sm.v('cat')::uuid, 'Kinah, fast delivery', 'Face to face trade', 2.50, 100, 10, 50, 30, 'EU')::text);
 insert into sm.box values ('l2', public.seller_save_listing(null, sm.v('cat')::uuid, 'Kinah paused', null, 2.00, 100, 1, null, null, null, 'paused')::text);
-select sm.ok((public.my_seller() -> 'seller' ->> 'commission_percent')::numeric = 10, 'seller sees the commission');
+select sm.ok((public.my_seller() -> 'seller' ->> 'commission_percent')::numeric = 8.99, 'seller sees the commission of a new seller (53: Bronze)');
 select sm.ok(jsonb_array_length(public.my_seller() -> 'listings') = 2, 'seller sees own offers');
 select sm.expect_error($q$update public.market_listings set price = 0.01$q$, 'permission denied');
 reset role;
@@ -110,7 +110,7 @@ insert into sm.box values ('o3', public.market_buy(null, sm.v('l1')::uuid, 10, '
 reset role;
 insert into sm.box select 'id' || right(k, 1), (select id::text from public.orders where code = v) from sm.box where k in ('o1', 'o2', 'o3');
 select sm.ok((select total = 50 and kind = 'market' and payment_plan = 'upfront' and client_id = sm.u('306') from public.orders where code = sm.v('o1')), 'order total 20 × 2.50, pay first');
-select sm.ok((select commission = 5 and seller_amount = 45 and state = 'awaiting_payment' from public.market_deals where order_id = sm.v('id1')::uuid), 'commission 10% kept by the site');
+select sm.ok((select commission = 4.50 and seller_amount = 45.50 and state = 'awaiting_payment' from public.market_deals where order_id = sm.v('id1')::uuid), 'commission 8.99% kept by the site');
 select sm.ok((select stock = 60 from public.market_listings where id = sm.v('l1')::uuid), 'stock held for unpaid orders');
 
 -- the seller cannot see unpaid orders or deliver before payment; boosters never see marketplace orders
@@ -161,11 +161,11 @@ reset role;
 update public.market_deals set release_after = now() - interval '1 minute' where order_id = sm.v('id2')::uuid;
 insert into public.disputes(order_id, client_id, reason, details) values (sm.v('id2')::uuid, sm.u('306'), 'not_as_described', 'Got less than ordered');
 select sm.as_user(sm.u('304'));
-select sm.ok((public.my_seller() -> 'balance' ->> 'pending')::numeric = 22.5, 'disputed order stays pending');
+select sm.ok((public.my_seller() -> 'balance' ->> 'pending')::numeric = 22.75, 'disputed order stays pending');
 reset role;
 update public.disputes set status = 'resolved' where order_id = sm.v('id2')::uuid;
 select sm.as_user(sm.u('304'));
-select sm.ok((public.my_seller() -> 'balance' ->> 'available')::numeric = 67.5, 'after the period: both sales available (45 + 22.50)');
+select sm.ok((public.my_seller() -> 'balance' ->> 'available')::numeric = 68.25, 'after the period: both sales available (45.50 + 22.75)');
 reset role;
 select sm.ok((select status = 'completed' from public.orders where code = sm.v('o2')), 'auto-completed order');
 
@@ -178,8 +178,8 @@ select sm.as_user(sm.u('304'));
 select public.seller_save_profile('Kinah King', 'PayPal', 'seller1@paypal.test');
 reset role;
 select sm.as_user(sm.u('303'));
-select sm.ok(public.market_sellers_admin() @> '[{"name": "Kinah King", "payout_details": "seller1@paypal.test", "available": 67.5}]', 'Payouts admin sees what is owed');
-select sm.ok((public.market_record_payout(sm.u('304'), 'PayPal', 'TX-1') ->> 'amount')::numeric = 67.5, 'paid everything available');
+select sm.ok(public.market_sellers_admin() @> '[{"name": "Kinah King", "payout_details": "seller1@paypal.test", "available": 68.25}]', 'Payouts admin sees what is owed');
+select sm.ok((public.market_record_payout(sm.u('304'), 'PayPal', 'TX-1') ->> 'amount')::numeric = 65.88, 'paid everything available minus 2% + $1 (53)');
 select sm.expect_error(format($q$select public.market_record_payout(%L, 'PayPal', 'TX-2')$q$, sm.u('304')), 'Nothing to pay');
 reset role;
 select sm.as_db();

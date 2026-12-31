@@ -212,6 +212,25 @@ describe("/sell/", () => {
     );
   });
 
+  it("shows the rank, the way to the next one and the payout after the fee (53)", async () => {
+    const rank = { rank: "silver", sales_60: 1500, commission_percent: 7.99, fee_percent: 2, fee_fixed: 1 };
+    api.mySeller.mockResolvedValue({
+      ...base,
+      seller: { ...sellerRow, commission_percent: 7.99, rank, payout_fee: 3 },
+      ranks: [
+        { rank: "bronze", min_sales: 0, commission_percent: 8.99, fee_percent: 2, fee_fixed: 1 },
+        { rank: "silver", min_sales: 1000, commission_percent: 7.99, fee_percent: 2, fee_fixed: 1 },
+        { rank: "gold", min_sales: 3000, commission_percent: 6.99, fee_percent: 2, fee_fixed: 1 },
+      ],
+      balance: { pending: 0, available: 100, paid_out: 0 },
+    });
+    render(wrap(<SellPage />));
+    const box = (await screen.findByRole("heading", { name: "Your seller rank: Silver" })).closest("section")!;
+    expect(box.textContent).toContain("$1,500.00 more makes you Gold");
+    expect(box.querySelector("[role=progressbar]")!.getAttribute("aria-valuenow")).toBe("50");
+    expect(screen.getByText(/\$97.00 after the 2% \+ \$1.00 payout fee/)).toBeTruthy();
+  });
+
   it("pausing keeps every other field of the offer", async () => {
     api.mySeller.mockResolvedValue({ ...base, seller: sellerRow, listings: [listing] });
     render(wrap(<SellPage />));
