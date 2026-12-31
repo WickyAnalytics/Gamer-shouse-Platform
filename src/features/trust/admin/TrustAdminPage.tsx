@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { can, useAuth } from "@/features/auth/store";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
+import { useTab } from "@/features/auth/use-tab";
 import { runAdminAction } from "@/features/admin/actions";
 import { RefundsPanel } from "@/features/refunds/Refunds";
 import { LedgerAdminPanel } from "@/features/ledger/Ledger";
@@ -36,31 +36,19 @@ const REASON: Record<string, string> = { not_started: "Not started", not_finishe
 const RES: Record<string, string> = { full_refund: "Full refund", partial_refund: "Partial refund", redo: "Redo the order", reject: "Rejected" };
 const PST: Record<string, string> = { created: "Started", pending: "Waiting", paid: "Paid", partial: "Part paid", failed: "Failed", expired: "Expired", cancelled: "Cancelled", refunded: "Refunded" };
 
+const LABEL: Record<string, string> = { reviews: "Reviews", disputes: "Problem reports", settings: "Settings", payments: "Payments", refunds: "Refunds", ledger: "Money ledger" };
 /** Reviews & problem reports, payments and trust settings (legacy trust.js admin; /trust/<tab>/). */
 export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
-  const auth = useAuth();
-  const p = useParams<{ tab?: string }>();
-  const tabs = (
-    [
-      (can(auth, "content") || auth.access.team_leader) && ["reviews", "Reviews"],
-      (can(auth, "orders") || can(auth, "payments") || can(auth, "chat")) && ["disputes", "Problem reports"],
-      can(auth, "content") && ["settings", "Settings"],
-      can(auth, "payments") && ["payments", "Payments"],
-      can(auth, "payments") && ["refunds", "Refunds"],
-      (can(auth, "payments") || can(auth, "payouts")) && ["ledger", "Money ledger"],
-    ] as ([string, string] | false)[]
-  ).filter((x): x is [string, string] => !!x);
-  const want = tabParam ?? p.tab ?? "reviews";
-  const tab = tabs.some((t) => t[0] === want) ? want : (tabs[0]?.[0] ?? "reviews");
+  const { tab, tabs } = useTab("/trust/", tabParam);
   const nav = (
     <nav className="sup-tabs" aria-label="Sections">
-      {tabs.map(([k, l]) => (
-        <Link key={k} className={`chip ${tab === k ? "on" : ""}`} aria-current={tab === k ? "page" : undefined} href={routes.trust(k)}>{l}</Link>
+      {tabs.map((k) => (
+        <Link key={k} className={`chip ${tab === k ? "on" : ""}`} aria-current={tab === k ? "page" : undefined} href={routes.trust(k)}>{LABEL[k]}</Link>
       ))}
     </nav>
   );
   return (
-    <StaffGate ok={tabs.length > 0} title="Reviews & problem reports" signedOutText="Sign in first." text="You don't have access to this page.">
+    <RoleGate path={tab ? routes.trust(tab) : "/trust/"} title={{ payments: "Payments", refunds: "Refunds", ledger: "Money ledger" }[tab ?? ""] ?? "Reviews & problem reports"}>
       <div className="wrap support trust-admin">
         <div className="sec-head">
           <div>
@@ -95,7 +83,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
         {tab === "refunds" ? <RefundsPanel /> : null}
         {tab === "ledger" ? <LedgerAdminPanel /> : null}
       </div>
-    </StaffGate>
+    </RoleGate>
   );
 }
 
@@ -147,7 +135,7 @@ function Reviews() {
                 <small className="muted">
                   {r.source === "order" ? "From an order" : r.source === "chat" ? "From a chat" : r.source === "admin" ? "Added by an admin" : "From the old reviews"}
                   {r.order_code ? <> · <Link href={routes.track(r.order_code)}>{r.order_code}</Link></> : null}
-                  {r.thread_id ? <> · <Link href={routes.support("inbox", r.thread_id)}>open chat</Link></> : null}
+                  {r.thread_id && can(auth, "chat") ? <> · <Link href={routes.support("inbox", r.thread_id)}>open chat</Link></> : null}
                 </small>
                 <div className="row">
                   {r.can_moderate ? (
@@ -225,7 +213,7 @@ function Disputes() {
               <p className="muted small">Team: {d.team || "–"}{d.booster ? ` · Booster: ${d.booster}` : ""} · reported {when(d.at)}</p>
               {d.status === "open" ? (
                 <div className="row">
-                  {d.thread ? <Link className={btn("ghost sm")} href={routes.support("inbox", d.thread)}>Open the chat</Link> : null}
+                  {d.thread && can(auth, "chat") ? <Link className={btn("ghost sm")} href={routes.support("inbox", d.thread)}>Open the chat</Link> : null}
                   <button type="button" className={btn("primary sm")} onClick={() => void openResolve(d.id, +d.total || 0, can(auth, "payments"), () => void reload())}>Decide</button>
                 </div>
               ) : (

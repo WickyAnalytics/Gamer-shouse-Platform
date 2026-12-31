@@ -59,7 +59,7 @@ export function PagesList({ seed }: { seed: PageSeed }) {
       <div className="sec-head">
         <div>
           <h1>Pages</h1>
-          <p>Guarantee, terms and policies. Hidden pages are drafts only admins see.</p>
+          <p>Guarantee, terms and policies.{ctx.admin ? " Hidden pages are drafts only admins see." : ""}</p>
         </div>
         <AdminButton action="add" arg="page">
           + Add page

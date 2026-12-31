@@ -1,6 +1,7 @@
 "use client";
 import { supabase } from "@/lib/supabase/client";
 import { withBase } from "@/lib/url";
+import { clearPrivate } from "./me";
 import { useAuth } from "./store";
 
 // Sign-in, sign-up, sign-out and two-factor (TOTP), with the old site's messages.
@@ -65,6 +66,7 @@ export async function signOut() {
   }
   useAuth.getState().setSession(null);
   useAuth.getState().reset();
+  clearPrivate();
 }
 
 // ── two-factor sign-in (Supabase Auth MFA, TOTP) ──

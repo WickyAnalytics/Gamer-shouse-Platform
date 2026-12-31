@@ -22,4 +22,4 @@ Add a line when a file is run.
 | 44 | yes (owner, 2026-12-28; probe: my_client_status exists) | result line "client points ready: 5 ranks, 1000 points = $1.00 boosting / $0.50 market" |
 | 45 | yes (owner, 2026-12-28; probe: the three new functions exist after a schema reload) | result line "points at checkout ready: boosting only, up to 50% of an order, the house pays" |
 | 46 | yes (owner, 2026-12-31; probe: the new functions exist) | result line "roles phase 1 ready: money needs its permission, nobody decides on their own job, boosters can't buy" |
-| 47 | NO, waits for the owner | roles phase 2. **Website first, then this file.** Result line "roles phase 2 ready: guest orders have a private key, boosters see only their job, Discord shows J-references". Then the read-only list `read_only/47_open_guest_orders.sql` |
+| 47 | yes, 2026-12-31 (checked: its new functions answer on live) | roles phase 2. Website was merged first (4e3d152). Result line "roles phase 2 ready: guest orders have a private key, boosters see only their job, Discord shows J-references". Then the read-only list `read_only/47_open_guest_orders.sql` |

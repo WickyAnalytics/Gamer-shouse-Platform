@@ -20,7 +20,7 @@ import { HiddenBadge } from "@/features/catalog/components/SectionHead";
 import { useView, type PageSeed } from "@/features/catalog/use-view";
 import { AdminButton } from "@/features/admin/slots";
 import { RunsBox } from "@/features/runs/RunsBox";
-import { useAuth, can } from "@/features/auth/store";
+import { canEditRuns } from "@/lib/access";
 import { useCanBuy } from "@/features/auth/use-me";
 import { CantBuy } from "@/features/auth/CantBuy";
 import { NotFoundBlock } from "@/components/layout/NotFoundBlock";
@@ -33,7 +33,6 @@ const layoutPref = () => (readRaw("gh_layout") === "list" ? "list" : "grid");
 /** A game's price list (legacy render.renderGame + app.paintList). */
 export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
   const { v, ctx } = useView(seed);
-  const a = useAuth();
   const st = v.catalog,
     g = st.items.find((r) => r.kind === "game" && r.data.slug === slug && (r.visible || ctx.admin));
   const cur = useCurrency(st.site.data);
@@ -60,7 +59,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
   const types = runTypes(d, svcs),
     tag = types.includes(view.tag) ? view.tag : "";
   const modes = (["selfplay", "piloted"] as const).filter((m) => svcs.some((r) => modesOf(r).includes(m)));
-  const runsAdmin = ctx.signed && st.source === "db" && (ctx.catalog || !!a.access.team_leader || ["owner", "admin"].includes(a.role ?? "") || can(a, "catalog"));
+  const runsAdmin = st.source === "db" && canEditRuns(ctx.me);
   const hasRuns = v.runs.some((x) => x.game === d.slug) || runsAdmin;
 
   const cart: CartOps = {

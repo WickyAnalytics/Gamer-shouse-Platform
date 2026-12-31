@@ -9,6 +9,7 @@ import { RatingStars } from "@/components/ui/RatingStars";
 import { openApply } from "@/features/account/ApplyDialog";
 import { useUi } from "@/lib/ui-store";
 import { mediaUrl } from "@/lib/url";
+import { canOpen } from "@/lib/access";
 import { routes } from "@/lib/routes";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { TeamBadge } from "@/features/catalog/components/GameArt";
@@ -19,6 +20,7 @@ import type { BoosterCard, ReviewsPublic } from "@/features/trust/types";
 import type { Catalog, SiteData, ViewCtx } from "@/features/catalog/types";
 import type { ListedTeam } from "@/lib/supabase/table-reads";
 import type { Ctx } from "@/features/auth/use-ctx";
+import { useMe } from "@/features/auth/use-me";
 
 type St = Pick<Catalog, "items">;
 const shown = <K extends "member" | "review" | "faq">(st: St, ctx: ViewCtx, kind: K) => rowsOf(st, kind).filter((r) => (r as { visible: boolean }).visible || ctx.admin);
@@ -177,6 +179,7 @@ export function TeamsAndBoosters({ st, ctx, teams, boosters }: { st: St; ctx: Vi
 }
 
 export function Reviews({ st, ctx, reviews, s }: { st: St; ctx: ViewCtx; reviews: ReviewsPublic | null; s: SiteData }) {
+  const me = useMe();
   if (reviews) {
     const list = (reviews.items || []).slice(0, 9),
       a = reviews.site;
@@ -188,7 +191,7 @@ export function Reviews({ st, ctx, reviews, s }: { st: St; ctx: ViewCtx; reviews
       <section id="reviews" className="alt">
         <div className="wrap">
           <SectionHead title="What customers say" sub={sub}>
-            {ctx.admin ? (
+            {canOpen(routes.trust("reviews"), me) ? (
               <Link className="adm adm-add" href={routes.trust("reviews")}>
                 Manage reviews
               </Link>

@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import * as reads from "@/lib/supabase/table-reads";
 import { supabase } from "@/lib/supabase/client";
 import { isPlatformAdmin, myAccess, myContext, teamRole, type MyContext } from "@/lib/supabase/rpc/auth";
+import { forgetChat } from "@/features/chat/widget/state";
 import type { Access, Membership, Profile } from "./types";
 
 // "Who am I" (Phase 5, A1–A3). One server answer, cached under one TanStack Query key, mirrored into the auth store
@@ -77,5 +78,10 @@ export const fetchMe = (uid: string, email: string, hostId: string): Promise<Me>
   client
     ? client.fetchQuery({ queryKey: meKey(uid), queryFn: () => loadMe(uid, email, hostId), staleTime: 0 })
     : loadMe(uid, email, hostId);
+/** Signing out: drop everything loaded for the person. Only the storefront stays (public rows, keyed per person). */
+export function clearPrivate() {
+  client?.removeQueries({ predicate: (q) => !(q.queryKey[0] === "store" && q.queryKey[1] == null) });
+  forgetChat();
+}
 /** Marks the answer stale (the MeSync query in AuthBootstrap then refetches it). */
 export const invalidateMe = () => client?.invalidateQueries({ queryKey: ["me"] });

@@ -14,6 +14,7 @@ import { gamesOf, slugify, teamOffers } from "@/features/catalog/lib/catalog";
 import { GameCard } from "@/features/catalog/components/GameCard";
 import { useView, type PageSeed } from "@/features/catalog/use-view";
 import { useCurrency } from "@/features/cart/currency";
+import { canHideBooster } from "@/lib/access";
 import { useCtx } from "@/features/auth/use-ctx";
 import { useAuth } from "@/features/auth/store";
 import { runAdminAction } from "@/features/admin/actions";
@@ -365,7 +366,7 @@ export function BoosterPage({ slug }: { slug: string }) {
               Edit my profile
             </Link>
           ) : null}
-          {!d.mine && ctx.staff ? (
+          {!d.mine && canHideBooster(ctx.me) ? (
             <button type="button" className={btn("ghost sm")} data-tr="hide-booster" onClick={() => void runAdminAction("hide-booster", { slug: b.slug, on: !b.visible, done: () => void qc.invalidateQueries({ queryKey: ["booster-profile", slug] }) })}>
               {b.visible ? "Hide this page" : "Show this page"}
             </button>

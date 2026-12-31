@@ -8,7 +8,7 @@ import { claimPending } from "@/features/checkout/claim";
 import { useCart, usePicks } from "@/features/cart/store";
 import { useCurrencyCode } from "@/features/cart/currency";
 import { pollEvery } from "@/lib/poll";
-import { loadMe, meKey, setMeClient } from "./me";
+import { clearPrivate, loadMe, meKey, setMeClient } from "./me";
 import { useAuth } from "./store";
 
 /** How often a signed-in page re-reads "who am I", so a role changed by an admin shows up without a reload. */
@@ -44,6 +44,7 @@ export function AuthBootstrap() {
         }
       } catch (e) {
         console.warn("Backend unavailable", e);
+        useAuth.setState({ meFailed: true });
       }
       if (alive) useAuth.setState({ ready: true });
     })();
@@ -54,10 +55,11 @@ export function AuthBootstrap() {
       if (event === "SIGNED_OUT") {
         st.setSession(null);
         st.reset();
-        qc.removeQueries({ queryKey: ["me"] });
+        clearPrivate();
       } else if (event === "SIGNED_IN") {
         // also fired for the same person when a tab regains focus: reload only when the person is new to this tab
         const changed = st.session?.user.id !== session?.user.id;
+        if (changed && st.session) clearPrivate(); // somebody else signed in from another tab
         st.setSession(session);
         if (changed && st.team) setTimeout(() => void st.loadRole().catch(() => undefined), 0);
       } else if (event === "TOKEN_REFRESHED") {

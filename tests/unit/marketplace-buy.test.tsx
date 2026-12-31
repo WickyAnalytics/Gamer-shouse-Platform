@@ -139,6 +139,7 @@ describe("marketplace offers", () => {
   });
 
   it("shows staff a preview of the real offers before it opens", async () => {
+    st.session = { user: { id: "staff-1" } }; // permissions only count for somebody who is signed in
     st.access = { active_perms: ["catalog"] };
     render(wrap(<MarketplacePage games={catalog} />));
     expect(await screen.findByText("Kinah EU fast")).toBeTruthy();

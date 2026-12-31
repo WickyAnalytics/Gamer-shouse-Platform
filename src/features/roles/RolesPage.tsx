@@ -1,14 +1,14 @@
 "use client";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { can, useAuth } from "@/features/auth/store";
-import { currentAal, mfaEnroll, mfaFactors, mfaUnenroll, mfaVerify } from "@/features/auth/actions";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
+import { useTab } from "@/features/auth/use-tab";
 import { supabase } from "@/lib/supabase/client";
 import { allTeams, auditLog, listPlatformInvites } from "@/lib/supabase/table-reads";
 import * as R from "@/lib/supabase/rpc/roles";
@@ -49,51 +49,43 @@ async function run<T>(fn: () => Promise<T>, ok?: string): Promise<{ ok: true; v:
   }
 }
 
+const LABEL: Record<string, string> = {
+  people: "Members", invites: "Invites", apps: "Booster applications", market: "Marketplace", jobs: "Jobs", signin: "Sign-in rule", audit: "Audit log",
+};
+
 /** Admin → Members (was Team & roles) (legacy roles.js, tabs by ?tab=). The database checks every action again. */
 export function RolesPage() {
   const a = useAuth((s) => s.access);
   const auth = useAuth();
   const sp = useSearchParams();
-  const canUsers = can(auth, "users"), canTeams = can(auth, "teams"), owner = !!a.owner;
-  const canMarket = owner || canUsers || can(auth, "catalog") || can(auth, "payouts") || can(auth, "settings");
+  const router = useRouter();
+  const canTeams = can(auth, "teams"), owner = !!a.owner;
   // the job board settings (27_job_board.sql): Settings saves the mode and limit; Settings or Teams sets a booster's own limit
   // 40: Payouts admins set a booster's own share there too
-  const canJobSettings = owner || can(auth, "settings") || canTeams,
-    canJobs = canJobSettings || can(auth, "payouts");
-  const tabs = (
-    [
-      canUsers && ["people", "Members"],
-      canUsers && ["invites", "Invites"],
-      (canTeams || a.team_leader) && ["apps", "Booster applications"],
-      canMarket && ["market", "Marketplace"],
-      canJobs && ["jobs", "Jobs"],
-      ["security", "Two-factor sign-in"],
-      owner && ["audit", "Audit log"],
-    ] as ([string, string] | false)[]
-  ).filter((x): x is [string, string] => !!x);
-  const want = sp.get("tab") ?? "";
-  const tab = tabs.some((t) => t[0] === want) ? want : tabs[0]![0];
+  const canJobSettings = owner || can(auth, "settings") || canTeams;
+  // everybody's own two-step sign-in moved to its own page; the old address still leads there
+  const moved = sp.get("tab") === "security";
+  useEffect(() => {
+    if (moved) router.replace(routes.twoFactor());
+  }, [moved, router]);
+  const { tab, tabs } = useTab("/roles/", moved ? null : sp.get("tab"), !moved);
+  if (moved) return <div className="wrap boot" aria-busy="true" aria-label="Loading" />;
   return (
-    <StaffGate ok={auth.ready && !!auth.session} title="Members" signedOutText="Sign in first." text="Sign in first.">
+    <RoleGate path={routes.roles(tab)} title="Members">
       <section className="wrap hub roles" aria-labelledby="roles-h">
         <div className="hub-head">
           <div>
-            <h1 id="roles-h">{tabs.length === 1 ? "Two-step sign-in" : "Members"}</h1>
+            <h1 id="roles-h">Members</h1>
             <p className="muted">
-              You are <b>{ROLE_NAME[a.role ?? ""] || (a.team_leader ? "a team leader" : "signed in")}</b>
+              You are <b>{ROLE_NAME[a.role ?? ""] || "signed in"}</b>
               {a.role === "admin" ? ` with ${a.perms?.length || 0} permissions` : ""}.{" "}
-              {a.mfa_required && a.needs_mfa && !a.mfa_ok ? (
-                <>
-                  <span className="badge s-pending">Two-factor code needed</span> Your admin rights are paused until you sign in with your authenticator code.
-                </>
-              ) : null}
             </p>
           </div>
         </div>
         <div className="seg roles-tabs" role="tablist">
-          {tabs.map(([k, l]) => (
+          {tabs.map((k) => (
             <Link key={k} role="tab" className={k === tab ? "on" : ""} aria-selected={k === tab} href={routes.roles(k)}>
-              {l}
+              {LABEL[k]}
             </Link>
           ))}
         </div>
@@ -109,10 +101,10 @@ export function RolesPage() {
             </>
           ) : null}
           {tab === "audit" ? <Audit /> : null}
-          {tab === "security" ? <Security owner={owner} /> : null}
+          {tab === "signin" ? <MfaRule on={!!a.mfa_required} /> : null}
         </div>
       </section>
-    </StaffGate>
+    </RoleGate>
   );
 }
 
@@ -236,106 +228,6 @@ function Apps({ canTeams }: { canTeams: boolean }) {
   );
 }
 
-function Security({ owner }: { owner: boolean }) {
-  const a = useAuth((s) => s.access);
-  const qc = useQueryClient();
-  const f = useQuery({ queryKey: ["roles-mfa"], queryFn: mfaFactors });
-  const aal = useQuery({ queryKey: ["roles-aal"], queryFn: currentAal });
-  const [enroll, setEnroll] = useState<Awaited<ReturnType<typeof mfaEnroll>> | null>(null);
-  const reload = () => qc.refetchQueries({ queryKey: ["roles-mfa"] });
-  const verified = (f.data ?? []).filter((x) => x.status === "verified");
-  // The QR is an SVG picture from Supabase. An <img> never runs scripts inside an SVG, and we only accept an image data URL.
-  const qr = enroll?.totp?.qr_code ?? "";
-  const qrOk = /^data:image\/svg\+xml[;,]/i.test(qr);
-  return (
-    <>
-      {f.error ? <p className="err">{friendly(f.error)}</p> : null}
-      <div className="card stack-f">
-        <h3>Your authenticator app</h3>
-        <p className="muted">
-          Use an app like Google Authenticator, Microsoft Authenticator or 1Password. After setup, signing in asks for a 6-digit code.
-          {a.needs_mfa ? <> <b>Owners, admins and team leaders need this.</b></> : null}
-        </p>
-        <p>
-          This session:{" "}
-          {aal.data === "aal2" ? <span className="badge s-completed">signed in with a code</span> : <span className="badge s-pending">password only</span>}
-        </p>
-        {!f.data ? (
-          <p className="muted">Loading…</p>
-        ) : verified.length ? (
-          <>
-            <ul className="plain-list">
-              {verified.map((x) => (
-                <li key={x.id}>
-                  ✓ {x.friendly_name || "Authenticator"} <small className="muted">added {whenFmt(x.created_at)}</small>{" "}
-                  <button
-                    className={btn("ghost sm") + " danger-b"}
-                    onClick={async () => {
-                      if (!confirm("Remove this authenticator? While the 2FA rule is on you lose admin rights until you set up a new one.")) return;
-                      if ((await run(() => mfaUnenroll(x.id), "Removed")).ok) await reload();
-                    }}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {aal.data !== "aal2" ? (
-              <button
-                className={btn("primary sm")}
-                onClick={async () => {
-                  const code = prompt("6-digit code from your authenticator app");
-                  if (!code) return;
-                  if ((await run(() => mfaVerify(verified[0]!.id, code), "Signed in with a code")).ok) location.reload();
-                }}
-              >
-                Enter a code now
-              </button>
-            ) : null}
-          </>
-        ) : enroll ? (
-          <div className="mfa-setup">
-            {qrOk ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img id="mfa-qr" src={qr} alt="QR code to scan with your authenticator app" width={180} height={180} />
-            ) : null}
-            <div>
-              <p>
-                1. Scan the QR code with your app, or type this key: <code className="mfa-secret">{enroll.totp?.secret || ""}</code>
-              </p>
-              <form
-                id="ro-mfa"
-                className="row l"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  const code = (e.currentTarget.elements.namedItem("code") as HTMLInputElement).value;
-                  if ((await run(() => mfaVerify(enroll.id, code), "Two-factor sign-in is on")).ok) {
-                    setEnroll(null);
-                    location.reload();
-                  }
-                }}
-              >
-                <label>2. Type the 6-digit code<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required /></label>
-                <button className={btn("primary sm")}>Turn on</button>
-              </form>
-            </div>
-          </div>
-        ) : (
-          <button
-            className={btn("primary sm")}
-            onClick={async () => {
-              const r = await run(() => mfaEnroll());
-              if (r.ok) setEnroll(r.v);
-            }}
-          >
-            Set up two-factor sign-in
-          </button>
-        )}
-      </div>
-      {owner || a.role === "owner" ? <MfaRule on={!!a.mfa_required} /> : null}
-    </>
-  );
-}
 function MfaRule({ on }: { on: boolean }) {
   return (
     <div className="card stack-f">

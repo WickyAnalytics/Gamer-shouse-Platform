@@ -6,6 +6,7 @@ import { routes } from "@/lib/routes";
 import { pairs } from "@/features/catalog/lib/catalog";
 import { useShell } from "@/features/catalog/use-shell";
 import { useStore } from "@/features/catalog/use-store";
+import { useAuth } from "@/features/auth/store";
 import { Button } from "@/components/ui/Button";
 import { PayChips } from "@/features/payments/PayChips";
 import { openCookieSettings } from "./CookieBanner";
@@ -30,6 +31,7 @@ function Links({ list }: { list: string[] | undefined }) {
 /** Site footer (legacy render.renderFooter). `mark` is the house mark, drawn on the server by the root layout (keeps its
  *  code out of the bundle); it shows when Site settings has no footer emblem. */
 export function Footer({ mark }: { mark?: React.ReactNode }) {
+  const signed = useAuth((s) => !!s.session);
   const shell = useShell();
   const payConfig = useStore().data?.payConfig;
   const s = shell.site;
@@ -93,9 +95,11 @@ export function Footer({ mark }: { mark?: React.ReactNode }) {
         <span className="muted">
           © {new Date().getFullYear()} {s.brand || ""}
         </span>
-        <Link href={routes.login()} id="admin-link" className="quiet">
-          Sign in
-        </Link>
+        {signed ? null : (
+          <Link href={routes.login()} id="admin-link" className="quiet">
+            Sign in
+          </Link>
+        )}
       </div>
     </footer>
   );

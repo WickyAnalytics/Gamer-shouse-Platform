@@ -18,6 +18,12 @@ export const isVideo = (u: unknown): boolean => /\.(mp4|webm|m4v|ogv)(\?|#|$)/i.
 /** Prefix a site-internal path with the GitHub Pages folder (for plain <a>/<img>, not next/link). */
 export const withBase = (path: string): string => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`;
 
+/** The other way round: a browser pathname without the GitHub Pages folder. */
+export const withoutBase = (path: string): string => {
+  const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  return base && (path === base || path.startsWith(`${base}/`)) ? path.slice(base.length) || "/" : path;
+};
+
 /** A picture address from Site settings: safeUrl, and old relative paths ("assets/img/logo.webp") resolved from
  *  the site root, since pages now live in folders (/game/aion-2/) and the site sits in the GitHub Pages folder. */
 export const mediaUrl = (input: unknown): string => {

@@ -9,14 +9,15 @@ import type { ReactNode } from "react";
 
 const st = vi.hoisted(() => ({ memberships: [{ team_id: "t1" }] as unknown[], role: null as string | null }));
 vi.mock("@/features/auth/store", () => {
-  const get = () => ({ ready: true, session: { user: { id: "b1" } }, role: st.role, memberships: st.memberships, access: {}, isPlatform: false, team: null, profile: null });
+  const get = () => ({ ready: true, session: { user: { id: "b1" } }, role: st.role, memberships: st.memberships, access: {}, isPlatform: false, team: null, profile: null, meFor: "b1" });
   const useAuth = (sel?: (s: unknown) => unknown) => (sel ? sel(get()) : get());
   useAuth.getState = get;
-  return { useAuth, can: () => false, isStaffAnywhere: () => true };
+  return { useAuth, can: () => false };
 });
 vi.mock("@/features/catalog/use-store", () => ({ useStore: () => ({ data: { catalog: { source: "db" } } }) }));
 vi.mock("@/lib/ui-store", () => ({ useUi: (sel: (s: unknown) => unknown) => sel({ openLogin: vi.fn() }) }));
 vi.mock("@/lib/supabase/client", () => ({ supabase: () => ({}) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/jobs/" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...p }: { href: string; children: ReactNode }) => (
     <a href={href} {...p}>

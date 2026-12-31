@@ -7,7 +7,7 @@ import { btn } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
 import { runAdminAction } from "@/features/admin/actions";
 import { useReloadStore } from "@/features/catalog/use-store";
 import * as H from "@/lib/supabase/rpc/hub";
@@ -26,16 +26,10 @@ type Ts = { forms?: boolean; auth?: boolean; site_key?: string; has_secret?: boo
 
 /** The platform Admin page (legacy panels.renderAdmin): every team, orders and payouts, the Discord bot and Turnstile. */
 export function AdminPage() {
-  const auth = useAuth();
   return (
-    <StaffGate
-      ok={auth.isPlatform}
-      title="Admin"
-      text="This page is for platform admins. Team owners manage their own boosters and payouts in the Team hub."
-      signedOutText="Sign in as the platform owner."
-    >
+    <RoleGate path={routes.admin()} title="Admin">
       <Admin />
-    </StaffGate>
+    </RoleGate>
   );
 }
 

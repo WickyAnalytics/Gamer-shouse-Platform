@@ -36,6 +36,7 @@ test("axe: cart drawer, checkout steps, order sent, track page", async ({ page }
 });
 test("axe: my orders (signed out)", async ({ page }) => {
   await page.goto("./account/");
-  await page.getByRole("button", { name: "Sign in or create account" }).waitFor();
+  await page.waitForURL(/\/login\/\?next=%2Faccount%2F$/); // RoleGate: signed out goes to the sign-in page
+  await page.locator("form input[type=password]").first().waitFor();
   await axe(page);
 });

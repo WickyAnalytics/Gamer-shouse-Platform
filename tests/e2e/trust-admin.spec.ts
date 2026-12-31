@@ -10,8 +10,8 @@ test.beforeEach(async ({ page }) => {
 
 test("signed out: gate", async ({ page }) => {
   await page.goto("./trust/reviews/");
-  await expect(page.getByRole("heading", { name: "Reviews & problem reports" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Ftrust%2Freviews%2F$/); // RoleGate: signed out goes to the sign-in page
+  await expect(page.locator("form input[type=password]").first()).toBeVisible();
 });
 
 test("reviews: add, hide, restore, reply, remove", async ({ page }, info) => {

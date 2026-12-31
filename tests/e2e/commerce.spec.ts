@@ -158,8 +158,8 @@ test("track page: finds an order, chat works, old links and pay notes", async ({
 
 test("my orders asks visitors to sign in", async ({ page }) => {
   await page.goto("./account/");
-  await expect(page.locator("h1")).toHaveText("My orders");
-  await expect(page.getByRole("button", { name: "Sign in or create account" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Faccount%2F$/); // RoleGate: signed out goes to the sign-in page
+  await expect(page.locator("form input[type=password]").first()).toBeVisible();
 });
 
 test("guest creates an account after the order; signed-in orders show in My orders", async ({ page }, info) => {

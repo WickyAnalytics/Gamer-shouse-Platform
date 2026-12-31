@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/store";
 import { features } from "@/lib/features";
 import { routes } from "@/lib/routes";
 import { useUi } from "@/lib/ui-store";
+import { rememberWorkspace } from "@/lib/workspace";
 import { supabase } from "@/lib/supabase/client";
 import { marketGames } from "@/lib/supabase/table-reads";
 import * as M from "@/lib/supabase/rpc/market";
@@ -34,6 +35,11 @@ export function SellPage() {
     enabled: !!uid && auth.ready,
     retry: false,
   });
+  // an active seller's sales page is one of their first pages (access.ts homeFor)
+  const sells = auth.seller?.status === "active";
+  useEffect(() => {
+    if (sells) rememberWorkspace(uid, "seller");
+  }, [sells, uid]);
   if (!auth.ready) return <div className="wrap narrow sell" aria-busy="true" style={{ minHeight: "60vh" }} />;
   return (
     <div className="wrap sell">

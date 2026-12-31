@@ -20,10 +20,11 @@ export const routes = {
   /** A booster's custom service link (43_ranks_and_custom_links.sql). */
   offer: (token?: string) => (token ? `/offer/?t=${enc(token)}` : "/offer/"),
   account: () => "/account/",
-  login: () => "/login/",
+  /** next: the page to open after signing in (checked by access.ts safeNext). */
+  login: (next?: string) => (next ? `/login/?next=${enc(next)}` : "/login/"),
   signup: () => "/signup/",
   reset: () => "/reset/",
-  twoFactor: () => "/two-factor/",
+  twoFactor: (next?: string) => (next ? `/two-factor/?next=${enc(next)}` : "/two-factor/"),
   apply: () => "/apply/",
   myProfile: () => "/me/profile/",
   team: (slug: string) => `/team/${enc(slug)}/`,
@@ -78,6 +79,7 @@ export function hashToPath(hash: string): string | null {
   if (p.startsWith("/games")) return add(routes.games());
   if (p.startsWith("/boosting")) return add(routes.boosting());
   if (p.startsWith("/marketplace") || p.startsWith("/market")) return add(routes.marketplace());
+  if (p.startsWith("/roles/security")) return add(routes.twoFactor());
   if ((m = p.match(/^\/roles(?:\/([a-z]+))?/))) return add(routes.roles(m[1]));
   if ((m = p.match(/^\/support(?:\/([a-z]+))?(?:\/([0-9a-f-]{36}))?/))) return add(routes.support(m[1], m[2]));
   return add(routes.home());

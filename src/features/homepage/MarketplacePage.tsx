@@ -18,7 +18,8 @@ import {
   type MarketKind,
   type MarketOffer,
 } from "@/lib/supabase/rpc/market";
-import { can, useAuth } from "@/features/auth/store";
+import { canPreviewMarket } from "@/lib/access";
+import { useMe } from "@/features/auth/use-me";
 import { StageArt } from "@/features/catalog/components/GameArt";
 import type { GameRow } from "@/features/catalog/types";
 import { money, REGIONS } from "@/features/sell/lib";
@@ -52,8 +53,7 @@ type Tile = { slug: string; name: string; art?: GameData };
  *  offers once features.marketplace is on; until then staff with Catalog or Users see a preview so they can check
  *  the offers sellers prepared. Nothing here is made up: with no offers the list says so. */
 export function MarketplacePage({ games }: { games: GameData[] }) {
-  const auth = useAuth();
-  const staff = !!auth.access.owner || can(auth, "catalog") || can(auth, "users");
+  const staff = canPreviewMarket(useMe());
   const live = backendEnabled && (features.marketplace || staff);
   const preview = live && !features.marketplace;
 
