@@ -6,6 +6,8 @@ import { btn } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
+import { useMe } from "@/features/auth/use-me";
+import { canPayBoosters } from "@/lib/access";
 import { useStore } from "@/features/catalog/use-store";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { StaffGate } from "@/features/admin/StaffGate";
@@ -36,7 +38,9 @@ const store = {
 export function useMyTeams() {
   const auth = useAuth();
   const teams = useStore().data?.teams ?? [];
-  const list = auth.isPlatform ? teams : teams.filter((t) => auth.memberships.some((m) => m.team_id === t.id));
+  // the Payouts permission opens every team's hub: it finalizes and pays (46)
+  const all = canPayBoosters(useMe());
+  const list = all ? teams : teams.filter((t) => auth.memberships.some((m) => m.team_id === t.id));
   const roleIn = (tid: string) => (auth.isPlatform ? "owner" : auth.memberships.find((m) => m.team_id === tid)?.role || null);
   return { list, roleIn };
 }
@@ -44,9 +48,10 @@ export function useMyTeams() {
 export function HubPage() {
   const { list } = useMyTeams();
   const auth = useAuth();
+  const pays = canPayBoosters(useMe());
   return (
     <StaffGate
-      ok={auth.isPlatform || auth.memberships.length > 0}
+      ok={pays || auth.memberships.length > 0}
       title="Team hub"
       text="This account is not on a team yet. Ask a team owner to add your email as a booster."
       signedOutText="Sign in with your booster or admin account."
@@ -81,7 +86,10 @@ function Hub() {
   const [cur, setCur] = useState(() => store.get("gh_cur", "EGP"));
   const [fee, setFee] = useState("0");
   const [note, setNote] = useState("");
-  const adm = ["owner", "admin"].includes(roleIn(team) ?? "");
+  // two different rights: leading the team (add and edit its boosters) and handling its money (Payouts permission)
+  const lead = ["owner", "admin"].includes(roleIn(team) ?? "");
+  const money = canPayBoosters(useMe());
+  const adm = lead || money;
   const games = rowsOf({ items: st?.catalog.items ?? [] }, "game").map((g) => ({
     slug: String((g.data as { slug?: string }).slug ?? ""),
     name: String((g.data as { name?: string }).name ?? ""),
@@ -213,7 +221,7 @@ function Hub() {
         <div className="kt ok"><span>{adm ? "Owed to boosters now" : "Owed to you now"}</span><b>{usd(owed)}</b><small>finalized, not paid yet</small></div>
         <div className="kt"><span>Waiting for finalize</span><b>{usd(pend)}</b><small>estimated from drafts</small></div>
         <div className="kt gold"><span>Paid out (net)</span><b>{usd(paid)}</b><small>{num(sumOf(bal, "batches"))} payments</small></div>
-        <div className="kt hot"><span>Orders needing a split</span><b>{todo}</b><small>{adm ? "assign boosters, then finalize" : "report your runs on your orders"}</small></div>
+        <div className="kt hot"><span>Orders needing a split</span><b>{todo}</b><small>{money ? "assign boosters, then finalize" : lead ? "a Payouts admin finalizes them" : "report your runs on your orders"}</small></div>
       </div>
       <div className="hub-tabs">
         <div className="seg">
@@ -228,21 +236,21 @@ function Hub() {
         {!data.data && !err ? <p className="muted">Loading…</p> : null}
         {data.data && cur_tab === "ledger" ? (
           <Ledger
-            {...{ adm, led, rows, filter, setFilter: (f: HubFilter) => { setFilter(f); setSel(new Set()); }, q, setQ, sel, setSel, mine }}
+            {...{ adm, money, led, rows, filter, setFilter: (f: HubFilter) => { setFilter(f); setSel(new Set()); }, q, setQ, sel, setSel, mine }}
             onImport={async () => (await openImport(team, games)) && (setFilter("todo"), await refresh())}
             onCsv={() => download(`ledger-${new Date().toISOString().slice(0, 10)}.csv`, ledgerCsv(rows))}
             onAssign={async () => (await openAssign([...sel], bal)) && (await refresh())}
             onFinalize={() => void finalizeSel()}
-            onSplit={async (r) => (await openSplit(r, bal, adm)) && (await refresh())}
+            onSplit={async (r) => (await openSplit(r, bal, money)) && (await refresh())}
             onJoin={async (r) => (await openJoin(r)) && (await refresh())}
           />
         ) : null}
         {data.data && cur_tab === "boosters" ? (
-          <Boosters adm={adm} bal={bal} onForm={async (b) => (await openBoosterForm(team, b)) && (await refresh())} />
+          <Boosters adm={adm} lead={lead} bal={bal} onForm={async (b) => (await openBoosterForm(team, b)) && (await refresh())} />
         ) : null}
         {data.data && cur_tab === "payouts" ? (
           <Payouts
-            {...{ adm, bal, bat, ready, pick, setPick, fx, setFx, cur, setCur, fee, setFee, note, setNote }}
+            {...{ adm: money, bal, bat, ready, pick, setPick, fx, setFx, cur, setCur, fee, setFee, note, setNote }}
             held={led.filter((r) => rstate(r) === "held")}
             onPay={() => void pay()}
             onFee={async (batch, bid, v) => (await run(() => H.setLineFee(batch, bid, v), "Fee saved")) && (await refresh())}
@@ -255,12 +263,12 @@ function Hub() {
 }
 
 function Ledger(p: {
-  adm: boolean; led: LedgerRow[]; rows: LedgerRow[]; filter: HubFilter; setFilter: (f: HubFilter) => void; q: string;
+  adm: boolean; money: boolean; led: LedgerRow[]; rows: LedgerRow[]; filter: HubFilter; setFilter: (f: HubFilter) => void; q: string;
   setQ: (s: string) => void; sel: Set<string>; setSel: (s: Set<string>) => void; mine?: Balance;
   onImport: () => void; onCsv: () => void; onAssign: () => void; onFinalize: () => void;
   onSplit: (r: LedgerRow) => void; onJoin: (r: LedgerRow) => void;
 }) {
-  const { adm, led, rows, sel } = p;
+  const { adm, money, led, rows, sel } = p;
   const selN = [...sel].filter((id) => led.some((r) => r.id === id)).length;
   const allOn = rows.length > 0 && rows.every((r) => sel.has(r.id));
   const toggle = (id: string) => {
@@ -285,12 +293,12 @@ function Ledger(p: {
         </label>
         {adm ? (
           <span className="hub-actions">
-            <button className={btn("ghost sm")} onClick={p.onImport}>Import history</button>
+            {money ? <button className={btn("ghost sm")} onClick={p.onImport}>Import history</button> : null}
             <button className={btn("ghost sm")} onClick={p.onCsv}>Export CSV</button>
           </span>
         ) : null}
       </div>
-      {adm && selN ? (
+      {money && selN ? (
         <div className="hub-sel">
           <b>{selN} selected</b>
           <button className={btn("primary sm")} onClick={p.onAssign}>Assign boosters</button>
@@ -302,7 +310,7 @@ function Ledger(p: {
         <table className="lg">
           <thead>
             <tr>
-              {adm ? (
+              {money ? (
                 <th className="c">
                   <input type="checkbox" aria-label="Select all" checked={allOn} onChange={() => p.setSel(allOn ? new Set([...sel].filter((id) => !rows.some((r) => r.id === id))) : new Set([...sel, ...rows.map((r) => r.id)]))} />
                 </th>
@@ -318,7 +326,7 @@ function Ledger(p: {
               const joined = p.mine && r.shares.some((x) => x.booster_id === p.mine!.id);
               return (
                 <tr key={r.id} data-oid={r.id}>
-                  {adm ? (
+                  {money ? (
                     <td className="c">
                       <input type="checkbox" checked={sel.has(r.id)} aria-label={`Select ${r.code}`} onChange={() => toggle(r.id)} />
                     </td>
@@ -364,7 +372,7 @@ function Ledger(p: {
                   </td>
                   <td className="r nw">
                     {adm ? (
-                      <button className={btn("ghost sm")} onClick={() => p.onSplit(r)}>{s === "paid" ? "View" : r.locked ? "Open" : "Split"}</button>
+                      <button className={btn("ghost sm")} onClick={() => p.onSplit(r)}>{s === "paid" || !money ? "View" : r.locked ? "Open" : "Split"}</button>
                     ) : joined || r.locked ? (
                       <button className={btn("ghost sm")} onClick={() => p.onSplit(r)}>View</button>
                     ) : p.mine ? (
@@ -391,14 +399,14 @@ function Ledger(p: {
   );
 }
 
-function Boosters({ adm, bal, onForm }: { adm: boolean; bal: Balance[]; onForm: (b: Balance | null) => void }) {
+function Boosters({ adm, lead, bal, onForm }: { adm: boolean; lead: boolean; bal: Balance[]; onForm: (b: Balance | null) => void }) {
   return (
     <>
       <div className="hub-bar">
         <p className="muted" style={{ margin: 0 }}>
           {adm ? "Everyone who can earn from orders. People with an account can sign in and see their own earnings." : "Your teammates."}
         </p>
-        {adm ? <button className={btn("primary sm")} onClick={() => onForm(null)}>Add booster</button> : null}
+        {lead ? <button className={btn("primary sm")} onClick={() => onForm(null)}>Add booster</button> : null}
       </div>
       <div className="hub-table">
         <table className="lg">
@@ -419,7 +427,7 @@ function Boosters({ adm, bal, onForm }: { adm: boolean; bal: Balance[]; onForm: 
                 <td className="r">{num(b.paid_runs)}</td>
                 <td className="nw">{day(b.last_paid) || "-"}</td>
                 {adm ? <td>{b.payout_method || ""}</td> : null}
-                <td className="r">{adm ? <button className={btn("ghost sm")} onClick={() => onForm(b)}>Edit</button> : null}</td>
+                <td className="r">{lead ? <button className={btn("ghost sm")} onClick={() => onForm(b)}>Edit</button> : null}</td>
               </tr>
             ))}
             {bal.length ? null : (

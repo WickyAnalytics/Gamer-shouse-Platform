@@ -1,0 +1,277 @@
+-- Who may do what (roles and routing). Grows phase by phase. Phase 1: 46_roles_money_and_permissions.sql.
+-- Every "must not" is tried by calling the function or the table directly, never through a button.
+-- Local test database only; rolled back at the end.
+\set ON_ERROR_STOP 1
+begin;
+create schema if not exists rm; grant usage on schema rm to anon, authenticated, service_role;
+create table rm.box (k text primary key, v text); grant all on rm.box to anon, authenticated, service_role;
+create or replace function rm.id(k text) returns uuid language sql stable as $$ select v::uuid from rm.box where box.k = $1 $$;
+create or replace function rm.v(k text) returns text language sql stable as $$ select v from rm.box where box.k = $1 $$;
+create or replace function rm.u(n text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-' || lpad(n, 12, '0'))::uuid $$;
+create or replace function rm.ok(cond boolean, what text) returns void language plpgsql as $$ begin if cond is not true then raise exception 'check failed: %', what; end if; end $$;
+create or replace function rm.as_user(uid uuid) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', '', false); perform set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', uid, 'aal', 'aal2')::text, false); set role authenticated; end $$;
+create or replace function rm.as_db() returns void language plpgsql as $$
+begin reset role; perform set_config('request.jwt.claims', '', false); perform set_config('request.jwt.claim.sub', '', false); end $$;
+create or replace function rm.fails(what text, q text, want text) returns void language plpgsql as $$
+begin begin execute q; exception when others then if sqlerrm ~* want then return; end if; raise exception '[%] expected /%/ got: %', what, want, sqlerrm; end; raise exception '[%] expected /%/ but it worked', what, want; end $$;
+create or replace function rm.o(k text) returns public.orders language sql stable security definer set search_path = public as $$ select * from public.orders where id = rm.id(k) $$;
+create or replace function rm.log(k text, knd text) returns bigint language sql stable security definer set search_path = public as $$ select count(*) from public.order_events where order_id = rm.id(k) and kind = knd $$;
+create or replace function rm.audits(act text) returns bigint language sql stable security definer set search_path = public as $$ select count(*) from public.audit_log where action = act $$;
+create or replace function rm.acts(k text) returns text[] language sql stable security definer set search_path = public as $$ select public.order_staff_actions(o) from public.orders o where o.id = rm.id(k) $$;
+create or replace function rm.app(k text) returns uuid language sql stable security definer set search_path = public as $$ select id from public.order_applications where order_id = rm.id(k) order by created_at desc limit 1 $$;
+grant execute on all functions in schema rm to anon, authenticated, service_role;
+
+-- c01 client · c02 another client · b01 booster · b02 other booster · d01 team leader · a02 Orders · a03 Payments · a04 Payouts
+-- a05 full admin who is also a booster · a06 support · e01 owner · 501 seller
+insert into auth.users(id, email, email_confirmed_at) select rm.u(x), x || '@rm.test', now() from unnest(array['c01', 'c02', 'b01', 'b02', 'd01', 'a02', 'a03', 'a04', 'a05', 'a06', 'a07', 'e01', '501']) x;
+insert into rm.box select 'host', id::text from public.teams where is_host;
+insert into public.platform_roles(user_id, role, perms, preset) values (rm.u('a02'), 'admin', array['orders'], null), (rm.u('a03'), 'admin', array['payments'], null),
+  (rm.u('a04'), 'admin', array['payouts'], null), (rm.u('a05'), 'admin', public.perm_list(), null), (rm.u('a07'), 'admin', public.perm_list(), null), (rm.u('a06'), 'support', array['chat'], null), (rm.u('e01'), 'owner', '{}', null);
+insert into public.team_members(team_id, user_id, role, display_name) values (rm.id('host'), rm.u('b01'), 'booster', 'Bo'), (rm.id('host'), rm.u('b02'), 'booster', 'Other'),
+  (rm.id('host'), rm.u('d01'), 'admin', 'Leader'), (rm.id('host'), rm.u('a05'), 'booster', 'Admin Booster'), (rm.id('host'), rm.u('e01'), 'booster', 'Owner Booster');
+insert into public.booster_profiles(user_id, slug, display_name, games) values (rm.u('b01'), 'rm-bo', 'Bo', array['wow']), (rm.u('b02'), 'rm-other', 'Other', array['wow']), (rm.u('a05'), 'rm-adm', 'Adm', array['wow'])
+  on conflict (user_id) do update set games = excluded.games;
+insert into public.boosters(team_id, name, user_id) values (rm.id('host'), 'RM Leader', rm.u('d01')) on conflict do nothing;
+insert into public.boosters(team_id, name, user_id) values (rm.id('host'), 'RM Admin', rm.u('a05')) on conflict do nothing;
+insert into rm.box select 'bl', id::text from public.boosters where user_id = rm.u('d01') limit 1;
+insert into rm.box select 'ba', id::text from public.boosters where user_id = rm.u('a05') limit 1;
+insert into rm.box select 'bb', id::text from public.boosters where user_id = rm.u('b01') limit 1;
+update public.job_settings set gate_start = now() - interval '30 days', assignment_mode = 'apply';
+insert into public.profiles(user_id, display_name) select rm.u(x), x from unnest(array['d01', 'a02', 'a03', 'a05']) x on conflict (user_id) do nothing;
+update public.profiles set discord_id = case user_id when rm.u('d01') then '460000000000000001' when rm.u('a02') then '460000000000000002' when rm.u('a03') then '460000000000000003' else '460000000000000005' end
+ where user_id in (rm.u('d01'), rm.u('a02'), rm.u('a03'), rm.u('a05'));
+
+-- an order. state: unpaid | open | assigned | proof | checked (completed, waiting for the client) | confirmed
+create or replace function rm.new(k text, state text, who text default 'b01', client text default 'c01') returns void language plpgsql as $$
+begin
+  perform rm.as_db();
+  insert into public.orders(code, team_id, game, game_name, customer_name, email, client_id, items, total, payment_status)
+    values ('RM-' || upper(k) || '00', rm.id('host'), 'wow', 'World of Warcraft', 'Client', 'c@rm.test', rm.u(client), '[{"title":"Raid","qty":1,"price":100}]', 100, case when state = 'unpaid' then 'unpaid' else 'paid' end);
+  insert into rm.box select k, id::text from public.orders where code = 'RM-' || upper(k) || '00';
+  if state in ('unpaid', 'open') then return; end if;
+  update public.orders set assigned_to = rm.u(who), assigned_name = who where id = rm.id(k);
+  if state = 'assigned' then return; end if;
+  update public.orders set status = 'in_progress' where id = rm.id(k);
+  insert into public.order_closeout(order_id, payee_user, payee_name, work_state, submitted_at) values (rm.id(k), rm.u(who), who, 'submitted', now());
+  insert into storage.objects(bucket_id, name) values ('order-proofs', rm.v(k) || '/payout/sent.png');
+  if state = 'proof' then return; end if;
+  update public.order_closeout set work_state = 'checked', checked = true, checked_at = now() where order_id = rm.id(k);
+  update public.orders set status = 'completed' where id = rm.id(k);
+  if state = 'checked' then return; end if;
+  perform set_config('app.confirm', '1', true); update public.orders set client_confirmed_at = now() where id = rm.id(k); perform set_config('app.confirm', '', true);
+end $$;
+create or replace function rm.pay(k text, note text default null) returns text language sql as $$
+  select format('select public.record_payout(%L, array[%L], 60, ''PayPal'', %L)', rm.id(k), rm.v(k) || '/payout/sent.png', note) $$;
+
+-- ═══ 1. money needs the money permission (gap 2) ═══════════════════════
+select rm.new('m1', 'confirmed');
+select rm.as_user(rm.u('d01'));
+select rm.fails('leader: split', format('select public.set_order_split(%L, 1, 0, null, null, 0, null, null)', rm.id('m1')), 'Payouts permission');
+select rm.fails('leader: shares', format('select public.save_shares(%L, %L)', rm.id('m1'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bl'), 'done', 1))), 'Payouts permission');
+select rm.fails('leader: bulk shares', format('select public.bulk_assign(array[%L::uuid], array[%L::uuid])', rm.id('m1'), rm.id('bl')), 'Payouts permission');
+select rm.fails('leader: finalize', format('select public.lock_split(%L, true)', rm.id('m1')), 'Payouts permission');
+select rm.fails('leader: batch', format('select public.make_payout_batch(%L, null, 50, 0, null)', rm.id('host')), 'Payouts permission');
+select rm.fails('leader: import', format('select public.import_ledger(%L, ''wow'', ''[]'')', rm.id('host')), 'Payouts permission');
+select rm.fails('leader: house share', format('select public.set_team_house(%L, 0)', rm.id('host')), 'Payouts permission');
+select rm.fails('leader: own share', format('select public.booster_share_set(%L, 99)', rm.u('d01')), 'Payouts or Teams');
+select rm.fails('leader: mark paid', format('select public.admin_mark_paid(%L, ''cash today'')', rm.id('m1')), 'Payments permission');
+select rm.fails('leader: check proof', format('select public.review_order_proof(%L, true)', rm.id('m1')), 'Only an admin');
+select rm.fails('leader: record payout', rm.pay('m1'), 'Payouts permission');
+update public.orders set house_percent = 0, total = 1 where id = rm.id('m1');
+select rm.ok((rm.o('m1')).total = 100 and (rm.o('m1')).house_percent is distinct from 0, 'leader: writing the money fields directly changes nothing');
+select rm.fails('leader: payment status by hand', format('update public.orders set payment_status = ''unpaid'' where id = %L', rm.id('m1')), 'Payment status changes only');
+select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and jsonb_array_length(public.team_balances(rm.id('host'))) > 0 and public.team_batches(rm.id('host')) is not null, 'leader: still reads the hub');
+select rm.as_db();
+-- Discord buttons
+select rm.new('m2', 'unpaid');
+select rm.ok((public.discord_order_action(rm.id('m2'), 'paid', '460000000000000001')->>'error') ~ 'Payments permission', 'Discord: a leader cannot mark paid'); select rm.as_db();
+select rm.ok((rm.o('m2')).payment_status = 'unpaid', 'nothing changed');
+select rm.ok((public.discord_order_action(rm.id('m1'), 'unpaid', '460000000000000001')->>'error') ~ 'Payments permission', 'Discord: nor unpaid'); select rm.as_db();
+select rm.ok((public.discord_order_action(rm.id('m2'), 'paid', '460000000000000005')->>'ok')::boolean, 'Discord: a full admin can'); select rm.as_db();
+select rm.ok((rm.o('m2')).payment_status = 'paid', 'and it is paid');
+
+-- ═══ 5. Payouts reads what it pays and uses the hub (gap 7) ════════════
+select rm.as_user(rm.u('a04'));
+select rm.ok((select count(*) from public.orders where id = rm.id('m1')) = 1, 'Payouts reads the order');
+select rm.ok(rm.acts('m1') @> array['record_payout'], 'and is offered Pay booster');
+select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and public.team_batches(rm.id('host')) is not null, 'Payouts opens the hub');
+select public.save_shares(rm.id('m1'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bb'), 'done', 1)));
+select public.lock_split(rm.id('m1'), true);
+select rm.ok(jsonb_array_length(public.make_payout_batch(rm.id('host'), array[rm.id('bb')], 50, 0, null)->'skipped') = 0, 'and pays a batch');
+select rm.fails('Payouts: cannot assign', format('select public.admin_assign(%L, null)', rm.id('m1')), 'Orders permission');
+select rm.as_user(rm.u('a06'));
+select rm.fails('support: hub', format('select public.team_ledger(%L)', rm.id('host')), 'Not allowed');
+select rm.fails('support: assign', format('select public.admin_assign(%L, null)', rm.id('m1')), 'Orders permission');
+select rm.as_user(rm.u('c01'));
+select rm.fails('client: hub', format('select public.team_ledger(%L)', rm.id('host')), 'Not allowed');
+
+-- ═══ 2. nobody acts on their own job (gap 3) ═══════════════════════════
+-- a full admin who is also a booster
+select rm.new('s1', 'open');
+select rm.as_user(rm.u('a05'));
+select rm.fails('admin assigns themselves', format('select public.admin_assign(%L, %L, ''I will do it'')', rm.id('s1'), rm.u('a05')), 'another admin has to assign');
+select rm.ok(not (rm.acts('s1') && array['start_job']), 'admin: no Start button on a job nobody has');
+select rm.fails('or writes it directly', format('update public.orders set assigned_to = %L where id = %L', rm.u('a05'), rm.id('s1')), 'give a job to yourself');
+select public.apply_for_job(rm.id('s1'));
+select rm.fails('accepts their own application', format('select public.accept_application(%L)', rm.app('s1')), 'another admin has to assign');
+select rm.as_db();
+update public.job_settings set assignment_mode = 'first_come';
+select rm.ok((public.discord_order_action(rm.id('s1'), 'start', '460000000000000005')->>'ok')::boolean is false, 'nor takes it in Discord'); select rm.as_db();
+update public.job_settings set assignment_mode = 'apply';
+select rm.new('s2', 'proof', 'a05'); select rm.new('s3', 'checked', 'a05'); select rm.new('s4', 'confirmed', 'a05');
+select rm.as_user(rm.u('a05'));
+select rm.fails('checks their own proof', format('select public.review_order_proof(%L, true, ''looks good'')', rm.id('s2')), 'another admin has to check');
+select rm.fails('sends back their own proof', format('select public.send_back_proof(%L, ''more please'')', rm.id('s2')), 'another admin has to send back');
+select rm.fails('confirms for the buyer', format('select public.admin_confirm_for_buyer(%L, ''client said ok'')', rm.id('s3')), 'another admin has to confirm');
+select rm.fails('also in bulk', format('select public.admin_confirm_for_buyer_bulk(array[%L::uuid], ''client said ok'')', rm.id('s3')), 'another admin has to confirm');
+select rm.fails('pays themselves', rm.pay('s4', 'my pay'), 'another admin has to pay');
+select rm.ok(not (rm.acts('s2') && array['check_proof', 'send_back_proof', 'assign']) and not (rm.acts('s3') && array['confirm_for_buyer']) and not (rm.acts('s4') && array['record_payout']), 'and is offered none of these buttons');
+select public.save_shares(rm.id('s4'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('ba'), 'done', 1))); select public.lock_split(rm.id('s4'), true);
+select rm.fails('pays themselves in a batch', format('select public.make_payout_batch(%L, array[%L::uuid], 50, 0, ''weekly pay'')', rm.id('host'), rm.id('ba')), 'your own work');
+-- another admin may
+select rm.as_user(rm.u('a07'));
+select public.review_order_proof(rm.id('s2'), true, 'fine'); select public.admin_confirm_for_buyer(rm.id('s3'), 'client said ok');
+select rm.ok((rm.o('s2')).status = 'completed' and (rm.o('s3')).client_confirmed_at is not null, 'another admin checks and confirms');
+select public.make_payout_batch(rm.id('host'), array[rm.id('ba')], 50, 0, null);
+-- a client who is an admin: also refused on their own order
+select rm.new('s5', 'proof', 'b01', 'a07');
+select rm.as_user(rm.u('a07'));
+select rm.fails('admin client checks', format('select public.review_order_proof(%L, true, ''looks good'')', rm.id('s5')), 'You are the client');
+select rm.fails('admin client assigns', format('select public.admin_assign(%L, %L, ''please'')', rm.id('s5'), rm.u('b02')), 'You are the client');
+
+-- a booster and the order they placed before they became a booster
+select rm.as_db(); insert into public.team_members(team_id, user_id, role, display_name) select id, rm.u('c02'), 'admin', 'x' from public.teams where false;
+select rm.new('s6', 'open', 'b01', 'c02');
+insert into public.team_members(team_id, user_id, role, display_name) values (rm.id('host'), rm.u('c02'), 'booster', 'Was client');
+insert into public.booster_profiles(user_id, slug, display_name, games) values (rm.u('c02'), 'rm-was', 'Was', array['wow']) on conflict (user_id) do update set games = excluded.games;
+select rm.as_user(rm.u('c02'));
+select rm.fails('applies for the order they placed', format('select public.apply_for_job(%L)', rm.id('s6')), 'You placed this order');
+select rm.ok((select count(*) from public.orders where id = rm.id('s6')) = 1, 'but still reads it as the client');
+select rm.as_db(); insert into public.order_applications(order_id, booster_id) values (rm.id('s6'), rm.u('c02'));   -- an application from before this rule
+select rm.as_user(rm.u('a02'));
+select rm.fails('is accepted for it', format('select public.accept_application(%L)', rm.app('s6')), 'client of an order');
+select rm.fails('is assigned to it', format('select public.admin_assign(%L, %L, ''test it'')', rm.id('s6'), rm.u('c02')), 'client of an order');
+select rm.as_db(); insert into public.boosters(team_id, name, user_id) values (rm.id('host'), 'RM Was', rm.u('c02')) on conflict do nothing;
+insert into rm.box select 'bw', id::text from public.boosters where user_id = rm.u('c02') limit 1;
+select rm.as_user(rm.u('a04'));
+select rm.fails('gets a share of it', format('select public.save_shares(%L, %L)', rm.id('s6'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bw'), 'done', 1))), 'client of an order');
+
+-- the owner: only with a written reason, and it is on record
+select rm.new('w1', 'open'); select rm.new('w2', 'proof', 'e01'); select rm.new('w3', 'checked', 'e01');
+select rm.as_user(rm.u('e01'));
+select rm.fails('owner without a reason', format('select public.admin_assign(%L, %L)', rm.id('w1'), rm.u('e01')), 'write the reason');
+select public.admin_assign(rm.id('w1'), rm.u('e01'), 'Nobody else is free today');
+select rm.ok((rm.o('w1')).assigned_to = rm.u('e01') and rm.log('w1', 'own_job') = 1, 'owner with a reason: done, and in the order history');
+select rm.fails('owner checks without a note', format('select public.review_order_proof(%L, true)', rm.id('w2')), 'write the reason');
+select public.review_order_proof(rm.id('w2'), true, 'I did it and checked it');
+select rm.fails('owner confirms, reason too short', format('select public.admin_confirm_for_buyer(%L, ''yes'')', rm.id('w3')), 'write the reason');
+select public.admin_confirm_for_buyer(rm.id('w3'), 'The client confirmed on Discord');
+select rm.fails('owner pays without a note', rm.pay('w3'), 'write the reason');
+do $$ begin execute rm.pay('w3', 'Paying my own job'); end $$;
+select rm.ok(rm.audits('order.own_job') = 4 and rm.log('w3', 'own_job') = 2, 'every step of the owner is in the audit log');
+select rm.new('w4', 'open'); select rm.as_user(rm.u('e01'));
+select rm.fails('the reason counts for one order only', format('select public.admin_assign(%L, %L)', rm.id('w4'), rm.u('e01')), 'write the reason');
+
+-- ═══ 3. boosters don't buy (gap 9) ═════════════════════════════════════
+select rm.as_db();
+insert into public.items(team_id, kind, data, visible) values (rm.id('host'), 'service', '{"title":"RM Raid","category":"Raids","price":"25","unit":"run"}', true);
+insert into rm.box select 'svc', id::text from public.items where data->>'title' = 'RM Raid';
+insert into rm.box select 'slug', slug from public.teams where is_host;
+create or replace function rm.buy(fn text default 'create_order') returns text language sql as $$
+  select format('select public.%I(%s p_team => %L, p_game => null, p_name => ''Buyer'', p_discord => ''buyer'', p_email => null, p_items => %L, p_notes => null, p_plan => ''after'')',
+    fn, case when fn = 'create_order' then '' else 'p_captcha => null,' end, rm.v('slug'), jsonb_build_array(jsonb_build_object('id', rm.v('svc'), 'qty', 1))) $$;
+grant execute on function rm.buy(text), rm.pay(text, text) to authenticated, anon;
+select rm.as_user(rm.u('b01'));
+select rm.fails('booster: create_order', rm.buy(), 'Booster accounts can.t buy');
+select rm.fails('booster: create_order_checked', rm.buy('create_order_checked'), 'Booster accounts can.t buy');
+insert into rm.box select 'tok', public.custom_offer_create('RM two raids', 'wow', 'normal', 20)->>'token';
+select rm.as_user(rm.u('b02'));
+select rm.fails('booster: custom offer', format('select public.custom_offer_accept(%L, ''B'', ''b'', null)', rm.v('tok')), 'Booster accounts can.t buy');
+select rm.as_user(rm.u('b01'));
+select rm.fails('booster: their own custom offer', format('select public.custom_offer_accept(%L, ''B'', ''b'', null)', rm.v('tok')), 'Booster accounts can.t buy');
+select rm.as_user(rm.u('c01')); do $$ begin execute rm.buy(); end $$;
+insert into rm.box select 'offcode', public.custom_offer_accept(rm.v('tok'), 'Client', 'c', null);
+select rm.as_user(rm.u('e01')); do $$ begin execute rm.buy(); end $$;
+select rm.as_user(rm.u('a05')); do $$ begin execute rm.buy(); end $$;
+select rm.as_db(); set role anon; select set_config('request.jwt.claims', '{"role":"anon"}', false); do $$ begin execute rm.buy(); end $$;
+select rm.as_db();
+select rm.ok((select count(*) from public.orders where client_id in (rm.u('c01'), rm.u('e01'), rm.u('a05')) and items->0->>'title' = 'RM Raid') = 3, 'client, owner and admin (even when they are boosters too) can order');
+-- staff make an order for a real client from a support chat; a leader (not a booster) may buy
+insert into public.chat_threads(client_id, guest_name, guest_email, token_hash) values (rm.u('c01'), 'Client', 'c01@rm.test', 'rm-hash');
+insert into rm.box select 'th', id::text from public.chat_threads where client_id = rm.u('c01') order by created_at desc limit 1;
+select rm.as_user(rm.u('a07'));
+select rm.ok(public.chat_quote_order(rm.id('th'), jsonb_build_array(jsonb_build_object('id', rm.v('svc'), 'qty', 1)), 30) is not null, 'a chat quote for a client still works');
+
+-- the marketplace
+select rm.as_db();
+insert into public.market_games(slug, name) values ('rm-game', 'RM Game');
+insert into public.market_categories(game, name, kind) values ('rm-game', 'Gold', 'currency');
+insert into public.sellers(user_id, display_name, slug) values (rm.u('501'), 'RM Seller', 'rm-seller'), (rm.u('a04'), 'Pay Seller', 'rm-pay-seller');
+select rm.as_user(rm.u('501'));
+insert into rm.box select 'l1', public.seller_save_listing(null, (select id from public.market_categories where game = 'rm-game'), 'Gold here', null, 10, 100)::text;
+select rm.fails('seller buys their own offer', format('select public.market_buy(null, %L, 1, ''Me'', null, null)', rm.v('l1')), 'your own offer');
+select rm.as_user(rm.u('b01'));
+select rm.fails('booster buys on the marketplace', format('select public.market_buy(null, %L, 1, ''Me'', null, null)', rm.v('l1')), 'Booster accounts can.t buy');
+
+-- ═══ 4. a marketplace refund leaves a refund record (gap 5) ════════════
+select rm.as_db();
+create or replace function rm.sale(k text) returns void language plpgsql as $$
+begin
+  perform rm.as_user(rm.u('c01'));
+  insert into rm.box select 'c' || k, public.market_buy(null, rm.id('l1'), 1, 'Buyer', null, null);
+  perform rm.as_db();
+  insert into rm.box select k, id::text from public.orders where code = rm.v('c' || k);
+  update public.orders set payment_status = 'paid' where id = rm.id(k);
+end $$;
+create or replace function rm.report(k text) returns void language plpgsql as $$
+begin
+  perform rm.as_user(rm.u('c01')); perform public.open_dispute(rm.v('c' || k), 'other', 'It never arrived, please help'); perform rm.as_db();
+  insert into rm.box select 'd' || k, id::text from public.disputes where order_id = rm.id(k);
+end $$;
+create or replace function rm.deal(k text) returns text language sql stable security definer set search_path = public as $$ select state from public.market_deals where order_id = rm.id(k) $$;
+create or replace function rm.ref(k text, st text) returns uuid language sql stable security definer set search_path = public as $$ select id from public.refunds where order_id = rm.id(k) and status = st $$;
+grant execute on function rm.deal(text), rm.ref(text, text) to authenticated;
+select rm.sale('k1');
+select rm.as_user(rm.u('501')); select public.seller_deliver(rm.id('k1'));
+select rm.report('k1');
+select rm.as_user(rm.u('a03')); select public.resolve_dispute(rm.id('dk1'), 'full_refund', null, 'It did not arrive');
+select rm.ok((select amount from public.refunds where id = rm.ref('k1', 'pending')) = 10 and (rm.o('k1')).payment_status = 'paid', 'a waiting refund, the order is not refunded yet');
+select rm.as_user(rm.u('a07'));
+select rm.fails('admin completes it meanwhile', format('select public.market_admin_complete(%L, ''close it'')', rm.id('k1')), 'refund is waiting');
+select rm.as_db(); update public.market_deals set release_after = now() - interval '1 day' where order_id = rm.id('k1'); select public.market_tick();
+select rm.ok(rm.deal('k1') = 'delivered', 'the timer does not release it');
+select rm.as_user(rm.u('c01')); select public.market_confirm(rm.v('ck1'));
+select rm.as_user(rm.u('a04'));
+select rm.fails('the seller is not payable', format('select public.market_record_payout(%L, ''PayPal'', ''r1'')', rm.u('501')), 'Nothing to pay');
+select rm.ok((select (x->>'available')::numeric = 0 from jsonb_array_elements(public.market_sellers_admin()) x where x->>'user_id' = rm.u('501')::text), 'and shown as 0');
+select rm.as_user(rm.u('501')); select rm.ok((public.my_seller()->'balance'->>'available')::numeric = 0, 'also to the seller');
+select rm.as_user(rm.u('a03')); select public.refund_complete(rm.ref('k1', 'pending'), 'sent by PayPal');
+select rm.ok((rm.o('k1')).payment_status = 'refunded' and rm.deal('k1') = 'refunded' and rm.ref('k1', 'done') is not null, 'money sent: now it is refunded');
+-- part of the money: the sale stays, the seller waits until it is recorded
+select rm.sale('k2'); select rm.report('k2');
+select rm.as_user(rm.u('a03')); select public.resolve_dispute(rm.id('dk2'), 'partial_refund', 4, 'Part of it came');
+select public.refund_complete_partial(rm.ref('k2', 'pending'), 4, 'sent by hand');
+select rm.as_user(rm.u('c01')); select public.market_confirm(rm.v('ck2'));
+-- seller payouts: never your own
+select rm.as_db(); update public.market_deals set seller_id = rm.u('a04') where order_id = rm.id('k2');
+select rm.as_user(rm.u('a04'));
+select rm.fails('Payouts admin pays their own sales', format('select public.market_record_payout(%L, ''PayPal'', ''r1'', ''my sales'')', rm.u('a04')), 'your own payout');
+select rm.as_user(rm.u('a07')); select rm.ok((public.market_record_payout(rm.u('a04'), 'PayPal', 'r2')->>'amount')::numeric = 9, 'another admin pays them in full');
+select rm.sale('k3'); select rm.report('k3'); select rm.as_db(); update public.market_deals set payout_id = (select id from public.seller_payouts limit 1) where order_id = rm.id('k3');
+select rm.as_user(rm.u('a03'));
+select rm.fails('refund after the seller was paid', format('select public.resolve_dispute(%L, ''full_refund'')', rm.id('dk3')), 'already paid');
+
+-- ═══ the whole path still works, each step by the right person ═════════
+select rm.new('p1', 'unpaid');
+select rm.as_user(rm.u('b01')); select rm.fails('unpaid: no applying', format('select public.apply_for_job(%L)', rm.id('p1')), 'no longer open|not paid');
+select rm.as_user(rm.u('a03')); select public.admin_mark_paid(rm.id('p1'), 'InstaPay received');
+select rm.as_user(rm.u('b01')); select public.apply_for_job(rm.id('p1'));
+select rm.as_user(rm.u('a02')); select public.accept_application(rm.app('p1'));
+select rm.as_db(); insert into storage.objects(bucket_id, name, owner) values ('order-proofs', rm.v('p1') || '/work/done.png', rm.u('b01')), ('order-proofs', rm.v('p1') || '/payout/sent.png', rm.u('a04'));
+select rm.as_user(rm.u('b01')); select public.start_job(rm.id('p1')); select public.submit_job_proof(rm.id('p1'), array[rm.v('p1') || '/work/done.png'], 'done');
+select rm.as_user(rm.u('a02')); select public.review_order_proof(rm.id('p1'), true); select public.admin_confirm_for_buyer(rm.id('p1'), 'client said ok');
+select rm.as_user(rm.u('a04')); do $$ begin execute rm.pay('p1'); end $$;
+select rm.as_db();
+select rm.ok((rm.o('p1')).stage = 'paid_out', 'order, pay, apply, accept, start, proof, check, confirm, payout');
+rollback;

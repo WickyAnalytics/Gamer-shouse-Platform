@@ -5,6 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { rememberOrder } from "@/features/orders/saved";
 import { money } from "@/features/pricing/lib/money";
 import { routes } from "@/lib/routes";
@@ -27,6 +29,7 @@ export function OfferPage() {
   const [discord, setDiscord] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const buys = useCanBuy();
   const o = q.data;
   return (
     <section className="wrap narrow offer" aria-labelledby="offer-h">
@@ -53,6 +56,8 @@ export function OfferPage() {
             <p className="err" role="alert">
               {CLOSED[o.state]} Ask your booster for a new link.
             </p>
+          ) : !buys ? (
+            <CantBuy />
           ) : (
             <form
               className="card stack-f"

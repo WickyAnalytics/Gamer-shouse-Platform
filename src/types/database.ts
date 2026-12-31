@@ -3710,6 +3710,12 @@ export type Database = {
         };
         Returns: string;
       };
+      is_active_booster: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: boolean;
+      };
       is_owner: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -4412,6 +4418,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      order_own_role: {
+        Args: {
+          p_order: string | null
+          p_target?: string | null
+        };
+        Returns: string;
+      };
       order_payable: {
         Args: {
           o: string | null
@@ -4465,6 +4478,16 @@ export type Database = {
           o: string | null
         };
         Returns: string;
+      };
+      order_self_deal: {
+        Args: {
+          p_order: string | null
+          p_action: string | null
+          p_reason: string | null
+          p_target?: string | null
+          p_strict?: boolean | null
+        };
+        Returns: undefined;
       };
       order_staff_actions: {
         Args: {

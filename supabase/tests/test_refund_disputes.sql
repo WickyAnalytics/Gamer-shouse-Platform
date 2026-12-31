@@ -236,6 +236,7 @@ select rd.ok(exists (select 1 from public.order_events where order_id = rd.id('e
 select rd.as_db();
 -- b02 booster with a games profile · a95 host team admin
 insert into auth.users(id, email, email_confirmed_at) values (rd.u('b02'), 'd5@x.test', now()), (rd.u('a95'), 'd6@x.test', now());
+-- 46: finalizing a split and paying a batch need the Payouts permission now, so a91 does it below (a team leader, a95, could before)
 insert into public.team_members(team_id, user_id, role, display_name) values (rd.id('host'), rd.u('b02'), 'booster', 'Second Booster'), (rd.id('host'), rd.u('a95'), 'admin', 'Team Admin');
 insert into public.booster_profiles(user_id, slug, display_name, games) values (rd.u('b02'), 'rd-second', 'Second Booster', array['wow']);
 create or replace function rd.late(k text) returns void language sql as $$ update public.orders set completed_at = now() - interval '40 days' where id = rd.id(k) $$;
@@ -272,12 +273,12 @@ select rd.order('f5');
 select rd.order('f6');
 insert into public.order_shares(order_id, booster_id, done) values (rd.id('f4'), rd.bb(), 1), (rd.id('f5'), rd.bb(), 1), (rd.id('f6'), rd.bb(), 1);
 select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_f4')); select public.confirm_order(rd.v('code_f5')); select public.confirm_order(rd.v('code_f6'));
-select rd.as_user(rd.u('a95')); select public.lock_split(rd.id('f4'), true); select public.lock_split(rd.id('f5'), true); select public.lock_split(rd.id('f6'), true);
+select rd.as_user(rd.u('a91')); select public.lock_split(rd.id('f4'), true); select public.lock_split(rd.id('f5'), true); select public.lock_split(rd.id('f6'), true);
 select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('f5'), 'Full refund of this one'); select public.refund_complete(rd.rid('f5'), 'sent');
 select rd.decide('f6', 'partial_refund', 5);
 create or replace function rd.share(k text) returns numeric language sql stable security definer set search_path = public as $$ select b_share from public.calc_shares(rd.id(k)) where b_id = rd.bb() $$;
 grant execute on function rd.share(text) to authenticated;
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.ok((select (x->>'owed')::numeric = round(rd.share('f4'), 4) and rd.share('f4') > 0 from jsonb_array_elements(public.team_balances(rd.id('host'))) x where x->>'id' = rd.bb()::text), 'hub: only the clean order is owed');
 select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'test');
 select rd.expect('nothing else to pay', format('select public.make_payout_batch(%L, array[%L::uuid], 1, 0, null)', rd.id('host'), rd.bb()), 'Nothing to pay');
@@ -285,7 +286,7 @@ select rd.as_db();
 select rd.ok((select count(*) from public.order_shares where booster_id = rd.bb() and batch_id is not null) = 1
   and (select batch_id is not null from public.order_shares where booster_id = rd.bb() and order_id = rd.id('f4')), 'the batch paid the clean order only');
 select rd.as_user(rd.u('a91')); select public.refund_complete_partial(rd.rid('f6'), 5, 'sent');
-select rd.as_user(rd.u('a95')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'after the partial');
+select rd.as_user(rd.u('a91')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'after the partial');
 select rd.as_db();
 select rd.ok((select batch_id is not null from public.order_shares where order_id = rd.id('f6')) and (select batch_id is null from public.order_shares where order_id = rd.id('f5')), 'partial sent: payable; fully refunded: never');
 
@@ -360,23 +361,23 @@ grant execute on function rd.paid_share(text), rd.hold(text) to authenticated;
 
 select rd.share_order('h1');                          -- checked, the buyer has not confirmed yet
 select rd.share_order('h2'); select rd.share_order('h3', 'started'); select rd.share_order('h4'); select rd.share_order('h5'); select rd.share_order('h6'); select rd.share_order('h7'); select rd.share_order('ok');
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.expect('finalize: not confirmed', format('select public.lock_split(%L, true)', rd.id('h1')), 'Waiting for the client');
 select rd.expect('finalize: not completed', format('select public.lock_split(%L, true)', rd.id('h3')), 'not completed yet');
 -- h2 open problem report
 select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_h2')); select public.open_dispute(rd.v('code_h2'), 'other', 'Something is wrong here');
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.expect('finalize: open report', format('select public.lock_split(%L, true)', rd.id('h2')), 'open dispute');
 -- h4 waiting refund, h5 full refund done
 select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('h4'), 'Waiting to be sent');
 select public.refund_request(rd.id('h5'), 'Sent back'); select public.refund_complete(rd.rid('h5'), 'sent');
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.expect('finalize: waiting refund', format('select public.lock_split(%L, true)', rd.id('h4')), 'refund is waiting');
 select rd.expect('finalize: refunded', format('select public.lock_split(%L, true)', rd.id('h5')), 'was refunded');
 -- h6 is paid with "Pay booster"
 select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_h6'));
 select rd.as_user(rd.u('a91')); select public.record_payout(rd.id('h6'), array[rd.v('h6') || '/payout/sent.png'], 40, 'PayPal');
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.expect('finalize: already paid', format('select public.lock_split(%L, true)', rd.id('h6')), 'Already paid with');
 -- h7: confirmed by nobody, but the protection period is over (not yet ticked) · ok: confirmed
 select rd.as_db(); select rd.late('h7');
@@ -384,7 +385,7 @@ select rd.as_user(rd.u('c01')); select public.confirm_order(rd.v('code_ok'));
 -- every one finalized anyway (imports set this directly), so the batch must check again
 select rd.as_db();
 select rd.lock_db(k) from unnest(array['h1','h2','h3','h4','h5','h6','h7','ok']) k;
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.ok((select x->>'hold' ilike 'Waiting for the client%' from jsonb_array_elements(public.team_ledger(rd.id('host'))) x where x->>'code' = rd.v('code_h1'))
   and (select x->>'hold' is null from jsonb_array_elements(public.team_ledger(rd.id('host'))) x where x->>'code' = rd.v('code_ok')), 'the hub list says why');
 select rd.ok((select (x->>'owed')::numeric = round(rd.share('ok') + rd.share('h7'), 4) from jsonb_array_elements(public.team_balances(rd.id('host'))) x where x->>'id' = rd.bb()::text), 'owed counts only what can be paid');
@@ -397,7 +398,7 @@ select rd.ok((select count(*) = 6 from jsonb_array_elements(rd.v('batch')::jsonb
   where (s->>'code' = rd.v('code_h1') and s->>'reason' ilike 'Waiting for the client%') or (s->>'code' = rd.v('code_h2') and s->>'reason' ilike '%open dispute%')
      or (s->>'code' = rd.v('code_h3') and s->>'reason' ilike '%not completed%') or (s->>'code' = rd.v('code_h4') and s->>'reason' ilike 'A refund is waiting%')
      or (s->>'code' = rd.v('code_h5') and s->>'reason' ilike '%was refunded%') or (s->>'code' = rd.v('code_h6') and s->>'reason' ilike 'Already paid%')), 'each skipped order comes back with its reason');
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select rd.expect('nothing left: the message says why', format('select public.make_payout_batch(%L, array[%L::uuid], 1, 0, null)', rd.id('host'), rd.bb()), 'Nothing to pay. Not payable yet: RD-');
 -- and the other way round: what the hub paid, "Pay booster" refuses
 select rd.as_user(rd.u('a91'));
@@ -405,17 +406,17 @@ select rd.expect('no second payment', rd.payout('ok'), 'Team hub batch');
 select rd.ok(not (public.order_view(rd.id('ok'))->'actions' ? 'record_payout'), 'and no button');
 -- an order from before this rule: "Confirm for buyer" opens it
 select public.admin_confirm_for_buyer(rd.id('h1'), 'Delivered long ago, buyer confirmed on Discord');
-select rd.as_user(rd.u('a95')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'after confirm'); select rd.as_db();
+select rd.as_user(rd.u('a91')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'after confirm'); select rd.as_db();
 select rd.ok(rd.paid_share('h1'), 'paid once confirmed');
 
 -- imported history: finalized by the import, paid only after "Confirm for buyer"
-select rd.as_user(rd.u('a95'));
+select rd.as_user(rd.u('a91'));
 select public.import_ledger(rd.id('host'), 'wow', '[{"date":"2026-01-05","ref":"old-1","service":"Old raid","price":30,"buyer":"Old Buyer","runs":1,"lock":true,"shares":[{"name":"Second Booster","done":1}]}]');
 select rd.expect('imported history waits too', format('select public.make_payout_batch(%L, array[%L::uuid], 1, 0, null)', rd.id('host'), rd.bb()), 'Nothing to pay');
 select rd.as_db();
 select rd.put('imp', (select id::text from public.orders where imported and customer_name = 'Old Buyer'));
 select rd.as_user(rd.u('a93')); select public.admin_confirm_for_buyer(rd.id('imp'), 'Old history, delivered');
-select rd.as_user(rd.u('a95')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'history'); select rd.as_db();
+select rd.as_user(rd.u('a91')); select public.make_payout_batch(rd.id('host'), array[rd.bb()], 1, 0, 'history'); select rd.as_db();
 select rd.ok((select batch_id is not null from public.order_shares where order_id = rd.id('imp')), 'imported order paid after the confirmation');
 
 -- ═══ I. the automatic confirmation waits for the refund ═════════════════════════════════════════════════════

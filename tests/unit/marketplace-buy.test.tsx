@@ -9,10 +9,11 @@ import type { ReactNode } from "react";
 const st = vi.hoisted(() => ({
   session: null as unknown,
   access: {} as Record<string, unknown>,
+  memberships: [] as Array<{ role: string }>,
   flags: { marketplace: false },
 }));
 vi.mock("@/features/auth/store", () => {
-  const get = () => ({ ready: true, session: st.session, access: st.access, profile: { display_name: "Buyer B" } });
+  const get = () => ({ ready: true, session: st.session, access: st.access, memberships: st.memberships, profile: { display_name: "Buyer B" } });
   return {
     useAuth: (sel?: (s: unknown) => unknown) => (sel ? sel(get()) : get()),
     can: (s: { access: { active_perms?: string[] } }, p: string) => !!s.access.active_perms?.includes(p),
@@ -118,6 +119,7 @@ const order = {
 beforeEach(() => {
   st.session = null;
   st.access = {};
+  st.memberships = [];
   st.flags.marketplace = false;
   api.marketOffers.mockResolvedValue(OFFERS);
   api.settingsGet.mockResolvedValue({ commission_percent: 10, protection_days: 3, unpaid_hours: 24 });
@@ -218,6 +220,17 @@ describe("marketplace offers", () => {
       discord: "",
       notes: "Deliver to: Aria · Siel\n\nevenings",
     });
+  });
+
+  it("shows boosters one sentence in place of the form", async () => {
+    st.flags.marketplace = true;
+    st.session = { user: { id: "u1" } };
+    st.memberships = [{ role: "booster" }];
+    render(wrap(<MarketplacePage games={catalog} />));
+    fireEvent.click(await screen.findByRole("button", { name: "Buy Kinah EU fast from Kinah King" }));
+    const d = await screen.findByRole("dialog");
+    expect(within(d).getByText(/Booster accounts can’t buy/)).toBeTruthy();
+    expect(within(d).queryByRole("button", { name: /Place order/ })).toBeNull();
   });
 
   it("shows the database's reason when a purchase is refused", async () => {

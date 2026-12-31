@@ -16,7 +16,8 @@ import type { Catalog, GameRow, ServiceRow, ViewCtx } from "@/features/catalog/t
 import { OptionControl } from "./OptionControl";
 import { PriceTag } from "./PriceTag";
 
-export type CartOps = { qty: (id: string) => number; act: (kind: "add" | "inc" | "dec", id: string) => void };
+/** off = this account can't buy: no cart buttons */
+export type CartOps = { off?: boolean; qty: (id: string) => number; act: (kind: "add" | "inc" | "dec", id: string) => void };
 export type PickOps = { of: (id: string) => unknown[] | undefined; set: (id: string, gi: number, v: unknown) => void };
 
 /** The price list, by category or as one sorted list (legacy render.renderLedger). */
@@ -179,7 +180,7 @@ export function ServiceCard({ r, first, last, canMove, cart, picks, cur }: { r: 
             <b className="q">Quote</b>
           )}
         </div>
-        {qty ? (
+        {cart.off ? null : qty ? (
           <div className="qty" role="group" aria-label="Quantity">
             <button type="button" data-cart="dec" aria-label="Remove one" onClick={() => cart.act("dec", r.id)}>
               −

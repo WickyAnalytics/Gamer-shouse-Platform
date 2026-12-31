@@ -9,6 +9,8 @@ import { routes } from "@/lib/routes";
 import { useUi } from "@/lib/ui-store";
 import { deliveryText, marketBuy, marketFriendly, settingsGet, type MarketOffer } from "@/lib/supabase/rpc/market";
 import { useAuth } from "@/features/auth/store";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { formPass } from "@/features/spam/turnstile";
 import { money } from "@/features/sell/lib";
 
@@ -31,6 +33,7 @@ export function BuyDialog({ o, onClose }: { o: MarketOffer; onClose: () => void 
   const total = qtyOk ? Math.round(o.price * n * 100) / 100 : 0;
   const unit = o.unit || "unit";
   const own = auth.session?.user.id;
+  const buys = useCanBuy();
 
   return (
     <Dialog open onOpenChange={(v) => !v && !busy && onClose()} title="Buy this offer">
@@ -59,6 +62,8 @@ export function BuyDialog({ o, onClose }: { o: MarketOffer; onClose: () => void 
               Sign in or create account
             </button>
           </div>
+        ) : !buys ? (
+          <CantBuy />
         ) : (
           <form
             className="stack-f sell-form"

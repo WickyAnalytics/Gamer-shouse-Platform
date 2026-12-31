@@ -16,6 +16,7 @@ import { bump, reduced } from "@/lib/motion";
 import { routes } from "@/lib/routes";
 import { safeUrl } from "@/lib/url";
 import { useUi } from "@/lib/ui-store";
+import { useCanBuy } from "@/features/auth/use-me";
 import { num, parseOptions, pickedIdx, pmoney, unitPrice } from "@/features/pricing";
 import { useCurrency } from "@/features/cart/currency";
 import { useCart, usePicks } from "@/features/cart/store";
@@ -53,6 +54,7 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
   const setPick = usePicks((x) => x.setPick);
   const disc = useUi((u) => u.disc);
   const openCheckout = useUi((u) => u.openCheckout);
+  const buys = useCanBuy();
   // hidden services, or services of a hidden game or category, only for admins (legacy app.curService)
   const r0 = st.items.find((x): x is ServiceRow => x.kind === "service" && x.id === id);
   const g = r0 && st.items.find((x): x is GameRow => x.kind === "game" && x.data.slug === r0.data.game);
@@ -262,6 +264,7 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
                 disc={disc}
                 cur={cur}
                 onPick={(gi, val) => setPick(r.id, gi, val)}
+                buys={buys}
                 onAdd={() => toast(`Added to your cart (${addToCart()} in cart)`)}
                 onBuy={() => {
                   addToCart();
@@ -292,7 +295,7 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
                 Options
               </button>
             ) : null}
-            <button
+            {buys ? (<button
               type="button"
               className={btn("primary sm")}
               data-act="svc-buy"
@@ -303,7 +306,7 @@ export function ServicePage({ seed, id }: { seed: PageSeed; id: string }) {
               }}
             >
               Buy now
-            </button>
+            </button>) : null}
           </span>
         </div>
       </div>

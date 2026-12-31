@@ -8,6 +8,8 @@ import { AdminIcon } from "@/components/ui/Media";
 import { color } from "@/lib/color";
 import { routes } from "@/lib/routes";
 import { useUi } from "@/lib/ui-store";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { pmoney } from "@/features/pricing/lib/money";
 import { gamesOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
@@ -30,6 +32,7 @@ export function CartDrawer() {
   const setOpen = useUi((u) => u.setCart);
   const openCheckout = useUi((u) => u.openCheckout);
   const store = useStore().data;
+  const buys = useCanBuy();
   const cart = useCart((s) => s.cart);
   const picks = usePicks((s) => s.picks);
   const cur = useCurrency(store?.catalog.site.data);
@@ -65,7 +68,9 @@ export function CartDrawer() {
             ×
           </DrawerClose>
         </div>
-        {games.length ? (
+        {!buys ? (
+          <CantBuy />
+        ) : games.length ? (
           games.map(({ g, lines }) => {
             const sum = cartSum(lines);
             return (
@@ -148,7 +153,7 @@ export function CartDrawer() {
             }
           />
         )}
-        {games.length > 1 ? (
+        {buys && games.length > 1 ? (
           <p className="muted cd-note">Each game is sent as its own order, so the right team gets it.</p>
         ) : null}
       </div>

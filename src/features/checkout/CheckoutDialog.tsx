@@ -16,6 +16,8 @@ import { useUi } from "@/lib/ui-store";
 import { checkDiscount, claimOrder, createOrder } from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
 import { useAuth } from "@/features/auth/store";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { signUp } from "@/features/auth/actions";
 import { useStore } from "@/features/catalog/use-store";
 import { rowsOf } from "@/features/catalog/lib/catalog";
@@ -53,6 +55,7 @@ export function CheckoutDialog() {
   const store = useStore().data;
   const g = co && store ? rowsOf(store.catalog, "game").find((x) => x.data.slug === co.game) : undefined;
   const [done, setDone] = useState<Done | null>(null);
+  const buys = useCanBuy();
   const open = !!co && !!g;
   return (
     <Modal
@@ -68,6 +71,8 @@ export function CheckoutDialog() {
       {open && g && store ? (
         done ? (
           <OrderDone done={done} site={store.catalog.site.data} payConfig={store.payConfig} />
+        ) : !buys ? (
+          <CantBuy className="p-6 pr-14" />
         ) : (
           <OrderForm key={g.id} g={g} startStep={co.step} onDone={setDone} />
         )

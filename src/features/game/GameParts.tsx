@@ -42,7 +42,7 @@ export function Deals({ st, g, deal, setDeal, cart, picks, cur }: { st: St; g: G
                 <small>{x.category || ""}</small>
               </span>
               <span className="d-p">{pmoney(p ?? 0, cur)}</span>
-              {q ? (
+              {cart.off ? null : q ? (
                 <span className="qty sm" role="group">
                   <button type="button" data-cart="dec" aria-label="Remove one" onClick={() => cart.act("dec", r.id)}>
                     −
@@ -82,9 +82,11 @@ export function QuickStart({ svcs, cart, cur }: { svcs: ServiceRow[]; cart: Cart
               <Icon name="clock" size={13} /> {r.data.eta || "Fast start"}
             </span>
             <span className="q-p">{pmoney(num(r.data.price) ?? 0, cur)}</span>
-            <button type="button" className={btn("primary sm")} data-cart="add" aria-label={`Add ${r.data.title}`} onClick={() => cart.act("add", r.id)}>
-              Add
-            </button>
+            {cart.off ? null : (
+              <button type="button" className={btn("primary sm")} data-cart="add" aria-label={`Add ${r.data.title}`} onClick={() => cart.act("add", r.id)}>
+                Add
+              </button>
+            )}
           </div>
         ))}
       </div>
