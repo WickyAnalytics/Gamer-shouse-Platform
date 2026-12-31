@@ -41,8 +41,8 @@ test("a client pays part of an unpaid order with points", async ({ page }, info)
   await psql(`insert into orders(code, team_id, game, game_name, customer_name, items, total, subtotal, payment_status, client_id, status)
     select ${lit(code)}, id, 'aion-2', 'AION 2', 'Points Spender', '[{"title":"Raid","qty":1,"price":100}]', 100, 100, 'unpaid', ${lit(uid)}, 'pending' from teams where is_host;
     insert into client_points(user_id, pool, delta, kind, ref, note) values (${lit(uid)}, 'boosting', 30000, 'earn', 'seed', 'test')`);
-  const before = await psql(`select paypal_on || '|' || coalesce(site_url, '') from payment_settings limit 1`);
-  await psql(`update payment_settings set paypal_on = true, site_url = coalesce(site_url, 'https://example.test')`);
+  const before = await psql(`select paypal_on || '|' || coalesce(site_url, '') || '|' || paypal_mode from payment_settings limit 1`);
+  await psql(`update payment_settings set paypal_on = true, paypal_mode = 'live', site_url = coalesce(site_url, 'https://example.test')`);
   try {
     await page.goto("./login/");
     const f = page.locator("form").filter({ has: page.locator("[name=password]") }).first();
@@ -59,7 +59,7 @@ test("a client pays part of an unpaid order with points", async ({ page }, info)
     await box.getByRole("button", { name: "Take my points back" }).click();
     await expect.poll(() => psql(`select total from orders where code = ${lit(code)}`)).toBe("100.00");
   } finally {
-    const [on, url] = before.split("|");
-    await psql(`update payment_settings set paypal_on = ${on === "t" || on === "true" ? "true" : "false"}, site_url = ${url ? lit(url) : "null"}`);
+    const [on, url, mode] = before.split("|");
+    await psql(`update payment_settings set paypal_on = ${on === "t" || on === "true" ? "true" : "false"}, paypal_mode = ${lit(mode!)}, site_url = ${url ? lit(url) : "null"}`);
   }
 });

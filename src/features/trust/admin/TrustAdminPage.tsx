@@ -300,7 +300,7 @@ function Payments() {
   const s = set.data;
   const mode = (name: string, v?: string) => (
     <select name={name} defaultValue={v}>
-      <option value="sandbox">Test (sandbox, no real money)</option>
+      <option value="sandbox">Test (no real money, only you and Payments admins see it)</option>
       <option value="live">Live (real money)</option>
     </select>
   );

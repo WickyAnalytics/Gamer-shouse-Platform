@@ -5103,6 +5103,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      payment_tester: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: boolean;
+      };
       payments_admin: {
         Args: {
           p_status?: string | null
