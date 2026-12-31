@@ -260,7 +260,7 @@ select rm.as_user(rm.u('c01')); select public.market_confirm(rm.v('ck2'));
 select rm.as_db(); update public.market_deals set seller_id = rm.u('a04') where order_id = rm.id('k2');
 select rm.as_user(rm.u('a04'));
 select rm.fails('Payouts admin pays their own sales', format('select public.market_record_payout(%L, ''PayPal'', ''r1'', ''my sales'')', rm.u('a04')), 'your own payout');
-select rm.as_user(rm.u('a07')); select rm.ok((public.market_record_payout(rm.u('a04'), 'PayPal', 'r2')->>'amount')::numeric = 7.92, 'another admin pays them: $10 minus 8.99%, minus the withdrawal fee 2% + $1 (53)');
+select rm.as_user(rm.u('a07')); select rm.ok((public.market_record_payout(rm.u('a04'), 'PayPal', 'r2')->>'amount')::numeric = 4.35, 'another admin pays them: $10 minus $4 refunded (54), minus 8.99%, minus the withdrawal fee 2% + $1 (53)');
 select rm.sale('k3'); select rm.report('k3'); select rm.as_db(); update public.market_deals set payout_id = (select id from public.seller_payouts limit 1) where order_id = rm.id('k3');
 select rm.as_user(rm.u('a03'));
 select rm.fails('refund after the seller was paid', format('select public.resolve_dispute(%L, ''full_refund'')', rm.id('dk3')), 'already paid');

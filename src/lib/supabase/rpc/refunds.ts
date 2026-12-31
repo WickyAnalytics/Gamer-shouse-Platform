@@ -22,6 +22,8 @@ export type RefundRow = {
   paid_out: boolean;
   /** 39: part of the money only; the order stays paid and the booster keeps the earning */
   partial?: boolean;
+  /** 54: a marketplace sale: a partial refund lowers the seller's share */
+  market?: boolean;
   total?: number;
 };
 export const refundsAdmin = (status?: string | null) =>

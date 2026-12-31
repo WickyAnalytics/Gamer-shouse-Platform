@@ -1,5 +1,7 @@
 # Remaining tasks (ordered roadmap)
 
+> **2026-12-31: partial refunds of marketplace sales: LIVE** (`supabase/54_market_partial_refunds.sql` run by the owner and merged on 2026-12-31; it has nothing that can be probed from outside). The seller's share and the commission are worked out from what the buyer really paid. Boosting orders unchanged. Rules: `docs/SELLER_RANKS.md`.
+
 > **2026-12-31: seller ranks and withdrawal fee: LIVE** (`supabase/53_seller_ranks.sql` run by the owner and merged on 2026-12-31). Bronze to Diamond by completed sales of 60 days, commission 8.99% to 4.99%, every seller payout costs 2% + $1 (Ruby, Diamond 1.5% + $1); replaces the flat 10%. All rules: `docs/SELLER_RANKS.md`. The marketplace switch stays off.
 
 > **2026-12-31: identity check and Legendary first access: LIVE** (`supabase/52_identity_check_first_access.sql` run by the owner and merged on 2026-12-31). New boosters and sellers send an ID and a selfie on `/me/verify/`; the owner and Members admins decide on Members → Verification; the photos are deleted after the decision; everybody from before is exempt. Legendary boosters see a new paid job 10 minutes earlier. All rules: `docs/IDENTITY_CHECK.md`. Tests switch the check off (`identity_settings.required`) except `test_identity.sql` and `identity.spec.ts`. Next: seller ranks.
