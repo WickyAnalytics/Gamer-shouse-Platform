@@ -43,4 +43,4 @@ Then untick **Offer PayPal** until the owner decides to go live. Do not switch t
 | No PayPal button for the owner | not ticked, site address empty, or the sign-in code (2FA) was not entered |
 
 ## Result
-- Payment: ☐ · Partial refund: ☐ · Full refund: ☐ · No button for visitors: ☐
+- Payment: ☑ (owner, 2026-12-31) · Partial refund: ☐ · Full refund: ☐ · No button for visitors: ☐

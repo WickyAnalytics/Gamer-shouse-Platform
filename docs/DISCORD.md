@@ -30,4 +30,4 @@ Never paste a token or secret in a chat or in GitHub. They go only into the Supa
 
 Test with a test order: place it (nothing in Discord, the bell rings), mark it paid (one post), assign a booster (the same post changes).
 
-If nothing appears: Supabase → Edge Functions → `discord` → **Logs**. `401` = the two secrets differ. `403` = the bot is not in the channel.
+If nothing appears: run `supabase/read_only/discord_check.sql` in the SQL Editor (it only reads and shows no secrets), then look at Supabase → Edge Functions → `discord` → **Logs**. `401` = the two secrets differ. `403` = the bot is not in the channel.
