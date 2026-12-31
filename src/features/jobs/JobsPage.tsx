@@ -12,7 +12,7 @@ import { useAuth } from "@/features/auth/store";
 import { CustomLinks } from "./CustomLinks";
 import { RoleGate } from "@/features/auth/RoleGate";
 import { money } from "@/features/pricing/lib/money";
-import { releaseJob, startJob } from "@/lib/supabase/rpc/orders";
+import { releaseJob, setJobHold, startJob, type WorkHold } from "@/lib/supabase/rpc/orders";
 import {
   applyForJob,
   jobBoard,
@@ -230,7 +230,8 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
         </ul>
       )}
       <p className="muted job-foot">
-        &quot;You receive&quot; is your share of what the customer paid. The notes and the chat with the client open once the job is yours.
+        &quot;You receive&quot; is your share of what the customer paid. The notes and the chat with the client open
+        once the job is yours.
       </p>
     </>
   );
@@ -282,7 +283,7 @@ export function BoardCard({ j, mode }: { j: BoardJob; mode: JobBoard["mode"] }) 
             await attempt(
               () => applyForJob(j.id, note),
               take
-                ? "The job is yours. Find it under My jobs and press Start work."
+                ? "The job is yours and in progress. Find it under My jobs."
                 : "Applied. An admin will pick a booster soon.",
               refresh,
             );
@@ -428,16 +429,31 @@ function JobHistory({ id }: { id: string }) {
   );
 }
 
+const HOLD: Record<WorkHold, string> = { paused: "Paused", not_started: "Not started yet" };
+
 export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unknown> }) {
   const has = (a: string) => j.actions.includes(a as never);
   // the proof dialogs show the job reference; a booster never gets the order code (47)
   const o = { id: j.id, code: j.ref, status: j.status, assigned_name: null, total: 0 };
   const lines = j.lines ?? [];
+  const hold = (state: WorkHold) => {
+    const why = window.prompt(
+      `Why is job ${j.ref} ${state === "paused" ? "paused" : "not started yet"}? An admin gets this message and contacts you and the client.`,
+    );
+    if (why === null) return;
+    void attempt(() => setJobHold(j.id, state, why), "Saved. The admin was told.", refresh);
+  };
   return (
     <article className="ah-panel job-card" data-myjob={j.ref} aria-label={`My job ${j.ref}`}>
       <div className="job-top">
         <h2>{j.game_name || "Custom request"}</h2>
-        <StageBadge stage={j.stage} who="staff" />
+        {j.hold ? (
+          <span className="ah-stage is-wait" data-hold={j.hold.state}>
+            {HOLD[j.hold.state]}
+          </span>
+        ) : (
+          <StageBadge stage={j.stage} who="staff" />
+        )}
       </div>
       <p>
         <span className="ah-px" title="Job reference">
@@ -466,6 +482,12 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
           {j.payout.at ? <span className="muted"> · {fmt(j.payout.at)}</span> : null}
         </p>
       ) : null}
+      {j.hold ? (
+        <p className="notice" role="status">
+          You said this job is {j.hold.state === "paused" ? "paused" : "not started yet"} {ago(j.hold.at)}:{" "}
+          {j.hold.reason}. An admin was told. Press Continue work when you are on it again.
+        </p>
+      ) : null}
       {j.release_request ? (
         <p className="notice" role="status">
           You asked to give this job back {ago(j.release_request.created_at)}. An admin will answer; keep the client
@@ -483,6 +505,16 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
             Start work
           </button>
         ) : null}
+        {has("resume") ? (
+          <button
+            type="button"
+            className={btn("p1 sm")}
+            data-jact="resume"
+            onClick={() => attempt(() => setJobHold(j.id, "in_progress"), "In progress again.", refresh)}
+          >
+            Continue work
+          </button>
+        ) : null}
         {has("send_proof") ? (
           <button
             type="button"
@@ -493,6 +525,16 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
             }}
           >
             {j.stage === "proof_review" ? "Add more proof" : "Send proof"}
+          </button>
+        ) : null}
+        {has("set_hold") && j.hold?.state !== "paused" ? (
+          <button type="button" className={btn("ghost sm")} data-jact="pause" onClick={() => hold("paused")}>
+            Pause
+          </button>
+        ) : null}
+        {has("set_hold") && j.hold?.state !== "not_started" ? (
+          <button type="button" className={btn("ghost sm")} data-jact="not-started" onClick={() => hold("not_started")}>
+            Not started yet
           </button>
         ) : null}
         {has("view_proof") ? (

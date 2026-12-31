@@ -133,12 +133,12 @@ describe("the payout gate on the dashboard", () => {
           "Waiting for the client to confirm. If nobody reports a problem, the order confirms itself on Dec 21",
       }),
     );
-    expect(screen.queryByRole("button", { name: "Pay booster" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Pay booster" })).toBeNull();
     expect(document.querySelector("[data-payout-wait]")!.textContent).toMatch(/Waiting for the client to confirm/);
   });
   it("shows Pay booster once the database lists it", () => {
     list(ctx({ stage: "completed", actions: ["record_payout", "view_proof"], payout_wait: null }));
-    expect(screen.getByRole("button", { name: "Pay booster" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pay booster" })).toBeTruthy();
     expect(document.querySelector("[data-payout-wait]")).toBeNull();
   });
 });

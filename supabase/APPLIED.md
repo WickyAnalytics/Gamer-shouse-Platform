@@ -25,3 +25,4 @@ Add a line when a file is run.
 | 47 | yes, 2026-12-31 (checked: its new functions answer on live) | roles phase 2. Website was merged first (4e3d152). Result line "roles phase 2 ready: guest orders have a private key, boosters see only their job, Discord shows J-references". Then the read-only list `read_only/47_open_guest_orders.sql` |
 | 48, 49 | yes (owner, 2026-12-31; 48 checked from outside, 49 reported) | roles phases 4 and 5 |
 | 50 | yes (owner, 2026-12-31; checked from outside) | result line "50 ready: one Discord post per paid order, Elite and Legendary take jobs at once" |
+| 51 | yes (owner, 2026-12-31; checked from outside) | Result line "51 ready: jobs start by themselves, pause with a reason, proof links, payment list" |

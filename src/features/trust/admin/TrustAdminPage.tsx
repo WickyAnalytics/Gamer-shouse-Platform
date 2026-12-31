@@ -10,6 +10,7 @@ import { useTab } from "@/features/auth/use-tab";
 import { runAdminAction } from "@/features/admin/actions";
 import { RefundsPanel } from "@/features/refunds/Refunds";
 import { LedgerAdminPanel } from "@/features/ledger/Ledger";
+import { PaymentList } from "@/features/payouts/PaymentList";
 import { ReviewCard } from "@/features/trust/ReviewCard";
 import { money } from "@/features/pricing/lib/money";
 import * as T from "@/lib/supabase/rpc/trust";
@@ -36,7 +37,7 @@ const REASON: Record<string, string> = { not_started: "Not started", not_finishe
 const RES: Record<string, string> = { full_refund: "Full refund", partial_refund: "Partial refund", redo: "Redo the order", reject: "Rejected" };
 const PST: Record<string, string> = { created: "Started", pending: "Waiting", paid: "Paid", partial: "Part paid", failed: "Failed", expired: "Expired", cancelled: "Cancelled", refunded: "Refunded" };
 
-const LABEL: Record<string, string> = { reviews: "Reviews", disputes: "Problem reports", settings: "Settings", payments: "Payments", refunds: "Refunds", ledger: "Money ledger" };
+const LABEL: Record<string, string> = { reviews: "Reviews", disputes: "Problem reports", settings: "Settings", payments: "Payments", refunds: "Refunds", payouts: "Payment list", ledger: "Money ledger" };
 /** Reviews & problem reports, payments and trust settings (legacy trust.js admin; /trust/<tab>/). */
 export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
   const { tab, tabs } = useTab("/trust/", tabParam);
@@ -48,7 +49,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
     </nav>
   );
   return (
-    <RoleGate path={tab ? routes.trust(tab) : "/trust/"} title={{ payments: "Payments", refunds: "Refunds", ledger: "Money ledger" }[tab ?? ""] ?? "Reviews & problem reports"}>
+    <RoleGate path={tab ? routes.trust(tab) : "/trust/"} title={{ payments: "Payments", refunds: "Refunds", payouts: "Payment list", ledger: "Money ledger" }[tab ?? ""] ?? "Reviews & problem reports"}>
       <div className="wrap support trust-admin">
         <div className="sec-head">
           <div>
@@ -56,6 +57,11 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
               <>
                 <h1>Refunds</h1>
                 <p className="muted">Give a client their money back, in full, and keep the books right.</p>
+              </>
+            ) : tab === "payouts" ? (
+              <>
+                <h1>Payment list</h1>
+                <p className="muted">Each booster with all the finished orders you can pay now. Send the money once, then record it here.</p>
               </>
             ) : tab === "ledger" ? (
               <>
@@ -81,6 +87,7 @@ export function TrustAdminPage({ tab: tabParam }: { tab?: string }) {
         {tab === "settings" ? <Settings /> : null}
         {tab === "payments" ? <Payments /> : null}
         {tab === "refunds" ? <RefundsPanel /> : null}
+        {tab === "payouts" ? <PaymentList /> : null}
         {tab === "ledger" ? <LedgerAdminPanel /> : null}
       </div>
     </RoleGate>

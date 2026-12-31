@@ -107,6 +107,7 @@ const TRUST_TABS = [
   tab("settings", "This page is for admins who look after reviews.", (me) => has(me, "content")),
   tab("payments", "This page is for admins who handle payments.", (me) => has(me, "payments")),
   tab("refunds", "This page is for admins who handle payments.", (me) => has(me, "payments")),
+  tab("payouts", "This page is for admins who pay the boosters.", (me) => has(me, "payouts")),
   tab("ledger", "This page is for admins who handle payments or payouts.", (me) => has(me, "payments", "payouts")),
 ];
 const ROLES_TABS = [
@@ -152,7 +153,7 @@ const RULES: Rule[] = [
   },
   ...TRUST_TABS.map((t) => ({
     path: `/trust/${t.key}/`,
-    label: { payments: "Payments", refunds: "Refunds", ledger: "the Money ledger" }[t.key] ?? "Reviews & problem reports",
+    label: { payments: "Payments", refunds: "Refunds", payouts: "the Payment list", ledger: "the Money ledger" }[t.key] ?? "Reviews & problem reports",
     who: t.who,
     ws: "staff" as const,
     can: t.can,
@@ -261,6 +262,7 @@ const STAFF_PAGES = [
   "/trust/reviews/",
   "/trust/disputes/",
   "/trust/payments/",
+  "/trust/payouts/",
   "/trust/ledger/",
   "/roles/",
   "/admin/catalog/import/",
@@ -311,6 +313,7 @@ export function menuOf(ws: Workspace, me: Me): MenuLink[] {
           link(routes.support(), "Support inbox", "💬"),
           ...(trust ? [link(routes.trust(trust), "Reviews & problems", "⭐")] : []),
           link(routes.trust("payments"), "Payments", "💳"),
+          link(routes.trust("payouts"), "Payment list", "💸"),
           link(routes.roles(), "Members", "🔑"),
         ];
   return all.filter((l) => canOpen(l.href, me));

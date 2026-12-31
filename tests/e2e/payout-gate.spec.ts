@@ -63,7 +63,7 @@ test("admin: no payout while the client hasn't confirmed; Ready to pay out after
   await page.locator("[data-dlayout=list]").click();
   const card = page.locator(`article[data-oid]`, { hasText: code }).first();
   await expect(card).toBeVisible();
-  await expect(card.getByRole("button", { name: "Pay booster" })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Pay booster" })).toHaveCount(0);
   await expect(card.locator("[data-payout-wait]")).toContainText("Waiting for the client to confirm");
 
   // the protection period ends (the "moved clock": the completion date and the gate start set back); the next load confirms it
@@ -76,7 +76,7 @@ test("admin: no payout while the client hasn't confirmed; Ready to pay out after
       `select count(*) from order_events e join orders o on o.id = e.order_id where o.code = ${lit(code)} and e.kind = 'confirmed' and e.actor_name = 'System'`,
     ),
   ).toBe("1");
-  await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Pay booster" })).toBeVisible();
   await expect(card.locator("[data-payout-wait]")).toHaveCount(0);
   // 48: the part "Ready to pay out" replaces the old button of the same name
   const ready = page.locator("[data-queue=pay]");
@@ -115,7 +115,7 @@ test("admin: Confirm for buyer in the order details, with a reason", async ({ pa
   page.once("dialog", (d) => void d.accept());
   await dlg.getByRole("button", { name: "Confirm for buyer" }).click();
   await expect.poll(() => psql(`select stage from orders where code = ${lit(code)}`)).toBe("completed");
-  await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Pay booster" })).toBeVisible();
 });
 
 // 40: the booster share and the bulk "Confirm for buyers"

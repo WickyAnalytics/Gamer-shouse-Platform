@@ -1084,6 +1084,31 @@
 
 @layer components {
   /* money ledger (Phase 7): the booster's earnings tab and the staff ledger */
+  .pay-card {
+    display: grid;
+    gap: 12px;
+    margin-block-end: 16px;
+  }
+  .pay-sum {
+    font: 400 var(--fs-xl, 26px) / 1.1 var(--title);
+    color: var(--gold);
+  }
+  .pay-orders,
+  .proof-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .pay-orders .ck > span {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .proof-links {
+    margin-block-end: 10px;
+    overflow-wrap: anywhere;
+  }
   .ledger-stats {
     list-style: none;
     margin: 0 0 12px;

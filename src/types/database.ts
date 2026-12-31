@@ -124,6 +124,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      booster_payments: {
+        Row: {
+          id: string
+          code: string
+          payee_user: string
+          payee_name: string | null
+          amount: number
+          orders: number
+          method: string | null
+          note: string | null
+          proof_order: string
+          paid_by: string | null
+          paid_by_name: string | null
+          paid_at: string
+        };
+        Insert: {
+          id?: string
+          code: string
+          payee_user: string
+          payee_name?: string | null
+          amount: number
+          orders: number
+          method?: string | null
+          note?: string | null
+          proof_order: string
+          paid_by?: string | null
+          paid_by_name?: string | null
+          paid_at?: string
+        };
+        Update: {
+          id?: string
+          code?: string
+          payee_user?: string
+          payee_name?: string | null
+          amount?: number
+          orders?: number
+          method?: string | null
+          note?: string | null
+          proof_order?: string
+          paid_by?: string | null
+          paid_by_name?: string | null
+          paid_at?: string
+        };
+        Relationships: [];
+      };
       booster_private: {
         Row: {
           booster_id: string
@@ -1350,6 +1395,7 @@ export type Database = {
           payout_method: string | null
           payout_note: string | null
           updated_at: string
+          payment_id: string | null
         };
         Insert: {
           order_id: string
@@ -1373,6 +1419,7 @@ export type Database = {
           payout_method?: string | null
           payout_note?: string | null
           updated_at?: string
+          payment_id?: string | null
         };
         Update: {
           order_id?: string
@@ -1396,6 +1443,7 @@ export type Database = {
           payout_method?: string | null
           payout_note?: string | null
           updated_at?: string
+          payment_id?: string | null
         };
         Relationships: [];
       };
@@ -1536,31 +1584,34 @@ export type Database = {
           id: number
           order_id: string
           kind: string
-          path: string
+          path: string | null
           note: string | null
           by_user: string | null
           by_name: string | null
           at: string
+          url: string | null
         };
         Insert: {
           id?: number
           order_id: string
           kind: string
-          path: string
+          path?: string | null
           note?: string | null
           by_user?: string | null
           by_name?: string | null
           at?: string
+          url?: string | null
         };
         Update: {
           id?: number
           order_id?: string
           kind?: string
-          path?: string
+          path?: string | null
           note?: string | null
           by_user?: string | null
           by_name?: string | null
           at?: string
+          url?: string | null
         };
         Relationships: [];
       };
@@ -1704,6 +1755,9 @@ export type Database = {
           share_percent: number | null
           points_used: number
           points_value: number
+          work_hold: string | null
+          work_hold_reason: string | null
+          work_hold_at: string | null
         };
         Insert: {
           id?: string
@@ -1757,6 +1811,9 @@ export type Database = {
           share_percent?: number | null
           points_used?: number
           points_value?: number
+          work_hold?: string | null
+          work_hold_reason?: string | null
+          work_hold_at?: string | null
         };
         Update: {
           id?: string
@@ -1810,6 +1867,9 @@ export type Database = {
           share_percent?: number | null
           points_used?: number
           points_value?: number
+          work_hold?: string | null
+          work_hold_reason?: string | null
+          work_hold_at?: string | null
         };
         Relationships: [];
       };
@@ -3506,6 +3566,12 @@ export type Database = {
         };
         Returns: string;
       };
+      client_message_alert: {
+        Args: {
+          o: string | null
+        };
+        Returns: undefined;
+      };
       client_rank_for: {
         Args: {
           p_spend: number | null
@@ -3651,6 +3717,18 @@ export type Database = {
         };
         Returns: boolean;
       };
+      discord_colour: {
+        Args: {
+          o: string | null
+        };
+        Returns: number;
+      };
+      discord_headline: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
+      };
       discord_order_action: {
         Args: {
           p_order: string | null
@@ -3671,6 +3749,12 @@ export type Database = {
           p_payload: Json | null
         };
         Returns: undefined;
+      };
+      discord_ready: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
       };
       discord_status: {
         Args: {
@@ -3693,6 +3777,12 @@ export type Database = {
           p_extra?: Json | null
         };
         Returns: undefined;
+      };
+      discord_team: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
       };
       discount_release_due: {
         Args: {
@@ -3904,6 +3994,12 @@ export type Database = {
       };
       job_mode: {
         Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      job_mode_for: {
+        Args: {
+          p_user: string | null
+        };
         Returns: string;
       };
       job_name: {
@@ -4241,12 +4337,6 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
-      team_orders: {
-        Args: {
-          p_limit?: number | null
-        };
-        Returns: Json;
-      };
       my_notifications: {
         Args: {
           p_limit?: number | null
@@ -4543,6 +4633,12 @@ export type Database = {
         };
         Returns: Json;
       };
+      order_payout_amount: {
+        Args: {
+          o: string | null
+        };
+        Returns: number;
+      };
       order_payout_problem: {
         Args: {
           o: string | null
@@ -4625,6 +4721,12 @@ export type Database = {
         };
         Returns: number;
       };
+      order_starts_any: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: boolean;
+      };
       order_team: {
         Args: {
           p_order: string | null
@@ -4702,6 +4804,17 @@ export type Database = {
         };
         Returns: Json;
       };
+      pay_booster: {
+        Args: {
+          p_user: string | null
+          p_orders: string[] | null
+          p_total: number | null
+          p_paths: string[] | null
+          p_method?: string | null
+          p_note?: string | null
+        };
+        Returns: Json;
+      };
       pay_first_switch_old_orders: {
         Args: Record<PropertyKey, never>;
         Returns: number;
@@ -4730,6 +4843,12 @@ export type Database = {
           p_url: string | null
         };
         Returns: undefined;
+      };
+      payment_proof_order: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: string;
       };
       payment_record: {
         Args: {
@@ -4779,6 +4898,10 @@ export type Database = {
           p_status?: string | null
           p_q?: string | null
         };
+        Returns: Json;
+      };
+      payout_list: {
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       perm_list: {
@@ -4834,6 +4957,13 @@ export type Database = {
           o: string | null
           p_paths: string[] | null
           p_kind: string | null
+        };
+        Returns: string[];
+      };
+      proof_links: {
+        Args: {
+          p_order: string | null
+          p_links: string[] | null
         };
         Returns: string[];
       };
@@ -5177,6 +5307,15 @@ export type Database = {
         };
         Returns: undefined;
       };
+      send_job_proof: {
+        Args: {
+          p_order: string | null
+          p_paths: string[] | null
+          p_links: string[] | null
+          p_note?: string | null
+        };
+        Returns: undefined;
+      };
       set_booster_max_jobs: {
         Args: {
           p_user: string | null
@@ -5195,6 +5334,14 @@ export type Database = {
         Args: {
           p_url: string | null
           p_secret: string | null
+        };
+        Returns: undefined;
+      };
+      set_job_hold: {
+        Args: {
+          p_order: string | null
+          p_state: string | null
+          p_reason?: string | null
         };
         Returns: undefined;
       };
@@ -5369,6 +5516,12 @@ export type Database = {
       team_ledger: {
         Args: {
           p_team: string | null
+          p_limit?: number | null
+        };
+        Returns: Json;
+      };
+      team_orders: {
+        Args: {
           p_limit?: number | null
         };
         Returns: Json;

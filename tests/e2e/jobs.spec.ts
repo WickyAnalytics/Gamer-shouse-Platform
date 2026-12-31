@@ -87,8 +87,19 @@ test("booster: the board hides the customer, apply, accepted job with the first 
   await expect(mine).toContainText("555-0100");
   const own = (await page.locator(".jobs").innerText()).toLowerCase();
   for (const secret of [name.toLowerCase(), "secret#1", "secret@e2e.test", code.toLowerCase()]) expect(own).not.toContain(secret);
-  await mine.getByRole("button", { name: "Start work" }).click();
-  await expect.poll(() => psql(`select status from orders where code = ${lit(code)}`)).toBe("in_progress");
+  // 51 (changed on purpose): an accepted job runs at once, there is no Start step
+  await expect(mine.getByRole("button", { name: "Start work" })).toHaveCount(0);
+  expect(await psql(`select status from orders where code = ${lit(code)}`)).toBe("in_progress");
+  // Pause with a reason: the admins get an alert; Continue work ends it
+  page.once("dialog", (d) => void d.accept("the client is offline"));
+  await mine.getByRole("button", { name: "Pause" }).click();
+  await expect(mine.locator("[data-hold=paused]")).toHaveText("Paused");
+  await expect(mine.getByRole("status")).toContainText("the client is offline");
+  expect(
+    await psql(`select count(*) > 0 from notifications n join orders o on o.id = n.order_id where o.code = ${lit(code)} and n.kind = 'job_hold' and n.body like '%the client is offline%'`),
+  ).toBe("t");
+  await mine.getByRole("button", { name: "Continue work" }).click();
+  await expect(mine.locator("[data-stage=in_progress]")).toBeVisible();
   await expect(mine.getByRole("button", { name: "Release job" })).toHaveCount(0);
   page.once("dialog", (d) => void d.accept("family emergency"));
   await mine.getByRole("button", { name: "Ask to release" }).click();

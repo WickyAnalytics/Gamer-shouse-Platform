@@ -94,8 +94,8 @@ describe("staff buttons come from `actions`", () => {
     expect(shown()).toEqual(["complete", "closeout", "details"]);
     cleanup();
     draw(ctx(["record_payout", "view_proof"], "completed"));
-    expect(screen.getByRole("button", { name: "Pay booster" })).toBeTruthy();
-    expect(shown()).toEqual(["closeout", "details"]);
+    expect(screen.getByRole("link", { name: "Pay booster" })).toBeTruthy();
+    expect(shown()).toEqual(["pay", "closeout", "details"]);
   });
   it("shows a pass-to-team picker only with `pass`, and the staff stage badge", () => {
     draw(ctx(["take"]));

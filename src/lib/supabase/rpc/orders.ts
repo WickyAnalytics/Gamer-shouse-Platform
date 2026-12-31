@@ -97,30 +97,22 @@ export type Closeout = {
     payout_method: string | null;
     payout_note: string | null;
   } | null;
-  proofs: Array<{ kind: "work" | "payout"; path: string; note: string | null; by_name: string | null; at: string }>;
+  /** a screenshot (path) or a link to an image site (url, 51) */
+  proofs: Array<{ kind: "work" | "payout"; path: string | null; url?: string | null; note: string | null; by_name: string | null; at: string }>;
   can_check: boolean;
   can_pay: boolean;
 };
-export const submitJobProof = (orderId: string, paths: string[], note?: string | null) =>
-  call("submit_job_proof", { p_order: orderId, p_paths: paths, p_note: note || null });
+/** Screenshots, links to an image site (Imgur and similar), or both (51). */
+export const sendJobProof = (orderId: string, paths: string[], links: string[], note?: string | null) =>
+  call("send_job_proof", { p_order: orderId, p_paths: paths, p_links: links, p_note: note || null });
+export type WorkHold = "paused" | "not_started";
+/** 51: the booster says the work is paused or not started yet (a reason is required, the admins get an alert), or goes on. */
+export const setJobHold = (orderId: string, state: WorkHold | "in_progress", reason?: string | null) =>
+  call("set_job_hold", { p_order: orderId, p_state: state, p_reason: reason || null });
 export const reviewOrderProof = (orderId: string, checked: boolean, note?: string | null) =>
   call("review_order_proof", { p_order: orderId, p_checked: checked, p_note: note || null });
 export const sendBackProof = (orderId: string, note: string) =>
   call("send_back_proof", { p_order: orderId, p_note: note });
-export const recordPayout = (
-  orderId: string,
-  paths: string[],
-  amount: number | null,
-  method?: string | null,
-  note?: string | null,
-) =>
-  call("record_payout", {
-    p_order: orderId,
-    p_paths: paths,
-    p_amount: amount,
-    p_method: method || null,
-    p_note: note || null,
-  });
 export const orderCloseout = (orderId: string) =>
   call<"order_closeout_get", Closeout>("order_closeout_get", { p_order: orderId });
 export const closeoutStates = () =>
@@ -158,6 +150,8 @@ export type OrderStage = (typeof ORDER_STAGES)[number];
 /** Staff and booster buttons: each name is listed only when its database function would accept the call right now. */
 export type StaffAction =
   | "start_job"
+  | "set_hold"
+  | "resume"
   | "release_job"
   | "send_proof"
   | "check_proof"

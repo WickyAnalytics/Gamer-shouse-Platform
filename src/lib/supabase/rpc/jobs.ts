@@ -1,5 +1,5 @@
 import { call } from "../rpc";
-import type { OrderStage, StaffAction } from "./orders";
+import type { OrderStage, StaffAction, WorkHold } from "./orders";
 
 // 27_job_board.sql: the job board (decision D8). Boosters see open, paid jobs for their games without any customer
 // details, apply, and an admin with the Orders permission accepts one. Every rule is checked again in SQL.
@@ -64,6 +64,8 @@ export type MyJob = {
   actions: StaffAction[];
   earnings: number;
   payout: { amount: number | null; at: string | null } | null;
+  /** 51: the booster said the work is paused or not started yet */
+  hold?: { state: WorkHold; reason: string | null; at: string } | null;
   release_request: { id: string; reason: string | null; created_at: string } | null;
 };
 export type BoosterCard = {

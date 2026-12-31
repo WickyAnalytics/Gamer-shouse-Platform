@@ -12,7 +12,7 @@ export const itemsOf = (o: Pick<Order, "items">): OItem[] =>
 export const inQueue = (q: Queue, o: Order, a?: { actions: readonly string[]; release_requested?: boolean }): boolean =>
   !o.archived &&
   (q === "check"
-    ? o.stage === "proof_review" || !!a?.release_requested
+    ? o.stage === "proof_review" || !!a?.release_requested || !!o.work_hold
     : q === "assign"
       ? o.stage === "open" || o.stage === "applied"
       : q === "unpaid"

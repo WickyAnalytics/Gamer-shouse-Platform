@@ -3,35 +3,28 @@ import Link from "next/link";
 import { routes } from "@/lib/routes";
 import { withOwnReason } from "@/features/orders/own-reason";
 import { money } from "@/features/pricing/lib/money";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { btn } from "@/components/ui/Button";
 import { ModalTitle } from "@/components/ui/Dialog";
 import { toast } from "@/components/ui/Toast";
 import { openDialog } from "@/features/admin/dialog-host";
 import { supabase } from "@/lib/supabase/client";
-import {
-  orderCloseout,
-  recordPayout,
-  reviewOrderProof,
-  sendBackProof,
-  submitJobProof,
-  type Closeout,
-} from "@/lib/supabase/rpc/orders";
+import { orderCloseout, reviewOrderProof, sendBackProof, sendJobProof, type Closeout } from "@/lib/supabase/rpc/orders";
 import { proofUrl, uploadProof } from "@/lib/supabase/storage";
 import { fmt } from "../types";
 
 // Admin check and payout (20_closeout.sql), in a plain layout on the existing dialog styles (the redesign restyles it later).
-//   Booster: "Send proof" = upload screenshots of the finished work. The order stays In progress.
+//   Booster: "Send proof" = screenshots of the finished work, or links to an image site (51). The order stays In progress.
 //   Admin:   look at the screenshots, then tick "Checked" (this completes the order) or "Send back" with a note.
-//            After paying the booster, tick "Payment sent" and add a screenshot of the payment.
+//            Boosters are paid on the Payment list, all their orders at once (51).
 // The database checks every step again (who, which order, which state).
 
 type Proof = Closeout["proofs"][number];
-type Pick = { files: File[]; urls: string[] };
+export type Pick = { files: File[]; urls: string[] };
 
 const errText = (e: unknown) => (e as Error)?.message || String(e);
 
-function Files({ label, pick, set, id }: { label: string; pick: Pick; set: (p: Pick) => void; id: string }) {
+export function Files({ label, pick, set, id }: { label: string; pick: Pick; set: (p: Pick) => void; id: string }) {
   useEffect(() => () => pick.urls.forEach((u) => URL.revokeObjectURL(u)), [pick]);
   return (
     <div>
@@ -58,8 +51,10 @@ function Files({ label, pick, set, id }: { label: string; pick: Pick; set: (p: P
   );
 }
 
-/** Screenshots already sent, opened through 10-minute signed links. */
-function Shots({ proofs }: { proofs: Proof[] }) {
+/** What was sent: screenshots, opened through 10-minute signed links, and links to image sites. */
+function Shots({ proofs: all }: { proofs: Proof[] }) {
+  const proofs = useMemo(() => all.filter((p): p is Proof & { path: string } => !!p.path), [all]);
+  const links = all.filter((p) => p.url);
   const [urls, setUrls] = useState<Record<string, string | null>>({});
   useEffect(() => {
     let live = true;
@@ -70,26 +65,43 @@ function Shots({ proofs }: { proofs: Proof[] }) {
       live = false;
     };
   }, [proofs]);
-  if (!proofs.length) return <p className="muted">No screenshots yet.</p>;
+  if (!all.length) return <p className="muted">No proof yet.</p>;
   return (
-    <div className="proof-grid">
-      {proofs.map((p, i) => (
-        <figure key={p.path}>
-          {urls[p.path] ? (
-            <a href={urls[p.path]!} target="_blank" rel="noopener noreferrer" title="Open full size">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={urls[p.path]!} alt={`Screenshot ${i + 1}`} />
-            </a>
-          ) : (
-            <span className="muted">{p.path in urls ? "Can’t open" : "Loading…"}</span>
-          )}
-          <figcaption className="muted">
-            {p.by_name || ""} · {fmt(p.at)}
-            {p.note ? <> · {p.note}</> : null}
-          </figcaption>
-        </figure>
-      ))}
-    </div>
+    <>
+      {links.length ? (
+        <ul className="proof-links">
+          {links.map((p) => (
+            <li key={p.url}>
+              <a href={p.url!} target="_blank" rel="noopener noreferrer nofollow">
+                {p.url!.replace("https://", "")}
+              </a>{" "}
+              <span className="muted">
+                {p.by_name || ""} · {fmt(p.at)}
+                {p.note ? <> · {p.note}</> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="proof-grid">
+        {proofs.map((p, i) => (
+          <figure key={p.path}>
+            {urls[p.path] ? (
+              <a href={urls[p.path]!} target="_blank" rel="noopener noreferrer" title="Open full size">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={urls[p.path]!} alt={`Screenshot ${i + 1}`} />
+              </a>
+            ) : (
+              <span className="muted">{p.path in urls ? "Can’t open" : "Loading…"}</span>
+            )}
+            <figcaption className="muted">
+              {p.by_name || ""} · {fmt(p.at)}
+              {p.note ? <> · {p.note}</> : null}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -111,7 +123,8 @@ function SendProof({ o, done }: { o: ProofOrder; done: (ok: boolean) => void }) 
   const [pick, setPick] = useState<Pick>({ files: [], urls: [] });
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<Closeout | null>(null);
-  const note = useRef<HTMLTextAreaElement>(null);
+  const note = useRef<HTMLTextAreaElement>(null),
+    links = useRef<HTMLTextAreaElement>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
     orderCloseout(o.id).then(setInfo, () => setInfo(null));
@@ -119,13 +132,15 @@ function SendProof({ o, done }: { o: ProofOrder; done: (ok: boolean) => void }) 
   const c = info?.closeout;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pick.files.length) return setErr("Add at least one screenshot of the finished work.");
+    const urls = (links.current?.value ?? "").split(/\s+/).filter(Boolean);
+    if (!pick.files.length && !urls.length)
+      return setErr("Add at least one screenshot or one link of the finished work.");
     setBusy(true);
     setErr("");
     try {
       const paths: string[] = [];
       for (const f of pick.files) paths.push(await uploadProof(supabase(), f, o.id, "work"));
-      await submitJobProof(o.id, paths, note.current?.value);
+      await sendJobProof(o.id, paths, urls, note.current?.value);
       toast("Proof sent. An admin will check it and complete the order.");
       done(true);
     } catch (er) {
@@ -138,8 +153,8 @@ function SendProof({ o, done }: { o: ProofOrder; done: (ok: boolean) => void }) 
       <Head title={`Send proof for ${o.code}`} done={() => done(false)} />
       <div className="ed-body">
         <p className="muted">
-          Upload screenshots that show the job is finished. The order stays <b>In progress</b> until an admin checks
-          them and completes it.
+          Show that the job is finished: upload screenshots, or paste a link to an album. The order stays{" "}
+          <b>In progress</b> until an admin checks it and completes it.
         </p>
         {c?.work_state === "sent_back" ? (
           <p className="err" role="status">
@@ -147,17 +162,19 @@ function SendProof({ o, done }: { o: ProofOrder; done: (ok: boolean) => void }) 
           </p>
         ) : null}
         {c?.work_state === "submitted" ? (
-          <p className="muted">You already sent proof. New screenshots are added to it.</p>
+          <p className="muted">You already sent proof. What you send now is added to it.</p>
         ) : null}
         <Files id="proof-files" label="Screenshots (PNG, JPG or WebP, up to 10)" pick={pick} set={setPick} />
         <label>
+          Or links to your screenshots (one per line)
+          <textarea ref={links} id="proof-links" rows={2} placeholder="https://imgur.com/a/…" />
+        </label>
+        <p className="muted">
+          Links can be from Imgur, ImgBB, Postimages, Gyazo, Lightshot, ImgChest, imgbox or Freeimage.
+        </p>
+        <label>
           Note for the admin (optional)
-          <textarea
-            ref={note}
-            rows={2}
-            maxLength={1000}
-            placeholder="For example: rank reached, link to the match history"
-          />
+          <textarea ref={note} rows={2} maxLength={1000} placeholder="For example: rank reached" />
         </label>
       </div>
       <p className="err" role="alert">
@@ -181,12 +198,7 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [changed, setChanged] = useState(false);
-  const [payOpen, setPayOpen] = useState(false);
-  const [pick, setPick] = useState<Pick>({ files: [], urls: [] });
   const backNote = useRef<HTMLTextAreaElement>(null);
-  const amount = useRef<HTMLInputElement>(null),
-    method = useRef<HTMLInputElement>(null),
-    payNote = useRef<HTMLInputElement>(null);
   const load = () => orderCloseout(o.id).then(setInfo, (e) => setErr(errText(e)));
   useEffect(() => {
     void load();
@@ -224,27 +236,14 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
     !c?.payout_sent &&
     (state === "submitted" || state === "checked") &&
     (c?.checked || o.status === "in_progress");
-  const canPay = info.can_pay && !!c?.checked && !c.payout_sent && !busy && !o.split;
-  const savePay = () => {
-    if (!pick.files.length) return setErr("Add a screenshot of the payment first.");
-    const a = amount.current?.value.trim() ? Number(amount.current.value) : null;
-    if (a !== null && (!Number.isFinite(a) || a < 0))
-      return setErr("Enter the amount as a number, for example 25 or 25.50.");
-    return run(async () => {
-      const paths: string[] = [];
-      for (const f of pick.files) paths.push(await uploadProof(supabase(), f, o.id, "payout"));
-      const note = payNote.current?.value;
-      await withOwnReason((why) => recordPayout(o.id, paths, a, method.current?.value, why ?? note));
-      setPayOpen(false);
-    }, "Payment recorded.");
-  };
   return (
     <div className="dlg-form editor" data-closeout>
       <Head title={`Check order ${o.code}`} done={() => done(changed)} />
       <div className="ed-body">
         {o.share_percent != null ? (
           <p data-share>
-            Booster&apos;s share of this order: <b>{money(Math.round(+o.total * (100 - +(o.house_percent ?? 0))) / 100)}</b>
+            Booster&apos;s share of this order:{" "}
+            <b>{money(Math.round(+o.total * (100 - +(o.house_percent ?? 0))) / 100)}</b>
           </p>
         ) : null}
         <p>
@@ -272,7 +271,10 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
               )
                 return;
               if (!on && !confirm(`Remove "Checked"? Order ${o.code} goes back to In progress.`)) return;
-              void run(() => withOwnReason((why) => reviewOrderProof(o.id, on, why)), on ? "Checked. The order is completed." : "Back in progress.");
+              void run(
+                () => withOwnReason((why) => reviewOrderProof(o.id, on, why)),
+                on ? "Checked. The order is completed." : "Back in progress.",
+              );
             }}
           />
           <span>
@@ -307,27 +309,17 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
         {!info.can_check ? <p className="muted">Only an admin with the Orders permission can tick Checked.</p> : null}
 
         <h4>2. Pay the booster</h4>
-        <label className="ck">
-          <input
-            type="checkbox"
-            data-ck="paid"
-            checked={!!c?.payout_sent || payOpen}
-            disabled={!canPay}
-            onChange={(e) => setPayOpen(e.target.checked)}
-          />
-          <span>
-            <b>Payment sent</b> to the booster (needs a screenshot of the payment)
-            {c?.payout_sent ? (
-              <span className="muted">
-                {" "}
-                ({c.payout_by_name}, {fmt(c.payout_at)}
-                {c.payout_amount != null ? ` · $${c.payout_amount}` : ""}
-                {c.payout_method ? ` · ${c.payout_method}` : ""}
-                {c.payout_note ? ` · ${c.payout_note}` : ""})
-              </span>
-            ) : null}
-          </span>
-        </label>
+        {c?.payout_sent ? (
+          <p data-paid>
+            <b>Payment sent</b>{" "}
+            <span className="muted">
+              ({c.payout_by_name}, {fmt(c.payout_at)}
+              {c.payout_amount != null ? ` · $${c.payout_amount}` : ""}
+              {c.payout_method ? ` · ${c.payout_method}` : ""}
+              {c.payout_note ? ` · ${c.payout_note}` : ""})
+            </span>
+          </p>
+        ) : null}
         {o.split && !c?.payout_sent ? (
           <p className="muted" data-paid-in-hub>
             This order has a split, so it is paid in the <Link href={routes.hub()}>Team hub</Link>.
@@ -339,27 +331,14 @@ function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }
         {c?.checked && !info.can_pay ? (
           <p className="muted">Only an admin with the Payouts permission can record a payment.</p>
         ) : null}
-        {payOpen && canPay ? (
-          <div data-payform>
-            <Files id="pay-files" label="Screenshot of the payment (required)" pick={pick} set={setPick} />
-            <div className="two">
-              <label>
-                Amount in USD (optional)
-                <input ref={amount} inputMode="decimal" placeholder="25.00" />
-              </label>
-              <label>
-                Paid with (optional)
-                <input ref={method} maxLength={80} placeholder="PayPal, Binance, bank…" />
-              </label>
-            </div>
-            <label>
-              Note (optional)
-              <input ref={payNote} maxLength={1000} placeholder="Transaction ID" />
-            </label>
-            <button type="button" className={btn("primary sm")} disabled={busy} onClick={() => void savePay()}>
-              {busy ? "Saving…" : "Save payment"}
-            </button>
-          </div>
+        {c?.checked && info.can_pay && !c.payout_sent && !o.split ? (
+          <p className="muted">
+            Boosters are paid for all their finished orders at once, on the{" "}
+            <Link href={routes.trust("payouts")} onClick={() => done(changed)}>
+              Payment list
+            </Link>
+            . The order shows there when the client confirmed it.
+          </p>
         ) : null}
         {paid.length ? <Shots proofs={paid} /> : null}
       </div>

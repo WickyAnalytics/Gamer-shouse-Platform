@@ -410,7 +410,7 @@ alter table public.orders disable trigger user; update public.orders set custome
 insert into public.order_messages(order_id, team_id, sender, sender_name, body) values (rm.id('j1'), rm.id('host'), 'client', 'Carla Client', 'are you there?');
 select rm.me(rm.u('b01'));
 create temp table t_job as select j from jsonb_array_elements(public.my_jobs()) j where j->>'id' = rm.id('j1')::text;
-select rm.ok((select array_agg(k order by k) from t_job, jsonb_object_keys(j) k) = array['actions', 'category', 'chat', 'client', 'completed_at', 'created_at', 'earnings', 'game', 'game_name', 'id', 'lines', 'notes', 'payout', 'ref', 'release_request', 'runs', 'seats', 'stage', 'status'], 'my_jobs: a fixed list of fields');
+select rm.ok((select array_agg(k order by k) from t_job, jsonb_object_keys(j) k) = array['actions', 'category', 'chat', 'client', 'completed_at', 'created_at', 'earnings', 'game', 'game_name', 'hold', 'id', 'lines', 'notes', 'payout', 'ref', 'release_request', 'runs', 'seats', 'stage', 'status'], 'my_jobs: a fixed list of fields');
 select rm.ok((select j->>'client' = 'Carla' and j->>'notes' = 'EU server' and not (j->'lines'->0 ? 'price') from t_job), 'first name, notes, lines without prices');
 select rm.ok(public.my_jobs()::text !~* 'c@rm.test|carla#9|Carla Client|RM-J1', 'no e-mail, Discord, full name or code');
 select rm.ok(not exists (select 1 from public.orders where client_id is distinct from rm.u('b01')), 'no order rows');
@@ -566,7 +566,7 @@ insert into storage.objects(bucket_id, name, owner) values ('order-proofs', rm.v
 select rm.snap('z1', 'awaiting_payment');
 select rm.press('a03', format('select public.admin_mark_paid(%L, ''InstaPay received'')', rm.id('z1'))); select rm.snap('z1', 'open');
 select rm.press('b01', format('select public.apply_for_job(%L)', rm.id('z1'))); select rm.snap('z1', 'applied');
-select rm.press('a02', format('select public.accept_application(%L)', rm.app('z1'))); select rm.snap('z1', 'assigned');
+select rm.press('a02', format('select public.accept_application(%L)', rm.app('z1'))); select rm.as_db(); update public.orders set status = 'pending' where id = rm.id('z1'); select rm.snap('z1', 'assigned');   -- 51: accepted jobs run at once; this is an order that waited before the update
 select rm.press('b01', format('select public.start_job(%L)', rm.id('z1'))); select rm.snap('z1', 'in_progress');
 select rm.press('b01', format('select public.submit_job_proof(%L, array[%L], ''done'')', rm.id('z1'), rm.v('z1') || '/work/done.png')); select rm.snap('z1', 'proof_review');
 select rm.press('a02', format('select public.send_back_proof(%L, ''show the whole screen'')', rm.id('z1'))); select rm.snap('z1', 'changes_requested');
@@ -599,11 +599,11 @@ insert into rm.want values
   ('applied', 'e01', 'accept_application assign cancel decline_application pass start_job take'), ('assigned', 'c01', 'chat open_dispute'), ('assigned', 'b01', 'release_job start_job'),
   ('assigned', 'a02', 'assign cancel'), ('assigned', 'a03', ''), ('assigned', 'a04', ''),
   ('assigned', 'a07', 'assign cancel pass start_job take'), ('assigned', 'e01', 'assign cancel pass start_job take'), ('in_progress', 'c01', 'chat open_dispute'),
-  ('in_progress', 'b01', 'request_release send_proof'), ('in_progress', 'a02', 'assign cancel send_proof'), ('in_progress', 'a03', ''),
+  ('in_progress', 'b01', 'request_release send_proof set_hold'), ('in_progress', 'a02', 'assign cancel send_proof'), ('in_progress', 'a03', ''),
   ('in_progress', 'a04', ''), ('in_progress', 'a07', 'assign cancel pass send_proof take'), ('in_progress', 'e01', 'assign cancel pass send_proof take'),
   ('proof_review', 'c01', 'chat open_dispute'), ('proof_review', 'b01', 'request_release send_proof view_proof'), ('proof_review', 'a02', 'assign cancel check_proof send_back_proof send_proof view_proof'),
   ('proof_review', 'a03', 'view_proof'), ('proof_review', 'a04', 'view_proof'), ('proof_review', 'a07', 'assign cancel check_proof pass send_back_proof send_proof take view_proof'),
-  ('proof_review', 'e01', 'assign cancel check_proof pass send_back_proof send_proof take view_proof'), ('changes_requested', 'c01', 'chat open_dispute'), ('changes_requested', 'b01', 'request_release send_proof view_proof'),
+  ('proof_review', 'e01', 'assign cancel check_proof pass send_back_proof send_proof take view_proof'), ('changes_requested', 'c01', 'chat open_dispute'), ('changes_requested', 'b01', 'request_release send_proof set_hold view_proof'),
   ('changes_requested', 'a02', 'assign cancel send_proof view_proof'), ('changes_requested', 'a03', 'view_proof'), ('changes_requested', 'a04', 'view_proof'),
   ('changes_requested', 'a07', 'assign cancel pass send_proof take view_proof'), ('changes_requested', 'e01', 'assign cancel pass send_proof take view_proof'), ('awaiting_customer', 'c01', 'chat confirm open_dispute review'),
   ('awaiting_customer', 'b01', 'view_proof'), ('awaiting_customer', 'a02', 'archive confirm_for_buyer reopen uncheck_proof view_proof'), ('awaiting_customer', 'a03', 'view_proof'),
