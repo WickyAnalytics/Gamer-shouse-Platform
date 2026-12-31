@@ -13,7 +13,7 @@ async function person(role: string, tag: string) {
   if (role === "owner") return OWNER_EMAIL;
   const email = `rt-${role}-${tag}@e2e.test`,
     uid = await ensureUser(email, `Rt ${role}`);
-  const perms: Record<string, string> = { orders: "{orders}", payments: "{payments}", payouts: "{payouts}", content: "{content}", catalog: "{catalog}", support: "{}" };
+  const perms: Record<string, string> = { orders: "{orders}", payments: "{payments}", payouts: "{payouts}", content: "{content}", catalog: "{catalog}", support: "{}", full: "{catalog,content,orders,routing,payments,payouts,reports,chat,discounts,teams,users,settings,ai_agent}" };
   if (perms[role])
     await psql(`insert into platform_roles(user_id, role, perms) values (${lit(uid)}, ${lit(role === "support" ? "support" : "admin")}, ${lit(perms[role]!)}) on conflict (user_id) do nothing`);
   if (role === "booster" || role === "leader" || role === "suspended")
@@ -40,6 +40,10 @@ const ROLES: Array<{ role: string; home: RegExp; open: string[] }> = [
   { role: "payments", home: /\/trust\/payments\/$/, open: [...MINE, "dashboard/", "trust/disputes/", "trust/payments/", "trust/refunds/", "trust/ledger/"] },
   { role: "payouts", home: /\/dashboard\/$/, open: [...MINE, "dashboard/", "hub/", "trust/ledger/", "roles/"] },
   { role: "content", home: /\/trust\/reviews\/$/, open: [...MINE, "trust/reviews/", "trust/settings/", "admin/homepage/", "design/"] },
+  { role: "catalog", home: /\/roles\/$/, open: [...MINE, "roles/", "admin/catalog/import/", "admin/catalog/bulk/"] },
+  // full access without a team: everything but the booster pages and the owner's audit log
+  { role: "full", home: /\/admin\/$/, open: PAGES.filter((p) => !["jobs/", "me/profile/", "roles/?tab=audit"].includes(p)) },
+  { role: "owner", home: /\/admin\/$/, open: PAGES },
   { role: "suspended", home: /\/account\/$/, open: MINE },
 ];
 for (const { role, home, open } of ROLES)
@@ -67,6 +71,38 @@ for (const { role, home, open } of ROLES)
       await expect(page).toHaveURL((u) => (u.pathname + u.search).endsWith("/" + p)); // no redirect
     }
   });
+
+test("a visitor: every private page asks to sign in and remembers the way back, public pages open", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const p of PAGES) {
+    await page.goto("./" + p);
+    await expect(page, p).toHaveURL((u) => u.pathname.endsWith("/login/") && u.searchParams.get("next") === "/" + p);
+    await expect(page.locator("[name=password]").first()).toBeVisible();
+  }
+  for (const p of ["", "boosting/", "games/", "game/aion-2/", "marketplace/", "pages/", "track/", "sell/", "signup/", "reset/"]) {
+    await page.goto("./" + p);
+    await expect(page.locator("main h1, main h2").first(), p).toBeVisible();
+    await expect(page).toHaveURL((u) => u.pathname.endsWith("/Gamer-shouse-Platform/" + p));
+    await expect(page.locator("#admin-bar, [data-closed]")).toHaveCount(0);
+  }
+});
+
+test("a booster still has the order they placed before, without a way to buy or the staff side of it", async ({ page }, info) => {
+  const email = await person("client", "was-" + info.project.name);
+  const code = await psql(`insert into orders(code, team_id, game_name, customer_name, client_id, items, total, staff_notes, imported)
+    select ${lit("RT-WAS-" + info.project.name.toUpperCase())}, t.id, 'AION 2', 'Was Client', u.id, '[{"title":"Old raid","qty":1,"price":10}]', 10, 'SECRETNOTE', true
+      from teams t, auth.users u where t.is_host and u.email = ${lit(email)} on conflict (code) do update set staff_notes = 'SECRETNOTE' returning code`);
+  await psql(`insert into team_members(team_id, user_id, role, display_name) select t.id, u.id, 'booster', 'Was' from teams t, auth.users u where t.is_host and u.email = ${lit(email)} on conflict do nothing`);
+  const answers: Promise<string>[] = [];
+  page.on("response", (r) => { if (/\/rest\/v1\//.test(r.url())) answers.push(r.text().catch(() => "")); });
+  await page.goto("./login/");
+  await fill(page, email);
+  await expect(page).toHaveURL(/\/jobs\/$/);
+  await page.goto("./account/");
+  await expect(page.getByText(code.split("\n")[0]!).first()).toBeVisible();
+  await expect(page.locator(".hdr-cart")).toHaveCount(0);
+  expect((await Promise.all(answers)).join("\n")).not.toContain("SECRETNOTE");
+});
 
 test("a plain client sees no staff link, tile, bar or button, also after choosing “booster or team” at sign-up", async ({ page }, info) => {
   const email = await person("client", "plain-" + info.project.name);
