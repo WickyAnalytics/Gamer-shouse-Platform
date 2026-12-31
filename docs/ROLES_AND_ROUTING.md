@@ -97,7 +97,7 @@ Each line has a database rule, and a test that calls the database directly.
 | Page | Who may open it |
 |---|---|
 | `/`, `/boosting/`, `/games/`, `/game/…`, `/service/…`, `/marketplace/`, `/team/…`, `/booster/…`, `/page/…`, `/pages/`, `/offer/`, `/track/`, `/login/`, `/signup/`, `/reset/` | Everyone (boosters see no buy buttons) |
-| `/account/`, `/two-factor/` | Signed in |
+| `/account/`, `/two-factor/`, `/me/verify/` | Signed in (verifying is for new boosters and sellers, [IDENTITY_CHECK.md](IDENTITY_CHECK.md)) |
 | `/sell/` | Everyone sees how to apply. Offers, sales and payouts: active sellers |
 | `/jobs/`, `/me/profile/` | Everybody in a team: boosters, and leaders who also play |
 | `/dashboard/` | orders, routing, payments or payouts; chat (read only); team leaders (own team, reduced) |

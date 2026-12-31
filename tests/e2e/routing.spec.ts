@@ -28,8 +28,8 @@ async function fill(page: Page, email: string) {
   await f.locator("[name=password]").fill("any-password");
   await f.locator("[type=submit]").click();
 }
-const PAGES = ["account/", "two-factor/", "jobs/", "me/profile/", "dashboard/", "hub/", "support/", "trust/reviews/", "trust/disputes/", "trust/settings/", "trust/payments/", "trust/refunds/", "trust/payouts/", "trust/ledger/", "roles/", "roles/?tab=audit", "admin/", "admin/catalog/import/", "admin/catalog/bulk/", "admin/homepage/", "admin/spam/", "design/"];
-const MINE = ["account/", "two-factor/"];
+const PAGES = ["account/", "two-factor/", "jobs/", "me/profile/", "me/verify/", "dashboard/", "hub/", "support/", "trust/reviews/", "trust/disputes/", "trust/settings/", "trust/payments/", "trust/refunds/", "trust/payouts/", "trust/ledger/", "roles/", "roles/?tab=audit", "admin/", "admin/catalog/import/", "admin/catalog/bulk/", "admin/homepage/", "admin/spam/", "design/"];
+const MINE = ["account/", "two-factor/", "me/verify/"];
 const ROLES: Array<{ role: string; home: RegExp; open: string[] }> = [
   { role: "client", home: /\/account\/$/, open: MINE },
   { role: "booster", home: /\/jobs\/$/, open: [...MINE, "jobs/", "me/profile/"] },

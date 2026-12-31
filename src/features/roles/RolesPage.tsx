@@ -15,6 +15,7 @@ import * as R from "@/lib/supabase/rpc/roles";
 import { routes } from "@/lib/routes";
 import { download } from "@/features/hub/lib";
 import { Members } from "./Members";
+import { VerifyAdmin } from "@/features/identity/VerifyAdmin";
 import { JobSettings } from "@/features/jobs/JobSettings";
 import { BoosterShares } from "@/features/jobs/BoosterShares";
 import { PermBoxes, RoleOptions } from "./RoleDialogs";
@@ -50,7 +51,7 @@ async function run<T>(fn: () => Promise<T>, ok?: string): Promise<{ ok: true; v:
 }
 
 const LABEL: Record<string, string> = {
-  people: "Members", invites: "Invites", apps: "Booster applications", market: "Marketplace", jobs: "Jobs", signin: "Sign-in rule", audit: "Audit log",
+  people: "Members", invites: "Invites", verify: "Verification", apps: "Booster applications", market: "Marketplace", jobs: "Jobs", signin: "Sign-in rule", audit: "Audit log",
 };
 
 /** Admin → Members (was Team & roles) (legacy roles.js, tabs by ?tab=). The database checks every action again. */
@@ -92,6 +93,7 @@ export function RolesPage() {
         <div id="roles-body">
           {tab === "people" ? <Members owner={owner} /> : null}
           {tab === "invites" ? <Invites owner={owner} /> : null}
+          {tab === "verify" ? <VerifyAdmin /> : null}
           {tab === "apps" ? <Apps canTeams={canTeams} /> : null}
           {tab === "market" ? <MarketAdmin owner={owner} /> : null}
           {tab === "jobs" ? (

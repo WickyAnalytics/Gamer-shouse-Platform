@@ -8,6 +8,8 @@ import { loadSql, migratedDb, testsDir } from "./pglite-db.mjs";
 const only = process.argv.slice(2);
 const say = (label, e) => console.log(e ? "FAIL" : "ok  ", label, e ? "→ " + e.message : "");
 const db = await migratedDb(say).catch(() => process.exit(1));
+// 52: the older tests make their boosters by hand; test_identity.sql switches the identity check on again
+await db.exec("update public.identity_settings set required = false");
 let failed = 0;
 const tests = readdirSync(testsDir)
   .filter((f) => /^test_.*\.sql$/.test(f) && (!only.length || only.some((o) => f.includes(o))))

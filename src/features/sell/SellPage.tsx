@@ -13,6 +13,8 @@ import { supabase } from "@/lib/supabase/client";
 import { marketGames } from "@/lib/supabase/table-reads";
 import * as M from "@/lib/supabase/rpc/market";
 import type { MarketGame, MySeller } from "@/lib/supabase/rpc/market";
+import { IdentityNotice } from "@/features/identity/IdentityNotice";
+import { myIdentity } from "@/lib/supabase/rpc/identity";
 import { SellerOffers } from "./SellerOffers";
 import { SellerSales } from "./SellerSales";
 import { SellerShop } from "./SellerShop";
@@ -256,6 +258,8 @@ function SellerHome({ me }: { me: MySeller }) {
     ["shop", "Shop & payouts"],
   ];
   const off = s.status !== "active";
+  const uid = useAuth((x) => x.session?.user.id ?? "");
+  const identity = useQuery({ queryKey: ["my-identity", uid], queryFn: myIdentity, retry: false });
   return (
     <>
       <div className="sell-top">
@@ -290,6 +294,7 @@ function SellerHome({ me }: { me: MySeller }) {
           sales.
         </p>
       ) : null}
+      <IdentityNotice state={identity.data?.state} what="put offers live" />
       <div className="ah-tabs is-p2 sell-tabs" role="tablist" aria-label="Seller">
         {tabs.map(([k, l]) => (
           <button

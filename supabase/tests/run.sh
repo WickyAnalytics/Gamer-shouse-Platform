@@ -10,6 +10,8 @@ run supabase_stub.sql
 psql -qX -d "$DB" -c "insert into auth.users(id, email) values ('00000000-0000-0000-0000-00000000000a', 'mostafa_hussien350@yahoo.com')" >/dev/null
 for f in ../[0-9][0-9]_*.sql; do run "$f"; done
 for f in ../0[8-9]_*.sql ../[1-9][0-9]_*.sql; do [ -e "$f" ] && run "$f"; done   # second run: new migrations must be idempotent
+# 52: the older tests make their boosters by hand; test_identity.sql switches the identity check on again
+psql -qX -d "$DB" -c "update public.identity_settings set required = false" >/dev/null
 for t in test_*.sql; do
   if psql -v ON_ERROR_STOP=1 -qAtX -d "$DB" -f "$t" -o /dev/null >"/tmp/$DB.out" 2>&1; then echo "pass $t"; else echo "FAIL $t"; grep -v '^NOTICE' "/tmp/$DB.out"; exit 1; fi
 done

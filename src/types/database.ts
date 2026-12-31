@@ -943,6 +943,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      identity_checks: {
+        Row: {
+          user_id: string
+          status: string
+          real_name: string | null
+          country: string | null
+          doc_type: string | null
+          doc_paths: string[] | null
+          selfie_path: string | null
+          tries: number
+          submitted_at: string | null
+          decided_at: string | null
+          decided_by: string | null
+          decided_by_name: string | null
+          note: string | null
+        };
+        Insert: {
+          user_id: string
+          status: string
+          real_name?: string | null
+          country?: string | null
+          doc_type?: string | null
+          doc_paths?: string[] | null
+          selfie_path?: string | null
+          tries?: number
+          submitted_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string | null
+          note?: string | null
+        };
+        Update: {
+          user_id?: string
+          status?: string
+          real_name?: string | null
+          country?: string | null
+          doc_type?: string | null
+          doc_paths?: string[] | null
+          selfie_path?: string | null
+          tries?: number
+          submitted_at?: string | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decided_by_name?: string | null
+          note?: string | null
+        };
+        Relationships: [];
+      };
+      identity_settings: {
+        Row: {
+          id: number
+          required: boolean
+          started_at: string
+        };
+        Insert: {
+          id: number
+          required?: boolean
+          started_at?: string
+        };
+        Update: {
+          id?: number
+          required?: boolean
+          started_at?: string
+        };
+        Relationships: [];
+      };
       item_private: {
         Row: {
           item_id: string
@@ -1014,6 +1080,7 @@ export type Database = {
           money_rules_at: string | null
           legendary_share_percent: number
           custom_link_share_percent: number
+          first_access_minutes: number
         };
         Insert: {
           id?: number
@@ -1028,6 +1095,7 @@ export type Database = {
           money_rules_at?: string | null
           legendary_share_percent?: number
           custom_link_share_percent?: number
+          first_access_minutes?: number
         };
         Update: {
           id?: number
@@ -1042,6 +1110,7 @@ export type Database = {
           money_rules_at?: string | null
           legendary_share_percent?: number
           custom_link_share_percent?: number
+          first_access_minutes?: number
         };
         Relationships: [];
       };
@@ -3071,6 +3140,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      can_verify: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       can_view_orders: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -3806,6 +3879,78 @@ export type Database = {
         };
         Returns: boolean;
       };
+      identity_ask: {
+        Args: {
+          p_user: string | null
+          p_reason: string | null
+        };
+        Returns: undefined;
+      };
+      identity_can_delete: {
+        Args: {
+          p_name: string | null
+        };
+        Returns: boolean;
+      };
+      identity_can_upload: {
+        Args: {
+          p_name: string | null
+        };
+        Returns: boolean;
+      };
+      identity_decide: {
+        Args: {
+          p_user: string | null
+          p_ok: boolean | null
+          p_note?: string | null
+        };
+        Returns: string[];
+      };
+      identity_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      identity_ok: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: boolean;
+      };
+      identity_open: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: Json;
+      };
+      identity_require: {
+        Args: {
+          p_on: boolean | null
+        };
+        Returns: undefined;
+      };
+      identity_role: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: string;
+      };
+      identity_state: {
+        Args: {
+          p_user: string | null
+        };
+        Returns: string;
+      };
+      identity_submit: {
+        Args: {
+          p_name: string | null
+          p_country: string | null
+          p_doc_type: string | null
+          p_docs: string[] | null
+          p_selfie: string | null
+          p_adult: boolean | null
+        };
+        Returns: undefined;
+      };
       import_catalog: {
         Args: {
           p: Json | null
@@ -3947,6 +4092,18 @@ export type Database = {
           o: string | null
         };
         Returns: number;
+      };
+      job_first_access_save: {
+        Args: {
+          p_minutes: number | null
+        };
+        Returns: Json;
+      };
+      job_first_until: {
+        Args: {
+          o: string | null
+        };
+        Returns: string;
       };
       job_game_ok: {
         Args: {
@@ -4327,6 +4484,10 @@ export type Database = {
         Args: {
           p_limit?: number | null
         };
+        Returns: Json;
+      };
+      my_identity: {
+        Args: Record<PropertyKey, never>;
         Returns: Json;
       };
       my_job_applications: {

@@ -27,6 +27,7 @@ export const routes = {
   twoFactor: (next?: string) => (next ? `/two-factor/?next=${enc(next)}` : "/two-factor/"),
   apply: () => "/apply/",
   myProfile: () => "/me/profile/",
+  verify: () => "/me/verify/",
   team: (slug: string) => `/team/${enc(slug)}/`,
   booster: (slug: string) => `/booster/${enc(slug)}/`,
   page: (slug: string) => `/page/${enc(slug)}/`,

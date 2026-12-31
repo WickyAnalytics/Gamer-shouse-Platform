@@ -10,3 +10,5 @@ do $$ declare t uuid := (select id from teams where slug = 'gamers-house'); begi
   update items set visible = true where team_id = t and kind = 'game' and data->>'slug' = 'aion-2';
   insert into discount_codes(team_id, code, percent) values (t, 'SAVE10', 10);
 end $$;
+-- 52: most tests make their boosters by hand; identity.spec.ts switches the identity check on
+update public.identity_settings set required = false;
