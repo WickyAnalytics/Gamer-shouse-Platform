@@ -90,26 +90,32 @@ test("orders desk: start, complete, paid, detail with notes and chat, archive, c
   await expect.poll(() => psql(`select status from orders where code=${lit(code)}`)).toBe("completed");
   // 29 (payout gate, D9): the booster is paid only after the client confirms (here the guest, with the order code)
   await rpc("confirm_order", { p_code: code });
-  await ck.locator('[data-ck="paid"]').check();
-  await ck
-    .locator("#pay-files")
+  // 51 (changed on purpose): boosters are paid on the payment list. Own work is not ticked, so it isn't paid by accident
+  await ck.getByRole("button", { name: "Close" }).last().click();
+  await page.getByRole("link", { name: "Payment list" }).first().click();
+  await expect(page.getByRole("heading", { name: "Payment list" })).toBeVisible();
+  const own = page.locator("[data-pay]", { hasText: code });
+  const box = own.locator("li", { hasText: code }).getByRole("checkbox");
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await own
+    .locator("input[type=file]")
     .setInputFiles({ name: "paypal.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
-  await ck.getByPlaceholder("25.00").fill("12.5");
-  await ck.getByRole("button", { name: "Save payment" }).click();
+  await own.getByRole("button", { name: /^Record/ }).click();
   await expect
     .poll(() =>
       psql(
-        `select c.payout_sent || ',' || c.payout_amount from order_closeout c join orders o on o.id=c.order_id where o.code=${lit(code)}`,
+        `select c.payout_sent || ',' || (c.payout_amount > 0) from order_closeout c join orders o on o.id=c.order_id where o.code=${lit(code)}`,
       ),
     )
-    .toBe("true,12.50");
+    .toBe("true,true");
   page.off("dialog", answer);
   expect(asked).toHaveLength(3);
   expect(
     await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='own_job'`),
   ).toBe("3");
-  await ck.getByRole("button", { name: "Close" }).last().click();
-  await expect(page.locator("article", { hasText: code }).getByText("Booster paid")).toBeVisible();
+  await page.goto("./dashboard/");
+  await expect(page.locator("article", { hasText: code }).getByText("Booster paid").first()).toBeVisible();
 
   // details: internal notes, staff chat, history
   await page.locator("article", { hasText: code }).getByRole("button", { name: "Details" }).click();
@@ -218,7 +224,7 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
   await pf
     .locator("#proof-files")
     .setInputFiles({ name: "done.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
-  await pf.locator("textarea").fill("https://example.com/proof.png");
+  await pf.getByLabel("Note for the admin").fill("https://example.com/proof.png");
   await pf.getByRole("button", { name: "Send proof" }).click();
   await expect
     .poll(() =>

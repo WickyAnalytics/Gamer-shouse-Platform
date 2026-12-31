@@ -41,11 +41,11 @@ row-level security, plus a check inside every function. A hidden button is never
 |---|---|---|---|---|---|---|
 | `awaiting_payment` | Items, price, ways to pay, chat, report a problem | Nothing | Nothing | Reference, service, stage | Read only | Orders: assign, cancel. Payments: mark paid with a note |
 | `open`, `applied` | "Paid: finding a booster" | n/a | Job card: J-reference, game, service, own pay. Apply or withdraw | Same as left | Read only | Orders: applicants, accept, decline |
-| `assigned` | "A booster is ready" | Client first name, notes, own pay, chat. Start, release | Nothing | Booster name, stage | Read only | Orders: change booster, cancel |
-| `in_progress` | "A booster is on it", chat | Chat, game login (each view logged), send proof, ask to release | Nothing | Stage | Read only | Orders: reassign, answer a release request, cancel |
+| `assigned` (since 51 only orders that waited with a booster before it, or during a refund) | "A booster is ready" | Client first name, notes, own pay, chat. Start, release | Nothing | Booster name, stage | Read only | Orders: change booster, cancel |
+| `in_progress` | "A booster is on it", chat | Chat, game login (each view logged), send proof, ask to release, "Paused" or "Not started yet" with a reason | Nothing | Stage | Read only | Orders: reassign, answer a release request, cancel, see a pause and set it back |
 | `proof_review`, `changes_requested` | "Proof under review" or "Final touches", never the screenshots | Own proof, the admin's note, add proof | Nothing | Stage | Read only | Orders: check, send back with a note |
 | `awaiting_customer` | Confirm, review, report a problem, the date it confirms itself | "Waiting for the client" | Nothing | Stage | Read only | Orders: confirm for the buyer with a reason |
-| `completed` | Review | Own earning | Nothing | Stage | Read only | Payouts: pay the booster |
+| `completed` | Review | Own earning | Nothing | Stage | Read only | Payouts: pay the booster on the Payment list |
 | `paid_out` | Nothing about the payout | Amount, date, screenshot | Nothing | Stage | Read only | Orders: archive |
 | `disputed` | Status of the report, support chat | On hold, no payout | Nothing | Stage | Answers the chat, cannot decide | Payments: refund. Orders: redo. Either: reject |
 | `refunded`, `cancelled` | Clear message | Job closed | Nothing | Stage | Read only | History, archive |
@@ -53,7 +53,9 @@ row-level security, plus a check inside every function. A hidden button is never
 Section 8 of the role matrix test walks one order through all 13 stages with the real functions, and compares what 13 people see
 and may press at each one.
 
-**Where a booster is paid:** an order without a split with "Pay booster" on the Orders desk, an order with a split in the Team hub. Never both.
+**Where a booster is paid (51):** orders without a split on the Payment list (`/trust/payouts/`), all orders of one booster at once; an order with a split in the Team hub. Never both.
+
+**Start (51):** a paid order goes to `in_progress` as soon as it has a booster. A pause (`orders.work_hold`) is not a stage: the client doesn't see it, the owner and the Orders admins get a bell alert.
 
 **The way of the data:** a client, booster or team leader never gets an `orders` row. They use functions with a fixed list of fields:
 `my_orders` and `order_view_code` (client), `my_jobs` and `job_board` (booster), `team_orders` and `team_ledger` (leader).
@@ -104,6 +106,7 @@ Each line has a database rule, and a test that calls the database directly.
 | `/trust/reviews/`, `/trust/settings/` | content |
 | `/trust/disputes/` | orders, payments or chat |
 | `/trust/payments/`, `/trust/refunds/` | payments |
+| `/trust/payouts/` | payouts |
 | `/trust/ledger/` | payments or payouts |
 | `/roles/` | By tab: users, teams, catalog, payouts or settings. Sign-in rule and audit log: owner only |
 | `/admin/` | Owner or full admin |

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
@@ -17,6 +18,7 @@ import {
   orderViews,
   releaseJob,
   routeOrder,
+  setJobHold,
   startJob,
   type CloseoutState,
 } from "@/lib/supabase/rpc/orders";
@@ -129,6 +131,7 @@ function Dashboard() {
         if (!o.assigned_to && can(auth, "orders")) await withOwnReason((why) => adminAssign(o.id, uid, why));
         await startJob(o.id);
       },
+      resume: () => setJobHold(o.id, "in_progress"),
       release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
       // after the start an admin decides (27_job_board.sql)
       request_release: () => {
@@ -142,6 +145,7 @@ function Dashboard() {
         job,
         {
           start: "You took this job. Good luck!",
+          resume: "In progress again.",
           release: "Job released.",
           request_release: "Request sent. An admin will answer soon.",
         }[a as "start"],
@@ -156,8 +160,8 @@ function Dashboard() {
       return act(
         route,
         {
-          take: "You took this order. Press Start work when you begin.",
-          accept: "Order accepted. Press Start work when you begin.",
+          take: "You took this order. The work starts when it is paid and has a booster.",
+          accept: "Order accepted. The work starts when it is paid and has a booster.",
           decline: "Passed back to the owner.",
         }[a as "take"],
       );
@@ -264,6 +268,11 @@ function Dashboard() {
             <button className={btn("ghost sm")} data-act="confirm-many" onClick={() => setConfirming(true)}>
               Confirm for buyers
             </button>
+          ) : null}
+          {has(ctx.me, "payouts") ? (
+            <Link className={btn("ghost sm")} data-act="payment-list" href={routes.trust("payouts")}>
+              Payment list
+            </Link>
           ) : null}
           {has(ctx.me, "teams") ? (
             <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>

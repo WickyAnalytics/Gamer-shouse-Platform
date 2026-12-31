@@ -345,7 +345,7 @@ select rd.as_user(rd.u('a95'));
 select rd.expect('a leader cannot take it with Start', format('select public.start_job(%L)', rd.id('g4')), 'Apply for this job');   -- 50, changed on purpose
 select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g4'), rd.u('b02'), 'picked');
 select rd.as_user(rd.u('b02'));
-select rd.expect('and can be started', format('select public.start_job(%L)', rd.id('g4')), 'ok');
+select rd.expect('and can be started', format('select public.start_job(%L)', rd.id('g4')), 'ok');   -- 51: it runs already, an old page's Start is accepted quietly
 
 -- ═══ H. the Team hub follows the same rule as "Pay booster" ══════════════════════════════════════════════════
 select rd.as_db();
@@ -441,7 +441,8 @@ update public.profiles set discord_id = '959595959595959595' where user_id = rd.
 insert into public.platform_roles(user_id, role, perms) values (rd.u('a95'), 'admin', array['orders']);   -- 50: a leader alone can't start somebody else's job
 create or replace function rd.discord(k text) returns jsonb language sql as $$ select public.discord_order_action(rd.id(k), 'start', '959595959595959595') $$;
 select rd.order('j1', 'open');
-select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('j1'), rd.u('b02'), 'picked');
+select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('j1'), rd.u('b02'), 'picked'); select rd.as_db();
+update public.orders set status = 'pending' where id = rd.id('j1');   -- 51: an order that waited with a booster before the update
 select rd.as_user(rd.u('a91')); select public.refund_request(rd.id('j1'), 'Client left');
 select rd.as_db(); select rd.put('d', rd.discord('j1')::text); select rd.as_db();
 select rd.ok(rd.v('d')::jsonb->>'ok' = 'false' and rd.v('d')::jsonb->>'error' ilike 'This order is being refunded%', 'waiting refund: a clear answer');

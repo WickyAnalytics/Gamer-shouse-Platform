@@ -89,7 +89,7 @@ select tl.as_user(tl.u('181'));
 select tl.ok((select count(*) from jsonb_array_elements(public.team_orders()) x where x->>'id' in (tl.v('id1'), tl.v('id2'), tl.v('id3'))) = 3 and not exists (select 1 from public.orders), 'the leader sees the orders of the team in their list');
 reset role;
 select tl.as_user(tl.u('183'));
-select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id2')), 'Another booster');
+select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id2')), 'not waiting');   -- 51: it already runs
 reset role;
 
 -- 4. 47 (changed on purpose): a booster no longer reads order rows, so a direct edit finds nothing, own job or not
@@ -102,6 +102,7 @@ select tl.ok((select staff_notes is null and payment_status = 'unpaid' from publ
 select tl.ok((select staff_notes is null from public.orders where code = tl.v('o3')), 'someone else''s job notes unchanged');
 
 -- 5. complete with proof; release a job
+select set_config('request.jwt.claims', '', false); update public.orders set status = 'pending' where code = tl.v('o2');   -- 51: an order that waited with a booster before the update
 select tl.as_user(tl.u('182'));
 -- (since 20_closeout.sql "complete" means "send a proof screenshot"; only an admin completes. Full checks in test_closeout.sql)
 select tl.expect_error(format($q$select public.complete_job(%L, 'https://imgur.com/proof')$q$, tl.v('id1')), 'Send proof');

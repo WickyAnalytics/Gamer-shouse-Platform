@@ -167,13 +167,13 @@ test("one place to pay: a split moves the order from the Orders desk to the Team
   await page.goto("./dashboard/");
   await expect(page.locator("[data-queue=pay]")).toHaveAttribute("aria-pressed", "true");
   const card = page.locator("article[data-oid]", { hasText: code });
-  await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Pay booster" })).toBeVisible();
   await psql(`insert into order_shares(order_id, booster_id, done) select o.id, b.id, 1 from orders o, boosters b where o.code = ${lit(code)} and b.user_id = ${lit(uid)}`);
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(card).toHaveCount(0);
   await page.locator("[data-queue='']").click();
   await expect(card.locator("[data-payout-wait]")).toContainText("Team hub");
-  await expect(card.getByRole("button", { name: "Pay booster" })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Pay booster" })).toHaveCount(0);
   await page.goto("./hub/");
   await expect(page.locator("tr[data-oid]", { hasText: code })).toContainText("Draft");
 });

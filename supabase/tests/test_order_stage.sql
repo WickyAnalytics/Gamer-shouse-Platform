@@ -65,6 +65,8 @@ end $$;
 create or replace function os.q(a text, oid uuid, code text) returns text language sql stable as $$
   select case a
     when 'start_job'       then format('select public.start_job(%L)', oid)
+    when 'set_hold'        then format('select public.set_job_hold(%L, ''paused'', ''probe reason'')', oid)
+    when 'resume'          then format('select public.set_job_hold(%L, ''in_progress'')', oid)
     when 'release_job'     then format('select public.release_job(%L)', oid)
     when 'send_proof'      then format('select public.submit_job_proof(%L, array[%L])', oid, oid || '/work/probe.png')
     when 'check_proof'     then format('select public.review_order_proof(%L, true)', oid)
@@ -95,7 +97,7 @@ create or replace function os.q(a text, oid uuid, code text) returns text langua
 create or replace function os.check(lbl text, k text, who text) returns text[] language plpgsql as $$
 declare v jsonb; acts text[]; a text; r text; code text := os.v('code_' || k); oid uuid := os.id(k);
         vocab text[] := case who when 'buyer' then array['pay', 'confirm', 'review', 'open_dispute', 'chat']
-          else array['start_job', 'release_job', 'send_proof', 'check_proof', 'uncheck_proof', 'send_back_proof', 'record_payout',
+          else array['start_job', 'set_hold', 'resume', 'release_job', 'send_proof', 'check_proof', 'uncheck_proof', 'send_back_proof', 'record_payout',
                      'view_proof', 'mark_paid', 'assign', 'cancel', 'reopen', 'archive', 'unarchive', 'take', 'pass', 'accept', 'decline', 'confirm_for_buyer'] end;
 begin
   -- two statements: Postgres checks the right to call every function in an expression, even a branch not taken
@@ -107,6 +109,8 @@ begin
   foreach a in array vocab loop
     r := os.try(os.q(a, oid, code));
     if a = any(acts) and r <> 'ok' then raise exception '[%] % lists "%" but it fails: %', lbl, k, a, r; end if;
+    -- 51: Start on a job that runs already is accepted and changes nothing (a page that was open before the update)
+    if a = 'start_job' and v->>'stage' in ('in_progress', 'proof_review', 'changes_requested') then continue; end if;
     if not (a = any(acts)) and r = 'ok' and a not in ('take', 'pass', 'accept', 'decline', 'release_job', 'confirm') then
       raise exception '[%] % does not list "%" but it works', lbl, k, a; end if;
   end loop;
@@ -224,7 +228,8 @@ select public.payment_record('paypal', os.u('f15'), null, 'paid', 'TX-15', 20, '
 select os.as_db();
 select os.is('o15', 'open', 'paid online (payment_record)');
 select os.as_user(os.u('a01')); select public.admin_assign(os.id('o15'), os.u('b01'), 'first'); select os.as_db();
-select os.is('o15', 'assigned', 'admin_assign');
+select os.is('o15', 'in_progress', 'admin_assign starts the job');   -- 51, changed on purpose
+update public.orders set status = 'pending' where id = os.id('o15'); select os.is('o15', 'assigned', 'waiting, as before 51');
 select os.as_user(os.u('b01')); select public.start_job(os.id('o15')); select os.as_db();
 select os.is('o15', 'in_progress', 'start_job');
 select os.put('t15', os.touched('o15')::text);
@@ -267,6 +272,7 @@ select os.is('o16', 'proof_review', 'resolve_dispute redo: reopened, Checked rem
 update public.orders set payment_status = 'paid' where id = os.id('o17');
 -- (27: release_job gives a job back at once only before it starts; after the start it is a request, see test_job_board.sql)
 select os.as_user(os.u('a01')); select public.admin_assign(os.id('o17'), os.u('b01'), 'picked'); select os.as_db();
+update public.orders set status = 'pending' where id = os.id('o17');   -- 51: an order that waited with a booster before the update
 select os.as_user(os.u('b01')); select public.release_job(os.id('o17')); select os.as_db();
 select os.is('o17', 'open', 'release_job');
 select os.as_user(os.u('a01')); select public.admin_assign(os.id('o17'), os.u('b02')); select public.admin_assign(os.id('o17'), null); select os.as_db();
@@ -338,7 +344,7 @@ select os.ok((select count(*) from public.orders o where o.stage is distinct fro
 
 -- ═══ E. actor_id and assert_stage ════════════════════════════════════════════════════════════════════════════════
 select os.ok((select actor_id from public.order_events where order_id = os.id('o16') and kind = 'payment' and detail like 'Marked paid%') = os.u('a02'), 'admin_mark_paid event: actor_id');
-select os.ok((select actor_id from public.order_events where order_id = os.id('o15') and kind = 'status' and detail like '%In Progress' order by id limit 1) = os.u('b01'), 'start_job (order trigger) event: actor_id');
+select os.ok((select actor_id from public.order_events where order_id = os.id('o15') and kind = 'status' and detail like '%In Progress' order by id desc limit 1) = os.u('b01'), 'start_job (order trigger) event: actor_id');
 select os.ok((select actor_id from public.order_events where order_id = os.id('o15') and kind = 'assign' limit 1) = os.u('a01'), 'admin_assign event: actor_id');
 select os.ok((select actor_id from public.order_events where order_id = os.id('o16') and kind = 'dispute' and actor_name = 'Customer') = os.u('c01'), 'open_dispute event: the buyer');
 select os.ok((select bool_and(actor_id is null) from public.order_events where order_id = os.id('g1')), 'a guest''s order events have no actor');
@@ -406,7 +412,7 @@ select os.ok(public.order_view(os.id('mk')) is null, 'booster: market orders are
 -- (27, SEC-5: an open job is on the job board, not readable as an order; after the start "Release" is a request to an admin)
 select os.ok(public.order_view(os.id('p2')) is null, 'booster: an open job is not on their order list (job board only)');
 select os.eq(os.check('booster p3', 'p3', 'staff'), array['start_job', 'release_job'], 'booster, assigned to them: Start, Release');
-select os.eq(os.check('booster p4', 'p4', 'staff'), array['request_release', 'send_proof'], 'booster, running: ask to release, Send proof');
+select os.eq(os.check('booster p4', 'p4', 'staff'), array['request_release', 'set_hold', 'send_proof'], 'booster, running: ask to release, Send proof');
 select os.eq(os.check('booster p5', 'p5', 'staff'), array['request_release', 'send_proof', 'view_proof'], 'booster, proof sent: ask to release, more proof, see it');
 select os.eq(os.check('booster p6', 'p6', 'staff'), array['view_proof'], 'booster, checked: only see the proof');
 -- 4. an admin with Orders only

@@ -103,10 +103,10 @@ test("the whole loop: order → job → proof → confirm → payout → review,
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
 
-  // 4. the booster starts the work and sends proof; the owner hears about it
+  // 4. the job runs already (51: no Start step); the booster sends proof; the owner hears about it
   await page.getByRole("tab", { name: /My jobs/ }).click();
   const mine = page.locator(`[data-myjob="${ref}"]`);
-  await mine.getByRole("button", { name: "Start work" }).click();
+  await expect(mine.locator("[data-stage=in_progress]")).toBeVisible();
   await expect.poll(() => psql(`select status from orders ${w}`)).toBe("in_progress");
   await psql(
     `insert into storage.objects(bucket_id, name) values ('order-proofs', ${lit(`${oid}/work/one.png`)}), ('order-proofs', ${lit(`${oid}/payout/sent.png`)})`,

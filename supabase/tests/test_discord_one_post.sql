@@ -82,8 +82,10 @@ create or replace function dq.step(k text, want text) returns void language plpg
   delete from net.calls; end $$;
 select dq.step('x1', 'needs a booster');
 select dq.as_user(dq.u('b1')); select public.apply_for_job(dq.id('x1')); select dq.as_db(); select dq.step('x1', 'applied');
-select dq.as_user(dq.u('a1')); select public.accept_application((select id from public.order_applications where order_id = dq.id('x1'))); select dq.as_db(); select dq.step('x1', 'booster found');
-select dq.as_user(dq.u('b1')); select public.start_job(dq.id('x1')); select dq.as_db(); select dq.step('x1', 'In progress');
+select dq.as_user(dq.u('a1')); select public.accept_application((select id from public.order_applications where order_id = dq.id('x1'))); select dq.as_db(); select dq.step('x1', 'In progress');   -- 51, changed on purpose: no "booster found" step
+select dq.as_user(dq.u('b1')); select public.set_job_hold(dq.id('x1'), 'paused', 'the client is offline'); select dq.as_db(); select dq.step('x1', 'Paused by the booster');
+select dq.as_user(dq.u('b1')); select public.set_job_hold(dq.id('x1'), 'not_started', 'waiting for the login'); select dq.as_db(); select dq.step('x1', 'not started yet');
+select dq.as_user(dq.u('b1')); select public.set_job_hold(dq.id('x1'), 'in_progress'); select dq.as_db(); select dq.step('x1', 'In progress');
 insert into storage.objects(bucket_id, name) select 'order-proofs', dq.id('x1')::text || '/work/' || x from unnest(array['1.png', '2.png']) x;
 select dq.as_user(dq.u('b1')); select public.submit_job_proof(dq.id('x1'), array[dq.id('x1')::text || '/work/1.png']); select dq.as_db(); select dq.step('x1', 'needs a check');
 select dq.as_user(dq.u('a1')); select public.send_back_proof(dq.id('x1'), 'bigger picture'); select dq.as_db(); select dq.step('x1', 'sent back');
@@ -122,7 +124,7 @@ select dq.as_db();
 select dq.ok((dq.o('j1')).assigned_to = dq.u('b2') and (select status from public.order_applications where order_id = dq.id('j1') and booster_id = dq.u('b1')) = 'declined', 'the Pro is told it went to somebody else');
 select dq.as_user(dq.u('d1'));
 select dq.fails('leader: a free job', format('select public.start_job(%L)', dq.id('j3')), 'Apply for this job');
-select dq.fails('leader: somebody else''s job', format('select public.start_job(%L)', dq.id('j1')), 'Another booster');
+select dq.fails('leader: somebody else''s job', format('select public.start_job(%L)', dq.id('j1')), 'not waiting');
 select dq.as_user(dq.u('a1')); select public.admin_assign(dq.id('j3'), dq.u('d1'), 'the leader does it');
 select dq.as_user(dq.u('d1')); select public.start_job(dq.id('j3')); select dq.as_db();
 select dq.ok((dq.o('j3')).status = 'in_progress' and (dq.o('j3')).assigned_to = dq.u('d1'), 'leader: their own job starts');

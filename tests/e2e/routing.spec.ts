@@ -28,7 +28,7 @@ async function fill(page: Page, email: string) {
   await f.locator("[name=password]").fill("any-password");
   await f.locator("[type=submit]").click();
 }
-const PAGES = ["account/", "two-factor/", "jobs/", "me/profile/", "dashboard/", "hub/", "support/", "trust/reviews/", "trust/disputes/", "trust/settings/", "trust/payments/", "trust/refunds/", "trust/ledger/", "roles/", "roles/?tab=audit", "admin/", "admin/catalog/import/", "admin/catalog/bulk/", "admin/homepage/", "admin/spam/", "design/"];
+const PAGES = ["account/", "two-factor/", "jobs/", "me/profile/", "dashboard/", "hub/", "support/", "trust/reviews/", "trust/disputes/", "trust/settings/", "trust/payments/", "trust/refunds/", "trust/payouts/", "trust/ledger/", "roles/", "roles/?tab=audit", "admin/", "admin/catalog/import/", "admin/catalog/bulk/", "admin/homepage/", "admin/spam/", "design/"];
 const MINE = ["account/", "two-factor/"];
 const ROLES: Array<{ role: string; home: RegExp; open: string[] }> = [
   { role: "client", home: /\/account\/$/, open: MINE },
@@ -38,7 +38,7 @@ const ROLES: Array<{ role: string; home: RegExp; open: string[] }> = [
   { role: "support", home: /\/support\/$/, open: [...MINE, "dashboard/", "support/", "trust/disputes/"] },
   { role: "orders", home: /\/dashboard\/$/, open: [...MINE, "dashboard/", "trust/disputes/"] },
   { role: "payments", home: /\/trust\/payments\/$/, open: [...MINE, "dashboard/", "trust/disputes/", "trust/payments/", "trust/refunds/", "trust/ledger/"] },
-  { role: "payouts", home: /\/dashboard\/$/, open: [...MINE, "dashboard/", "hub/", "trust/ledger/", "roles/"] },
+  { role: "payouts", home: /\/dashboard\/$/, open: [...MINE, "dashboard/", "hub/", "trust/payouts/", "trust/ledger/", "roles/"] },
   { role: "content", home: /\/trust\/reviews\/$/, open: [...MINE, "trust/reviews/", "trust/settings/", "admin/homepage/", "design/"] },
   { role: "catalog", home: /\/roles\/$/, open: [...MINE, "roles/", "admin/catalog/import/", "admin/catalog/bulk/"] },
   // full access without a team: everything but the booster pages and the owner's audit log

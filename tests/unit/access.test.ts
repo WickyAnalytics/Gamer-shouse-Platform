@@ -82,6 +82,7 @@ const TABLE: Record<string, string[]> = {
   "/trust/disputes/": ["support", "orders", "payments", ...FULL],
   "/trust/payments/": ["payments", ...FULL],
   "/trust/refunds/": ["payments", ...FULL],
+  "/trust/payouts/": ["payouts", ...FULL],
   "/trust/ledger/": ["payments", "payouts", ...FULL],
   "/roles/": ["payouts", "catalog", "settings", "teams", "users", ...FULL],
   "/roles/?tab=people": ["users", ...FULL],
@@ -192,7 +193,7 @@ describe("workspaces (phase 4)", () => {
     expect(names("staff", WHO.leader!)).toEqual(["Orders desk", "Team hub"]);
     expect(names("staff", WHO.support!)).toEqual(["Orders desk", "Support inbox", "Reviews & problems"]);
     expect(names("staff", WHO.payments!)).toEqual(["Orders desk", "Reviews & problems", "Payments"]);
-    expect(names("staff", WHO.owner!)).toEqual(["Orders desk", "Team hub", "Admin", "Support inbox", "Reviews & problems", "Payments", "Members"]);
+    expect(names("staff", WHO.owner!)).toEqual(["Orders desk", "Team hub", "Admin", "Support inbox", "Reviews & problems", "Payments", "Payment list", "Members"]);
     for (const w of Object.values(WHO))
       for (const ws of ["client", "booster", "seller", "staff"] as const) for (const l of menuOf(ws, w)) expect(canOpen(l.href, w)).toBe(true);
   });

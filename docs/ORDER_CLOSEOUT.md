@@ -2,6 +2,11 @@
 
 Decided by george, 2026-12-10: only the admin ends an order. The admin is the one who talks to the client and the booster.
 
+> **Changed by `51_auto_start_pause_paylist.sql`:** step 1 is gone (a paid order with a booster is *In progress* at once); proof can be
+> screenshots, links to an image site (Imgur and similar, `order_proofs.url`), or both (`send_job_proof`); step 4 happens on the
+> **Payment list** (`/trust/payouts/`), for all orders of a booster at once (`payout_list`, `pay_booster`, table `booster_payments`).
+> The amounts come from the ledger. `record_payout` (one order) still exists, but the website no longer uses it.
+
 ## The flow
 
 | Step | Who | What they press | What happens |

@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { routes } from "@/lib/routes";
 import { btn } from "@/components/ui/Button";
 import type { CloseoutState, OrderStage, StaffAction } from "@/lib/supabase/rpc/orders";
 import { StageBadge } from "../StageBadge";
@@ -32,6 +34,7 @@ export type OrderAct =
   | "accept"
   | "decline"
   | "start"
+  | "resume"
   | "complete"
   | "closeout"
   | "release"
@@ -79,14 +82,19 @@ function Acts({
         ? b("complete", proofWaiting ? "Add more proof" : "Send proof", proofWaiting ? "ghost" : "primary")
         : null}
       {has("check_proof") ? b("closeout", "Check proof", "primary") : null}
-      {has("record_payout") ? b("closeout", "Pay booster", "primary") : null}
+      {/* 51: a booster is paid for all finished orders at once */}
+      {has("record_payout") ? (
+        <Link key="pay" className={btn("sm primary")} data-oact="pay" href={routes.trust("payouts")}>
+          Pay booster
+        </Link>
+      ) : null}
       {/* 29: payout gate — why the booster can't be paid yet (Payouts permission only) */}
       {ctx.acts?.[o.id]?.payout_wait ? (
         <p className="payout-wait" data-payout-wait>
           {ctx.acts?.[o.id]?.payout_wait}
         </p>
       ) : null}
-      {has("view_proof") && !has("check_proof") && !has("record_payout")
+      {has("view_proof") && !has("check_proof")
         ? b("closeout", "Proof & payment", "ghost")
         : null}
       {/* the job board (27_job_board.sql): applicants and release requests are answered in Details */}
@@ -104,6 +112,7 @@ function Acts({
   );
   const other = (
     <>
+      {has("resume") ? b("resume", "Set back to in progress", "ghost") : null}
       {has("release_job") ? b("release", "Release job", "ghost") : null}
       {has("request_release") ? b("request_release", "Ask to release", "ghost") : null}
       {has("reopen") ? b("reopen", "Reopen", "ghost") : null}
@@ -134,7 +143,7 @@ function Acts({
     </>
   );
   const details = b("details", "Details", "ghost");
-  const hasOther = (["release_job", "request_release", "reopen", "take", "pass", "decline", "mark_paid", "archive", "unarchive", "cancel"] as const).some(has);
+  const hasOther = (["resume", "release_job", "request_release", "reopen", "take", "pass", "decline", "mark_paid", "archive", "unarchive", "cancel"] as const).some(has);
   return tidy ? (
     <div className="ord-acts">
       {next}
@@ -154,6 +163,14 @@ function Acts({
     </div>
   );
 }
+
+/** 51: the booster said that the work is paused or not started yet. */
+export const HoldBadge = ({ o }: { o: Pick<Order, "work_hold"> }) =>
+  o.work_hold ? (
+    <span className="badge plan" data-hold={o.work_hold}>
+      {o.work_hold === "paused" ? "Paused by the booster" : "Booster has not started yet"}
+    </span>
+  ) : null;
 
 /** Where the admin check and the booster payout stand (20_closeout.sql). */
 export function ProofBadge({ s }: { s?: CloseoutState }) {
@@ -231,6 +248,7 @@ export function OrderList({
                 <span className="badge plan">Waiting for client</span>
               ) : null}
               <ProofBadge s={ctx.proof?.[o.id]} />
+              <HoldBadge o={o} />
               {o.archived ? <span className="badge">Archived</span> : null}
               <span className="muted when" title={fmt(o.created_at)}>
                 {ago(o.created_at)}
@@ -271,6 +289,12 @@ export function OrderList({
                   </ul>
                 ) : null}
                 {o.notes ? <p className="ord-notes">{o.notes}</p> : null}
+                {o.work_hold ? (
+                  <p className="job-why">
+                    {o.assigned_name || "The booster"}: {o.work_hold_reason}{" "}
+                    <span className="muted">· {ago(o.work_hold_at || o.updated_at)}. Contact the booster and the client.</span>
+                  </p>
+                ) : null}
               </div>
               {acts}
             </div>
@@ -328,6 +352,7 @@ export function OrderTable(props: React.ComponentProps<typeof OrderList>) {
                     <StageBadge stage={ctx.acts?.[o.id]?.stage ?? o.stage} who="staff" />
                     <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
                     <ProofBadge s={ctx.proof?.[o.id]} />
+                    <HoldBadge o={o} />
                     {o.client_confirmed_at ? <span className="badge p-paid">Client confirmed</span> : null}
                   </span>
                 </td>

@@ -208,8 +208,8 @@ select jb.ok((select count(*) from jsonb_array_elements(public.order_applicants(
              'admin: applicants with name, rank, games, workload');
 select public.accept_application(jb.app('j1', jb.u('b01')));
 select jb.as_db();
-select jb.ok((jb.order('j1')).assigned_to = jb.u('b01') and (jb.order('j1')).assigned_name = 'Board One' and (jb.order('j1')).status = 'pending', 'accepted: b01 is assigned');
-select jb.is('j1', 'assigned', 'accepted');
+select jb.ok((jb.order('j1')).assigned_to = jb.u('b01') and (jb.order('j1')).assigned_name = 'Board One' and (jb.order('j1')).status = 'in_progress', 'accepted: b01 is assigned and the job runs');   -- 51, changed on purpose: no Start step
+select jb.is('j1', 'in_progress', 'accepted');
 select jb.ok(jb.app_status('j1', jb.u('b01')) = 'accepted' and jb.app_status('j1', jb.u('b02')) = 'declined', 'the others were declined');
 select jb.ok((select count(*) from public.order_applications where order_id = jb.id('j1') and status = 'accepted') = 1, 'exactly one accepted application');
 select jb.ok((select count(*) from public.order_applications where order_id = jb.id('j1') and status = 'applied') = 0, 'no active application left');
@@ -233,6 +233,8 @@ select jb.ok(jb.app_status('j2', jb.u('b01')) = 'applied', 'open again: the appl
 select jb.is('j2', 'applied', 'open again with applicants');
 
 -- after acceptance: contacts and Start (only if paid)
+update public.orders set status = 'pending' where id = jb.id('j1');   -- 51: an order that waited with a booster before the update (nothing starts by hand)
+select jb.is('j1', 'assigned', 'waiting, as before 51');
 select jb.as_user(jb.u('b01'));
 -- 47 (changed on purpose): the first name and the notes, never the contacts, and not through the order row
 select jb.ok((select j->>'client' = 'Secret' from jsonb_array_elements(public.my_jobs()) j where j->>'id' = jb.v('j1')) and public.my_jobs()::text !~ 'secret@x.test|Secret Client', 'accepted: the booster sees the first name only');
@@ -275,9 +277,9 @@ select jb.as_user(jb.u('b02'));
 select jb.ok((public.apply_for_job(jb.id('j9'))->>'assigned')::boolean, 'first_come: apply assigns at once');
 select jb.as_db();
 select jb.ok((jb.order('j9')).assigned_to = jb.u('b02') and jb.app_status('j9', jb.u('b02')) = 'accepted', 'first_come: assigned and accepted');
-select jb.is('j9', 'assigned', 'first_come: assigned');
+select jb.is('j9', 'in_progress', 'first_come: runs at once');   -- 51, changed on purpose
 select jb.as_user(jb.u('b02')); select public.start_job(jb.id('j9')); select jb.as_db();
-select jb.is('j9', 'in_progress', 'first_come: then Start as usual');
+select jb.is('j9', 'in_progress', 'first_come: an old page that still sends Start changes nothing');
 select jb.as_user(jb.u('b03'));
 select jb.expect('first_come: Start still needs the game on the profile', format('select public.start_job(%L)', jb.id('j10')), 'Add the games');
 select jb.as_user(jb.u('b07'));
@@ -291,6 +293,7 @@ select jb.as_user(jb.u('501')); select public.job_settings_save('apply', 3); sel
 -- ═══ G. giving a job back ════════════════════════════════════════════════════════════════════════════════════════
 -- before the start: back to open at once
 select jb.as_user(jb.u('a01')); select public.admin_assign(jb.id('j11'), jb.u('b01'), 'picked'); select jb.as_db();
+update public.orders set status = 'pending' where id = jb.id('j11');   -- 51: an order that waited with a booster before the update (nothing starts by hand)
 select jb.as_user(jb.u('b01'));
 select jb.expect('request on a job that has not started', format($q$select public.request_release(%L, 'busy')$q$, jb.id('j11')), 'not started yet');
 select public.release_job(jb.id('j11'));
@@ -355,7 +358,7 @@ select jb.as_user(jb.u('b01')); select public.apply_for_job(jb.id('j14')); selec
 select jb.as_user(jb.u('b02')); select public.apply_for_job(jb.id('j14')); select jb.as_db();
 select jb.as_user(jb.u('a01')); select public.admin_assign(jb.id('j14'), jb.u('b02'), 'by hand'); select jb.as_db();
 select jb.ok(jb.app_status('j14', jb.u('b01')) = 'expired' and jb.app_status('j14', jb.u('b02')) = 'expired', 'admin_assign: active applications expire');
-select jb.is('j14', 'assigned', 'assigned by hand');
+select jb.is('j14', 'in_progress', 'assigned by an admin: runs at once');   -- 51
 select jb.as_user(jb.u('a01')); select public.admin_cancel(jb.id('j15'), 'client asked'); select jb.as_db();
 select jb.ok(jb.app_status('j15', jb.u('b01')) = 'expired', 'admin_cancel: applications expire');
 select jb.is('j15', 'cancelled', 'cancelled');
@@ -392,6 +395,7 @@ select jb.ok((select (r->>'ok')::boolean = false and r->>'error' ~* 'apply on th
 select jb.as_db();
 select jb.ok((jb.order('j8')).status = 'pending' and (jb.order('j8')).assigned_to is null, 'nothing changed');
 select jb.as_user(jb.u('a01')); select public.admin_assign(jb.id('j8'), jb.u('b01'), 'picked'); select jb.as_db();
+update public.orders set status = 'pending' where id = jb.id('j8');   -- 51: an order that waited with a booster before the update
 -- 50, changed on purpose: a leader starts only a job that is theirs; the owner and Orders admins still can
 select jb.ok((select r->>'error' ~* 'Only the booster who has this job' from (select public.discord_order_action(jb.id('j8'), 'start', '101101101101101101') r) x), 'Discord Start: not on somebody else''s job'); select jb.as_db();
 select jb.ok((jb.order('j8')).status = 'pending', 'nothing started');
