@@ -136,7 +136,7 @@ select os.put('team2', (select id::text from public.teams where slug = 'second-t
 insert into public.team_secrets(team_id, discord_webhook) values (os.id('host'), 'https://discord.test/hook')
   on conflict (team_id) do update set discord_webhook = excluded.discord_webhook;
 update public.trust_settings set review_hold = false, review_days = 90, dispute_days = 14;
-update public.payment_settings set site_url = 'https://shop.test', paypal_on = true, crypto_on = false;
+update public.payment_settings set site_url = 'https://shop.test', paypal_on = true, paypal_mode = 'live', crypto_on = false;   -- 55: test mode is for admins only
 
 -- orders: n = 1..20 placed by c01 (signed in), g1 by a guest
 create or replace function os.new_order(k text, who uuid) returns void language plpgsql as $$
@@ -222,7 +222,7 @@ select os.expect('the check refuses an unknown stage', $q$update public.orders s
 
 -- ═══ B. the stage follows the real transitions ══════════════════════════════════════════════════════════════════
 -- o15: pay online → assign → start → proof → send back → proof → check → payout → confirm
-insert into public.payments(id, order_id, client_id, provider, mode, amount) select os.u('f15'), id, client_id, 'paypal', 'sandbox', 20 from public.orders where id = os.id('o15');
+insert into public.payments(id, order_id, client_id, provider, mode, amount) select os.u('f15'), id, client_id, 'paypal', 'live', 20 from public.orders where id = os.id('o15');
 select os.as_service();
 select public.payment_record('paypal', os.u('f15'), null, 'paid', 'TX-15', 20, 'USD', '{}');
 select os.as_db();
@@ -282,7 +282,7 @@ select os.is('o17', 'cancelled', 'admin_cancel');
 select os.as_user(os.u('a01')); select public.admin_reopen(os.id('o17'), 'client came back'); select os.as_db();
 select os.is('o17', 'open', 'admin_reopen');
 -- o18: refund from the payment provider; o19: full refund from a dispute
-insert into public.payments(id, order_id, client_id, provider, mode, amount) select os.u('f18'), id, client_id, 'paypal', 'sandbox', 20 from public.orders where id = os.id('o18');
+insert into public.payments(id, order_id, client_id, provider, mode, amount) select os.u('f18'), id, client_id, 'paypal', 'live', 20 from public.orders where id = os.id('o18');
 select os.as_service();
 select public.payment_record('paypal', os.u('f18'), null, 'paid', 'TX-18', 20, 'USD', '{}');
 select public.payment_record('paypal', os.u('f18'), null, 'refunded', 'TX-18', 20, 'USD', '{}');

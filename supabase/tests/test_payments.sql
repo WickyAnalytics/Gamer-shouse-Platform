@@ -57,7 +57,7 @@ select tp.as_user(tp.u('93'));
 select tp.expect_error($q$select public.payment_settings_save('{"paypal_on":true}')$q$, 'site address');
 select tp.expect_error($q$select public.payment_settings_save('{"site_url":"http://shop.test"}')$q$, 'https');
 select tp.expect_error($q$select public.payment_settings_save('{"site_url":"https://shop.test/#/"}')$q$, '#');
-select public.payment_settings_save('{"site_url":"https://shop.test/store/","paypal_on":true,"crypto_on":true}');
+select public.payment_settings_save('{"site_url":"https://shop.test/store/","paypal_on":true,"crypto_on":true,"paypal_mode":"live","crypto_mode":"live"}');   -- 55: test mode is for admins only, see test_payment_test_mode.sql
 select tp.ok((public.payment_settings_get()->>'site_url') = 'https://shop.test/store', 'trailing slash removed');
 select tp.ok((select count(*) from public.payment_settings) = 1, 'payments admin reads the settings row');
 reset role;
@@ -65,7 +65,7 @@ select tp.ok(exists (select 1 from public.audit_log where action = 'payment_sett
 
 -- 3. config and the order page
 select tp.as_anon();
-select tp.ok((public.payment_config()->>'paypal')::boolean and (public.payment_config()->>'crypto')::boolean and (public.payment_config()->>'test')::boolean, 'config: both on, test mode');
+select tp.ok((public.payment_config()->>'paypal')::boolean and (public.payment_config()->>'crypto')::boolean and not (public.payment_config()->>'test')::boolean, 'config: both on, live mode');
 select tp.expect_error($q$select public.order_payments('GH-PAYME001')$q$, 'not found');           -- account order: visitors can't see it
 select tp.ok((public.order_payments('GH-GUESTPAY')->>'can_pay')::boolean, 'guest order with its code can be paid');
 select tp.as_user(tp.u('92'));
@@ -85,7 +85,7 @@ select tp.ok((select ticket_hash from public.payments where id = (tp.v('s1')::js
 select tp.as_service();
 select tp.expect_error(format($q$select public.payment_claim(%L, 'wrong')$q$, tp.v('s1')::jsonb->>'payment'), 'expired');
 select tp.put('c1', public.payment_claim((tp.v('s1')::jsonb->>'payment')::uuid, tp.v('s1')::jsonb->>'ticket')::text);
-select tp.ok(tp.v('c1')::jsonb->>'amount' = '49.50' and tp.v('c1')::jsonb->>'site_url' = 'https://shop.test/store' and tp.v('c1')::jsonb->>'mode' = 'sandbox', 'claim returns amount, site and mode');
+select tp.ok(tp.v('c1')::jsonb->>'amount' = '49.50' and tp.v('c1')::jsonb->>'site_url' = 'https://shop.test/store' and tp.v('c1')::jsonb->>'mode' = 'live', 'claim returns amount, site and mode');
 select tp.expect_error(format($q$select public.payment_claim(%L, %L)$q$, tp.v('s1')::jsonb->>'payment', tp.v('s1')::jsonb->>'ticket'), 'expired');   -- one time only
 select public.payment_opened((tp.v('s1')::jsonb->>'payment')::uuid, 'PAYPAL-ORDER-1', 'https://www.sandbox.paypal.com/checkoutnow?token=PAYPAL-ORDER-1');
 -- a smaller amount or another currency is never "paid"
@@ -99,7 +99,7 @@ select tp.ok(public.payment_record('paypal', null, 'PAYPAL-ORDER-1', 'paid', 'CA
 reset role;
 select tp.ok((select payment_status from public.orders where id = tp.u('b1')) = 'paid', 'the order is now paid');
 select tp.ok((select paid_at from public.orders where id = tp.u('b1')) is not null, 'paid_at set by the order rules');
-select tp.ok(exists (select 1 from public.order_events where order_id = tp.u('b1') and detail like 'Paid online (PayPal, TEST) $49.50'), 'order event written');
+select tp.ok(exists (select 1 from public.order_events where order_id = tp.u('b1') and detail like 'Paid online (PayPal) $49.50'), 'order event written');
 select tp.ok(exists (select 1 from public.order_events where order_id = tp.u('b1') and detail = 'Unpaid → Paid'), 'the usual order trigger ran (Discord message and event)');
 select tp.as_service();
 -- a late "pending" does not undo it; an unknown reference is logged, not applied; a wrong reference is refused

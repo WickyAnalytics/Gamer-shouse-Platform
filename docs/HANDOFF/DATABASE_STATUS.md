@@ -1,5 +1,7 @@
 # Database status
 
+> **2026-12-31: PayPal test (T-06) started: 55 IN REPO, NOT LIVE** (branch `paypal-test-guard`, `supabase/55_test_payments_admins_only.sql`). Found: PayPal was ON in test mode on live, and any visitor could pay an order with a free PayPal test account. 55 makes test mode visible and usable only for the owner and Payments admins. Steps for the owner: `docs/PAYPAL_TEST.md` (replaces `T06_SANDBOX_CHECKLIST.md`; no crypto). The `payments` function on live is still the old one (no refund door). Never switch to Live without the owner's written OK.
+
 > **2026-12-31: partial refunds of marketplace sales: LIVE** (`supabase/54_market_partial_refunds.sql` run by the owner and merged on 2026-12-31; it has nothing that can be probed from outside). The seller's share and the commission are worked out from what the buyer really paid. Boosting orders unchanged. Rules: `docs/SELLER_RANKS.md`.
 
 > **2026-12-31: seller ranks and withdrawal fee: LIVE** (`supabase/53_seller_ranks.sql` run by the owner and merged on 2026-12-31). Bronze to Diamond by completed sales of 60 days, commission 8.99% to 4.99%, every seller payout costs 2% + $1 (Ruby, Diamond 1.5% + $1); replaces the flat 10%. All rules: `docs/SELLER_RANKS.md`. The marketplace switch stays off.
