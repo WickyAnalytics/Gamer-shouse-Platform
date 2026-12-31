@@ -954,6 +954,11 @@
     margin: 0;
     font: 400 var(--fs-xl) / 1.15 var(--title);
   }
+  .job-fold summary {
+    cursor: pointer;
+    font-weight: 700;
+    min-block-size: 24px;
+  }
   .job-lines {
     display: grid;
     gap: 6px;

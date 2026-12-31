@@ -17,6 +17,7 @@ import { releaseJob, startJob } from "@/lib/supabase/rpc/orders";
 import {
   applyForJob,
   jobBoard,
+  jobHistory,
   jobsFriendly,
   myJobApplications,
   myJobs,
@@ -32,7 +33,8 @@ import {
 import { MyEarningsPanel } from "@/features/ledger/Ledger";
 import { StageBadge } from "@/features/orders/StageBadge";
 import { openCloseout, openSendProof } from "@/features/orders/dashboard/Closeout";
-import type { Order } from "@/features/orders/dashboard/lib";
+import { VaultStaff } from "@/features/orders/dashboard/VaultStaff";
+import { OrderChat } from "@/features/orders/OrderChat";
 import { ago, fmt } from "@/features/orders/types";
 
 // The booster Jobs page (27_job_board.sql, decision D8): the job board (open, paid jobs for your games, without any
@@ -235,7 +237,7 @@ function Board({ q }: { q: { data?: JobBoard; isPending: boolean } }) {
         </ul>
       )}
       <p className="muted job-foot">
-        &quot;You receive&quot; is your share of what the customer paid. Customer details appear only once the job is yours.
+        &quot;You receive&quot; is your share of what the customer paid. The notes and the chat with the client open once the job is yours.
       </p>
     </>
   );
@@ -389,7 +391,7 @@ function MyJobsList({ list, loading }: { list?: MyJob[]; loading: boolean }) {
     return (
       <EmptyState
         title="No jobs yet"
-        text="When an admin accepts your application, the job shows here with the client's details and its buttons."
+        text="When an admin accepts your application, the job shows here with the client's notes, the chat and its buttons."
       />
     );
   return (
@@ -403,10 +405,41 @@ function MyJobsList({ list, loading }: { list?: MyJob[]; loading: boolean }) {
   );
 }
 
+/** Closed at first; its content loads when it is opened. */
+function Fold({ title, kind, children }: { title: string; kind: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="job-fold" data-job-fold={kind} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{title}</summary>
+      {open ? children : null}
+    </details>
+  );
+}
+
+function JobHistory({ id }: { id: string }) {
+  const q = useQuery({ queryKey: jobKeys.history(id), queryFn: () => jobHistory(id), retry: false });
+  if (q.isPending) return <p className="muted">Loading…</p>;
+  if (q.isError) return <p className="err">{jobsFriendly(q.error)}</p>;
+  return (
+    <ul className="timeline">
+      {q.data.length ? (
+        q.data.map((e, i) => (
+          <li key={i}>
+            <span className="muted">{fmt(e.at)}</span> {e.text}
+          </li>
+        ))
+      ) : (
+        <li className="muted">Nothing yet.</li>
+      )}
+    </ul>
+  );
+}
+
 export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unknown> }) {
   const has = (a: string) => j.actions.includes(a as never);
-  const o = j as unknown as Order;
-  const lines = Array.isArray(j.items) ? (j.items as Array<{ title?: string; qty?: number; opts?: string }>) : [];
+  // the proof dialogs show the job reference; a booster never gets the order code (47)
+  const o = { id: j.id, code: j.ref, status: j.status, assigned_name: null, total: 0 };
+  const lines = j.lines ?? [];
   return (
     <article className="ah-panel job-card" data-myjob={j.ref} aria-label={`My job ${j.ref}`}>
       <div className="job-top">
@@ -414,11 +447,15 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
         <StageBadge stage={j.stage} who="staff" />
       </div>
       <p>
-        <b>{j.customer_name}</b>
-        {j.discord ? <> · Discord: {j.discord}</> : null}
-        {j.email ? <> · {j.email}</> : null}
-        <br />
-        <span className="muted">Order {j.code}</span>
+        <span className="ah-px" title="Job reference">
+          {j.ref}
+        </span>
+        {j.client ? (
+          <>
+            {" "}
+            · Client: <b>{j.client}</b>
+          </>
+        ) : null}
       </p>
       <ul className="job-lines">
         {lines.map((l, i) => (
@@ -430,6 +467,12 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
       </ul>
       {j.notes ? <p className="ord-notes">{j.notes}</p> : null}
       <Earnings v={j.earnings} />
+      {j.payout ? (
+        <p className="ok" data-job-paid>
+          Paid to you{j.payout.amount != null ? <>: {money(+(+j.payout.amount).toFixed(2))}</> : null}
+          {j.payout.at ? <span className="muted"> · {fmt(j.payout.at)}</span> : null}
+        </p>
+      ) : null}
       {j.release_request ? (
         <p className="notice" role="status">
           You asked to give this job back {ago(j.release_request.created_at)}. An admin will answer; keep the client
@@ -498,6 +541,19 @@ export function MyJobCard({ j, refresh }: { j: MyJob; refresh: () => Promise<unk
           </button>
         ) : null}
       </div>
+      {j.chat ? (
+        <>
+          {j.status === "in_progress" ? <VaultStaff orderId={j.id} /> : null}
+          <Fold title="Chat with the client" kind="chat">
+            <OrderChat job={j.id} />
+          </Fold>
+        </>
+      ) : null}
+      {j.chat !== undefined ? (
+        <Fold title="History" kind="history">
+          <JobHistory id={j.id} />
+        </Fold>
+      ) : null}
     </article>
   );
 }

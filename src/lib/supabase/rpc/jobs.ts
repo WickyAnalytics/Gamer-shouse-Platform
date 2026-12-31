@@ -42,25 +42,28 @@ export type MyApplication = JobPublic & {
   decision_note: string | null;
   assigned_to_me: boolean;
 };
-/** One of the caller's own jobs: the order row (they are on it, so contacts are allowed), stage and buttons. */
+/** One of the caller's own jobs (47): a fixed list of fields. No order code, contacts, prices or total. */
 export type MyJob = {
   id: string;
-  code: string;
   ref: string;
+  game: string | null;
   game_name: string | null;
-  customer_name: string;
-  discord: string | null;
-  email: string | null;
-  notes: string | null;
-  items: unknown;
-  total: number;
-  status: string;
-  payment_status: string;
+  category: string | null;
   created_at: string;
-  team_id: string;
+  completed_at: string | null;
+  lines: JobLine[];
+  runs: number | null;
+  seats: number | null;
+  status: string;
   stage: OrderStage | null;
+  /** the client's first name (null while the order is unpaid or closed) */
+  client: string | null;
+  notes: string | null;
+  /** the job is running: the chat, the game login and the history answer */
+  chat: boolean;
   actions: StaffAction[];
   earnings: number;
+  payout: { amount: number | null; at: string | null } | null;
   release_request: { id: string; reason: string | null; created_at: string } | null;
 };
 export type BoosterCard = {
@@ -106,6 +109,17 @@ export const jobBoard = () => call<"job_board", JobBoard>("job_board");
 export const myJobApplications = () =>
   call<"my_job_applications", MyApplication[] | null>("my_job_applications").then((r) => r ?? []);
 export const myJobs = () => call<"my_jobs", MyJob[] | null>("my_jobs").then((r) => r ?? []);
+/** 47: the chat of the caller's own job. open = they may write (while they work on it). */
+export const jobChat = (orderId: string) =>
+  call<
+    "job_chat",
+    { open: boolean; messages: Array<{ id: number; sender: string; name: string | null; body: string; at: string }> }
+  >("job_chat", { p_order: orderId });
+export const jobChatPost = (orderId: string, body: string) =>
+  call("job_chat_post", { p_order: orderId, p_body: body });
+/** 47: what happened since the job became theirs, without prices or payments. */
+export const jobHistory = (orderId: string) =>
+  call<"job_history", Array<{ at: string; text: string }>>("job_history", { p_order: orderId });
 export const applyForJob = (orderId: string, note?: string | null) =>
   call<"apply_for_job", { application_id: string; status: ApplicationStatus; assigned: boolean }>("apply_for_job", {
     p_order: orderId,

@@ -101,7 +101,7 @@ export function CustomLinks() {
                 <br />
                 <small className="muted">
                   {STATE[o.status]}
-                  {o.order_code ? ` · order ${o.order_code}${o.payment_status === "paid" ? " (paid)" : " (not paid yet)"}` : ""}
+                  {o.order_ref ? ` · job ${o.order_ref}${o.payment_status === "paid" ? " (paid)" : " (not paid yet)"}` : ""}
                 </small>
               </span>
               {o.status === "open" ? (

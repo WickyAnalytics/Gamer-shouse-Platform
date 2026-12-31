@@ -18,7 +18,15 @@ export type LedgerRow = {
   user_id?: string | null;
   order_code?: string;
 };
-export type MyEarnings = { balance: number; earned: number; paid: number; entries: LedgerRow[] };
+/** ready: an admin can pay it now. waiting: earned, but the client has not confirmed yet or a report is open (47). */
+export type MyEarnings = {
+  balance: number;
+  earned: number;
+  paid: number;
+  ready?: number;
+  waiting?: number;
+  entries: LedgerRow[];
+};
 export type BoosterBalance = { user_id: string; name: string; earned: number; paid: number; balance: number };
 export type LedgerAdmin = {
   commission_percent: number;

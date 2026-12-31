@@ -132,8 +132,12 @@ select tc.ok((select ai_ticket from public.chat_threads where id = (tc.v('c')::j
 select tc.expect_error(format($q$select public.chat_tool('%s', '%s', 'track_orders', '{}')$q$, tc.v('c')::jsonb->>'thread', tc.v('p2')::jsonb->>'ticket'), 'ticket');
 reset role; select tc.sql();
 
--- the guest's tools: their own order by code + same e-mail only
+-- the guest's tools. 47 (changed on purpose): a typed e-mail is no proof, the order must be linked to this chat (with its key)
 update public.chat_threads set status = 'ai', ai_ticket = gen_random_uuid(), ai_ticket_at = now() where id = (tc.v('g')::jsonb->>'thread')::uuid;
+select tc.as_service();
+select tc.ok(public.chat_tool((tc.v('g')::jsonb->>'thread')::uuid, (select ai_ticket from public.chat_threads where id = (tc.v('g')::jsonb->>'thread')::uuid), 'track_orders', '{"code":"gh-guest001"}') ? 'error', 'the same e-mail alone is not enough');
+reset role; select tc.sql();
+update public.chat_threads set order_id = (select id from public.orders where code = 'GH-GUEST001') where id = (tc.v('g')::jsonb->>'thread')::uuid;
 select tc.as_service();
 select tc.ok(jsonb_array_length(public.chat_tool((tc.v('g')::jsonb->>'thread')::uuid, (select ai_ticket from public.chat_threads where id = (tc.v('g')::jsonb->>'thread')::uuid), 'track_orders', '{"code":"gh-guest001"}')->'orders') = 1, 'guest tracks own order');
 select tc.ok(public.chat_tool((tc.v('g')::jsonb->>'thread')::uuid, (select ai_ticket from public.chat_threads where id = (tc.v('g')::jsonb->>'thread')::uuid), 'track_orders', '{"code":"GH-C1ORDER1"}') ? 'error', 'guest cannot track a signed-in client''s order');

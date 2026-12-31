@@ -179,10 +179,7 @@ function ApplyCard({ app, isBooster, games }: { app: Application | null | undefi
   if (app?.status === "approved")
     return (
       <div className="card apply-card">
-        <b>You&apos;re a booster now.</b> Sign out and in again if the Team hub doesn&apos;t show yet.{" "}
-        <Link className={btn("ghost sm")} href={routes.hub()}>
-          Team hub
-        </Link>{" "}
+        <b>You&apos;re a booster now.</b> Sign out and in again if the job board doesn&apos;t open yet.{" "}
         <Link className={btn("ghost sm")} href={routes.jobs()}>
           Job board
         </Link>

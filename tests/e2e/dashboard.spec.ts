@@ -174,8 +174,8 @@ test("discord & members dialog: team code and members list", async ({ page }) =>
 });
 
 // 18_lockdown.sql: a plain booster only gets the job buttons; the database refuses anything else.
-// 27_job_board.sql: open jobs are no longer on the booster's order list (job board only, tests/e2e/jobs.spec.ts); an admin
-// assigns them, and after the start "Release" becomes a request to an admin.
+// 27_job_board.sql: open jobs are only on the job board (tests/e2e/jobs.spec.ts); an admin assigns them, and after the
+// start "Release" becomes a request to an admin. 47: the Orders desk is closed for boosters, the same work is in /jobs/.
 test("booster: job buttons only, start, complete with proof, release", async ({ page }, info) => {
   const email = `booster-${info.project.name}@e2e.test`;
   const uid = await ensureUser(email, "Lock Booster");
@@ -184,31 +184,37 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
   );
   const a = await newOrder(`Job A ${info.project.name} ${Date.now() % 10000}`);
   const b = await newOrder(`Job B ${info.project.name} ${Date.now() % 10000}`);
+  const ref = (code: string) => psql(`select job_ref(id) from orders where code = ${lit(code)}`);
+  const ra = await ref(a),
+    rb = await ref(b);
   await signIn(page, email);
   await page.goto("./dashboard/");
-  const card = (code: string) => page.locator(`article[data-oid]`, { hasText: code }).first();
-  // 19_pay_first.sql: unpaid orders are not on the booster's list; 27: paid open ones are not either (no contacts)
-  await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
-  await expect(card(a)).toHaveCount(0);
+  await expect(page).toHaveURL(/\/jobs\/$/);
+  const mine = () => page.getByRole("tab", { name: /My jobs/ }).click();
+  const card = (r: string) => page.locator(`[data-myjob="${r}"]`);
+  await mine();
+  await expect(card(ra)).toHaveCount(0);
   await psql(`update orders set payment_status = 'paid' where code in (${lit(a)}, ${lit(b)})`);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
-  await expect(card(a)).toHaveCount(0);
+  await mine();
+  await expect(page.getByText("No jobs yet")).toBeVisible();
+  await expect(card(ra)).toHaveCount(0);
   await psql(
     `update orders set assigned_to = ${lit(uid)}, assigned_name = 'Lock Booster' where code in (${lit(a)}, ${lit(b)})`,
   );
   await page.reload();
-  await expect(card(a)).toBeVisible();
-  await expect(card(a).getByRole("button", { name: "Mark paid" })).toHaveCount(0);
+  await mine();
+  await expect(card(ra)).toBeVisible();
+  await expect(card(ra).getByRole("button", { name: "Mark paid" })).toHaveCount(0);
 
-  await card(a).getByRole("button", { name: "Start work" }).click();
+  await card(ra).getByRole("button", { name: "Start work" }).click();
   await expect
     .poll(() => psql(`select status || ',' || assigned_name from orders where code=${lit(a)}`))
     .toBe("in_progress,Lock Booster");
 
   // "Mark completed" is now "Send proof": the order waits for an admin's check (20_closeout.sql)
-  await card(a).getByRole("button", { name: "Send proof" }).click();
-  const pf = page.getByRole("dialog", { name: `Send proof for ${a}` });
+  await card(ra).getByRole("button", { name: "Send proof" }).click();
+  const pf = page.getByRole("dialog", { name: `Send proof for ${ra}` });
   await pf
     .locator("#proof-files")
     .setInputFiles({ name: "done.png", mimeType: "image/png", buffer: Buffer.from(PNG1, "base64") });
@@ -222,24 +228,19 @@ test("booster: job buttons only, start, complete with proof, release", async ({ 
     )
     .toMatch(/proof screenshot for admin check: https:\/\/example\.com\/proof\.png$/);
   expect(await psql(`select status from orders where code=${lit(a)}`)).toBe("in_progress");
-  await expect(card(a).getByText("Proof sent · needs admin check")).toBeVisible();
-  await expect(card(a).getByRole("button", { name: "Check proof" })).toHaveCount(0);
-  await expect(card(a).getByRole("button", { name: "Reopen" })).toHaveCount(0);
+  await expect(card(ra).getByRole("button", { name: "Add more proof" })).toBeVisible();
+  await expect(card(ra).getByRole("button", { name: "Check proof" })).toHaveCount(0);
+  await expect(card(ra).getByRole("button", { name: "Reopen" })).toHaveCount(0);
 
   // running: no instant release any more, only "Ask to release"
-  await expect(card(a).getByRole("button", { name: "Release job" })).toHaveCount(0);
-  await expect(card(a).getByRole("button", { name: "Ask to release" })).toBeVisible();
+  await expect(card(ra).getByRole("button", { name: "Release job" })).toHaveCount(0);
+  await expect(card(ra).getByRole("button", { name: "Ask to release" })).toBeVisible();
   // not started yet: Release puts it back on the job board at once
   page.once("dialog", (d) => void d.accept());
-  await card(b).getByRole("button", { name: "Release job" }).click();
+  await card(rb).getByRole("button", { name: "Release job" }).click();
   await expect
     .poll(() => psql(`select status || ',' || coalesce(assigned_name, '-') from orders where code=${lit(b)}`))
     .toBe("pending,-");
-
-  // details: status and payment are read-only for a booster
-  await card(a).getByRole("button", { name: "Details" }).click();
-  const dlg = page.getByRole("dialog", { name: `Order ${a}` });
-  await expect(dlg.locator("#od-pay")).toBeDisabled();
-  await expect(dlg.locator("#od-status")).toBeDisabled();
+  await expect(card(rb)).toHaveCount(0);
   expect(await psql(`select payment_status from orders where code=${lit(a)}`)).toBe("paid");
 });

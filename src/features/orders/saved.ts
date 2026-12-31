@@ -1,14 +1,4 @@
-// The last 20 order codes this browser sent, for the Track page (localStorage gh_orders, same shape as before).
-import { readJson, writeJson } from "@/lib/storage";
-
-export type SavedOrder = { code: string; game: string; at: string };
-const KEY = "gh_orders";
-export const loadSaved = (): SavedOrder[] => {
-  const v = readJson<unknown>(KEY, []);
-  return Array.isArray(v) ? (v as SavedOrder[]) : [];
-};
-export const rememberOrder = (code: string, game: string) =>
-  writeJson(
-    KEY,
-    [{ code, game, at: new Date().toISOString() }, ...loadSaved().filter((x) => x.code !== code)].slice(0, 20),
-  );
+// The orders this browser knows, for the Track page. They live in lib/order-keys.ts, next to their private keys.
+export { loadSaved, rememberOrder, type SavedOrder } from "@/lib/order-keys";
+/** How many the Track page lists. */
+export const SHOWN = 20;

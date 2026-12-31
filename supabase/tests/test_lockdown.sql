@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists tl; grant usage on schema tl to anon, authenticated, service_role;
 create or replace function tl.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin
@@ -85,13 +87,13 @@ select tl.as_user(tl.u('183'));
 select tl.expect_error(format($q$select public.start_job(%L)$q$, tl.v('id2')), 'Another booster');
 reset role;
 
--- 4. notes: own job yes, someone else's no
+-- 4. 47 (changed on purpose): a booster no longer reads order rows, so a direct edit finds nothing, own job or not
 select tl.as_user(tl.u('182'));
 update public.orders set staff_notes = 'logged in, starting now' where code = tl.v('o1');
 update public.orders set staff_notes = 'x' where code = tl.v('o3');   -- 27: an open job is not readable, so this finds no row
-select tl.expect_error(format($q$update public.orders set staff_notes = 'x', payment_status = 'paid' where code = %L$q$, tl.v('o1')), 'Boosters change orders');
+update public.orders set staff_notes = 'x', payment_status = 'paid' where code = tl.v('o1');
 reset role;
-select tl.ok((select staff_notes = 'logged in, starting now' and payment_status = 'unpaid' from public.orders where code = tl.v('o1')), 'notes saved, payment unchanged');
+select tl.ok((select staff_notes is null and payment_status = 'unpaid' from public.orders where code = tl.v('o1')), 'nothing written, payment unchanged');
 select tl.ok((select staff_notes is null from public.orders where code = tl.v('o3')), 'someone else''s job notes unchanged');
 
 -- 5. complete with proof; release a job
@@ -102,8 +104,8 @@ reset role;
 insert into storage.objects(bucket_id, name) values ('order-proofs', tl.v('id1') || '/work/proof-1.png');
 select tl.as_user(tl.u('182'));
 select public.submit_job_proof(tl.v('id1')::uuid, array[tl.v('id1') || '/work/proof-1.png'], 'https://imgur.com/proof');
-select tl.ok((select count(*) from public.orders where code = tl.v('o1')) = 1, 'the booster still sees their finished job');
-select tl.ok((select count(*) from public.order_events where order_id = tl.v('id1')::uuid and kind = 'proof' and detail like '%https://imgur.com/proof') = 1, 'proof is in the history');
+select tl.ok(exists (select 1 from jsonb_array_elements(public.my_jobs()) j where j->>'id' = tl.v('id1')), 'the booster still sees their finished job');   -- 47: in My jobs
+select tl.ok(exists (select 1 from jsonb_array_elements(public.job_history(tl.v('id1')::uuid)) h where h->>'text' ilike '%proof%'), 'proof is in the history');
 select public.release_job(tl.v('id2')::uuid);
 reset role;
 select tl.ok((select status = 'in_progress' from public.orders where code = tl.v('o1')), 'order one waits for the admin check');

@@ -8,8 +8,10 @@ import { withBase } from "@/lib/url";
 
 export type OrderForm = { name: string; discord: string; character?: string; discount?: string; plan?: string; message?: string };
 
-/** Full address of the tracking page for an order code (was …/#/track/CODE). */
-export const trackLink = (code: string, origin = typeof location === "undefined" ? "" : location.origin) => origin + withBase(routes.track(code));
+/** Full address of the tracking page for an order code (was …/#/track/CODE). With the key it is the guest's private
+ *  link; the text for Discord never carries the key. */
+export const trackLink = (code: string, origin = typeof location === "undefined" ? "" : location.origin, key?: string) =>
+  origin + withBase(routes.track(code, undefined, key));
 
 export function orderText(g: Pick<GameRow, "data">, lines: CartLine[], f: OrderForm, code: string, teamName = "", origin?: string): string {
   const sum = cartSum(lines);

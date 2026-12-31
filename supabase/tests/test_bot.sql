@@ -113,6 +113,10 @@ select tb.ok(tb.state(tb.th('g'))->>'step' = 'menu', '0 = main menu');
 select tb.say('g', '2');
 select tb.ok(tb.state(tb.th('g'))->>'step' = 'code', 'asks for the order code');
 select tb.say('g', 'gh-botguest');
+-- 47 (changed on purpose): the same e-mail alone gives only the link; an order linked to this chat shows its status
+select tb.ok(tb.last(tb.th('g'))->>'body' not like '%waiting to start%', 'the code and the e-mail are not enough');
+reset role; select tb.sql(); update public.chat_threads set order_id = (select id from public.orders where code = 'GH-BOTGUEST') where id = tb.th('g');
+select tb.say('g', '2'); select tb.say('g', 'gh-botguest');
 select tb.ok(tb.last(tb.th('g'))->>'body' like 'Order GH-BOTGUEST: waiting to start, not paid yet.%', 'own order status');
 select tb.ok(tb.row(tb.th('g'))->>'order_id' is not null, 'chat linked to the order');
 select tb.say('g', 'GH-BOTOTHER');

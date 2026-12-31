@@ -11,6 +11,8 @@ import { routes } from "@/lib/routes";
 import { createOrder } from "@/lib/supabase/rpc/orders";
 import { formPass } from "@/features/spam/turnstile";
 import { rememberOrder } from "@/features/orders/saved";
+import { PrivateLink } from "@/features/orders/PrivateLink";
+import { useAuth } from "@/features/auth/store";
 import { GameArt } from "@/features/catalog/components/GameArt";
 import { TeamCodeField, type TeamCodeHandle } from "@/features/checkout/TeamCodeField";
 import type { GameRow, SiteData, Source } from "@/features/catalog/types";
@@ -21,6 +23,8 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
   const tcode = useRef<TeamCodeHandle>(null);
   const [msg, setMsg] = useState<{ t: string; ok?: boolean }>({ t: "" });
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState("");
+  const signed = useAuth((s) => !!s.session);
   const buys = useCanBuy();
   const art = games.find((g) => g.visible) ?? games[0];
   const initials = String(s.brand || "GH")
@@ -48,6 +52,7 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
       const pass = await formPass(form, "order");
       const code = await createOrder({ game: v("game") || null, name: v("name"), discord: v("discord"), email: v("email"), teamCode: tc.code, items: [], notes: v("message"), plan: "after" }, pass);
       rememberOrder(code, "Custom request");
+      setSent(code);
       form.reset();
       tcode.current?.reset();
       say(`Request sent. Your reference is ${code}. We’ll reply on Discord or by email.`, true);
@@ -143,6 +148,7 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
           <p className={msg.ok ? "err ok" : "err"} id="req-msg" role="status">
             {msg.t}
           </p>
+          {sent && !signed ? <PrivateLink code={sent} /> : null}
           <button className={btn("primary")} type="submit" disabled={busy}>
             {busy ? "Sending…" : "Send request"}
           </button>

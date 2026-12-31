@@ -133,7 +133,7 @@ select bm.ok(bm.earn('c2') = 140 and bm.house('c2') = 60, 'ledger: 140 to the bo
 -- the booster's own list, cancel, expiry
 select bm.as_user(bm.u('b01'));
 select bm.ok((select count(*) from jsonb_array_elements(public.custom_offers_mine())) = 1 and (public.custom_offers_mine()->0->>'status') = 'taken'
-  and (public.custom_offers_mine()->0->>'order_code') = bm.tok('code1'), 'my links');
+  and (public.custom_offers_mine()->0->>'order_ref') like 'J-%' and position(bm.tok('code1') in public.custom_offers_mine()::text) = 0, 'my links');
 insert into bm.box select 'tok3', public.custom_offer_create('Cancel me', null, null, 10)->>'token';
 select bm.ok((select count(*) from jsonb_array_elements(public.custom_offers_mine())) = 2, 'a new link is listed');
 select bm.as_user(bm.u('b02'));

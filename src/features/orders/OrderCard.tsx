@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
 import { safeUrl } from "@/lib/url";
 import {
+  claimOrder,
   confirmOrder,
   openDispute,
   submitReview,
@@ -14,6 +15,8 @@ import {
   type TimelineStep,
 } from "@/lib/supabase/rpc/orders";
 import { money } from "@/features/pricing/lib/money";
+import { useAuth } from "@/features/auth/store";
+import { useUi } from "@/lib/ui-store";
 import { PayButtons } from "@/features/payments/PayButtons";
 import { UsePoints } from "@/features/account/UsePoints";
 import { payMethods } from "@/features/payments/PayChips";
@@ -66,8 +69,76 @@ export function Timeline({ steps }: { steps: TimelineStep[] }) {
 export const attachSupportChat = (thread: string, token: string) =>
   window.dispatchEvent(new CustomEvent("gh:chat-attach", { detail: { thread, token } }));
 
+/** What the order code alone shows (47): the game, the stage and the dates, and how to get the rest. */
+function LimitedCard({ o, discord, refresh }: { o: ClientOrder; discord?: string | null; refresh: () => unknown }) {
+  const signed = useAuth((s) => !!s.session);
+  const openLogin = useUi((s) => s.openLogin);
+  const [busy, setBusy] = useState(false);
+  const d = safeUrl(discord);
+  const claim = async () => {
+    setBusy(true);
+    try {
+      await claimOrder(o.code);
+      toast("Order added to your account");
+      await refresh();
+    } catch (e) {
+      toast((e as Error).message || "Something went wrong", true);
+    }
+    setBusy(false);
+  };
+  return (
+    <article className="card order-card" data-limited={o.code}>
+      <div className="oc-head">
+        <div>
+          <b className="code">{o.code}</b>
+          <span className="muted"> · {o.game || "Custom request"}</span>
+        </div>
+        <span className="oc-badges">
+          <StageBadge stage={o.stage} />
+        </span>
+      </div>
+      <p className="muted small">
+        Placed {fmt(o.created_at)}
+        {o.completed_at ? ` · Completed ${fmt(o.completed_at)}` : ""}
+        {o.client_confirmed_at ? ` · Confirmed ${fmt(o.client_confirmed_at)}` : ""}
+      </p>
+      {o.can_claim ? (
+        <div className="confirm-box">
+          <button type="button" className={btn("primary")} data-claim={o.code} disabled={busy} onClick={() => void claim()}>
+            Add this order to my account
+          </button>
+          <small className="muted">You ordered it with the e-mail of this account.</small>
+        </div>
+      ) : (
+        <div className="notice">
+          <p>
+            <b>Is this your order?</b>{" "}
+            {o.has_account
+              ? "Sign in with the account that placed it to pay, chat or confirm."
+              : "Open it with the private link you got when you ordered. Lost the link? Sign in with the e-mail you ordered with, or contact support."}
+          </p>
+          {signed ? null : (
+            <button type="button" className={btn("primary sm")} onClick={() => void openLogin("in")}>
+              Sign in
+            </button>
+          )}
+        </div>
+      )}
+      {d ? (
+        <a className={btn("ghost")} href={d} target="_blank" rel="noopener">
+          <Icon name="chat" size={16} /> Contact support on Discord
+        </a>
+      ) : null}
+    </article>
+  );
+}
+
 /** One order for its client (legacy orders.orderCard). `refresh` reloads it after an action. */
-export function OrderCard({
+export function OrderCard(p: Parameters<typeof FullCard>[0]) {
+  return p.o.limited ? <LimitedCard o={p.o} discord={p.discord} refresh={p.refresh} /> : <FullCard {...p} />;
+}
+
+function FullCard({
   o,
   discord,
   refresh,

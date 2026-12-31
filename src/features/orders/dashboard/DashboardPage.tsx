@@ -25,7 +25,7 @@ import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { StaffGate, ToJobs } from "@/features/admin/StaffGate";
 import { withOwnReason } from "@/features/orders/own-reason";
 import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
@@ -46,6 +46,7 @@ type Member = { user_id: string; team_id: string; display_name: string; role: st
 /** The staff order dashboard, "Booster console" (legacy app.paintDashboard + console.js). Refreshes every 45 s. */
 export function DashboardPage() {
   const ctx = useCtx();
+  if (!ctx.staff && ctx.booster) return <ToJobs />;
   return (
     <StaffGate ok={ctx.staff}>
       <Dashboard />

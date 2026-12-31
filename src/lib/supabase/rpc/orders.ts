@@ -1,6 +1,7 @@
 import { call } from "../rpc";
 import type { Json } from "@/types/database";
 import { TEAM_SLUG } from "@/lib/site";
+import { newOrderKey, saveKey } from "@/lib/order-keys";
 
 // Customer side of orders: only through server functions. Totals, discounts and payment status are decided in SQL.
 export type NewOrder = {
@@ -15,8 +16,9 @@ export type NewOrder = {
   discount?: string | null;
 };
 
-/** pass = one-time anti-spam pass (08_turnstile.sql). Without one the plain v7 function is used. Returns the order code. */
-export const createOrder = (o: NewOrder, pass: string | null = null, team = TEAM_SLUG) => {
+/** pass = one-time anti-spam pass (08_turnstile.sql). Without one the plain v7 function is used. Returns the order code.
+ *  A new private key goes with it and is saved in this browser; the database keeps its hash for a guest order (47). */
+export const createOrder = async (o: NewOrder, pass: string | null = null, team = TEAM_SLUG) => {
   const base = {
     p_team: team,
     p_game: o.game || null,
@@ -29,9 +31,12 @@ export const createOrder = (o: NewOrder, pass: string | null = null, team = TEAM
     ...(o.teamCode ? { p_team_req: o.teamCode } : {}),
     ...(o.discount ? { p_discount: o.discount } : {}),
   };
-  return pass
-    ? call<"create_order_checked", string>("create_order_checked", { p_captcha: pass, ...base })
-    : call<"create_order", string>("create_order", base);
+  const key = newOrderKey();
+  const code = await (pass
+    ? call<"create_order_checked", string>("create_order_checked", { p_captcha: pass, ...base }, key)
+    : call<"create_order", string>("create_order", base, key));
+  saveKey(code, key);
+  return code;
 };
 export const checkDiscount = (code: string, total?: number | null, team = TEAM_SLUG) =>
   call("check_discount", { p_team: team, p_code: code, p_total: total ?? null });
@@ -63,6 +68,9 @@ export const adminCancel = (orderId: string, reason: string) =>
 /** 39: an admin (Orders permission) confirms a finished order for the buyer; the reason goes into the order history. */
 export const adminConfirmForBuyer = (orderId: string, reason: string) =>
   call("admin_confirm_for_buyer", { p_order: orderId, p_reason: reason });
+/** 47: Orders permission. Gives a guest order to the buyer's account after checking that it is theirs. */
+export const adminAttachOrder = (orderId: string, email: string, reason: string) =>
+  call("admin_attach_order", { p_order: orderId, p_email: email, p_reason: reason });
 export const adminReopen = (orderId: string, reason: string, status?: "pending" | "in_progress" | null) =>
   call("admin_reopen", { p_order: orderId, p_reason: reason, p_status: status || null });
 

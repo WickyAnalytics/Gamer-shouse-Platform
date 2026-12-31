@@ -1432,6 +1432,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      order_keys: {
+        Row: {
+          order_id: string
+          key_hash: string
+          created_at: string
+        };
+        Insert: {
+          order_id: string
+          key_hash: string
+          created_at?: string
+        };
+        Update: {
+          order_id?: string
+          key_hash?: string
+          created_at?: string
+        };
+        Relationships: [];
+      };
       order_login_views: {
         Row: {
           id: number
@@ -2708,6 +2726,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_attach_order: {
+        Args: {
+          p_order: string | null
+          p_email: string | null
+          p_reason: string | null
+        };
+        Returns: undefined;
+      };
       admin_cancel: {
         Args: {
           p_order: string | null
@@ -3322,6 +3348,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      chat_order_key: {
+        Args: {
+          p_thread: string | null
+          p_token: string | null
+          p_code: string | null
+        };
+        Returns: boolean;
+      };
       chat_ping: {
         Args: {
           p_thread: string | null
@@ -3465,6 +3499,12 @@ export type Database = {
           p_code: string | null
         };
         Returns: undefined;
+      };
+      client_first_name: {
+        Args: {
+          p: string | null
+        };
+        Returns: string;
       };
       client_rank_for: {
         Args: {
@@ -3756,6 +3796,12 @@ export type Database = {
         };
         Returns: undefined;
       };
+      job_active: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
+      };
       job_active_count: {
         Args: {
           p_user: string | null
@@ -3787,6 +3833,19 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
+      job_chat: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: Json;
+      };
+      job_chat_post: {
+        Args: {
+          p_order: string | null
+          p_body: string | null
+        };
+        Returns: undefined;
+      };
       job_check: {
         Args: {
           o: string | null
@@ -3805,6 +3864,12 @@ export type Database = {
           o: string | null
         };
         Returns: boolean;
+      };
+      job_history: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: Json;
       };
       job_is_open: {
         Args: {
@@ -3830,6 +3895,12 @@ export type Database = {
           p_user: string | null
         };
         Returns: boolean;
+      };
+      job_mine: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: string;
       };
       job_mode: {
         Args: Record<PropertyKey, never>;
@@ -4317,11 +4388,24 @@ export type Database = {
         };
         Returns: string[];
       };
+      order_card: {
+        Args: {
+          o: string | null
+          p_full: boolean | null
+        };
+        Returns: Json;
+      };
       order_chat: {
         Args: {
           p_code: string | null
         };
         Returns: Json;
+      };
+      order_client_must: {
+        Args: {
+          o: string | null
+        };
+        Returns: undefined;
       };
       order_client_ok: {
         Args: {
@@ -4340,6 +4424,12 @@ export type Database = {
           o: string | null
         };
         Returns: string;
+      };
+      order_email_mine: {
+        Args: {
+          o: string | null
+        };
+        Returns: boolean;
       };
       order_embed: {
         Args: {
@@ -4386,6 +4476,16 @@ export type Database = {
         Args: {
           p: Json | null
         };
+        Returns: string;
+      };
+      order_key_ok: {
+        Args: {
+          p_order: string | null
+        };
+        Returns: boolean;
+      };
+      order_key_sent: {
+        Args: Record<PropertyKey, never>;
         Returns: string;
       };
       order_lead: {

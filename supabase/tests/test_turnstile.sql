@@ -1,5 +1,7 @@
 -- Turnstile passes (08_turnstile.sql). Runs on the local test database only (see run.sh).
 \set ON_ERROR_STOP 1
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists tst; grant usage on schema tst to anon, authenticated, service_role;
 create or replace function tst.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin

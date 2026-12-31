@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ensureUser, lit, mockSupabase, psql, rpc } from "./support/mock-supabase";
+import { ensureUser, lit, mockSupabase, psql, rpc, trackUrl } from "./support/mock-supabase";
 import { signIn } from "./support/auth";
 
 // Phase 4 (29_confirm_and_payout_gate.sql): the client's timeline and confirmation date on the track page, the confirm
@@ -42,7 +42,7 @@ async function doneOrder(tag: string) {
 test("client: timeline, confirmation date, confirm → the booster can be paid", async ({ page }, info) => {
   const code = await doneOrder(`${info.project.name}-${Date.now() % 100000}`);
   expect(await psql(`select stage from orders where code = ${lit(code)}`)).toBe("awaiting_customer");
-  await page.goto(`./track/?code=${code}`);
+  await page.goto(trackUrl(code));
   const tl = page.getByRole("list", { name: "Order progress" });
   await expect(tl.locator("li")).toHaveCount(6);
   await expect(tl.locator("li.now")).toContainText("Done, please confirm");

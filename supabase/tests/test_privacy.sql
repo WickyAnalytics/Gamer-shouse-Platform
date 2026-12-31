@@ -42,25 +42,25 @@ select pv.put('o1', (select id::text from public.orders where code = 'PV-ONE0000
 select pv.put('o2', (select id::text from public.orders where code = 'PV-TWO00000'));
 insert into public.order_shares(order_id, booster_id, done) values (pv.id('o2'), pv.id('b2'), 1);
 
--- A. a booster: own order only
+-- A. 47 (changed on purpose): the Team hub is closed for boosters; My jobs shows their own job, without the client's data
 select pv.as_user(pv.u('c11'));
-select pv.ok(pv.row('o1')->>'customer' = 'Client One', 'own order is listed');
-select pv.ok(pv.row('o2') is null, 'another booster''s order is hidden');
-select pv.ok(position('Client Two' in public.team_ledger(pv.id('host'))::text) = 0, 'no other customer anywhere');
-select pv.ok(not exists (select 1 from public.order_shares where booster_id = pv.id('b2')), 'another booster''s share rows are hidden');
+select pv.fails(format('select public.team_ledger(%L)', pv.id('host')), 'Not allowed');
+select pv.fails(format('select public.team_balances(%L)', pv.id('host')), 'Not allowed');
+select pv.fails(format('select public.team_batches(%L)', pv.id('host')), 'Not allowed');
+select pv.ok(jsonb_array_length(public.my_jobs()) = 1 and (public.my_jobs()->0->>'id')::uuid = pv.id('o1'), 'only their own job');
+select pv.ok(public.my_jobs()::text !~ 'Client One|Client Two|PV-ONE|"total"|"email"', 'no full name, code or total');
+select pv.ok(not exists (select 1 from public.orders) and not exists (select 1 from public.order_shares where booster_id = pv.id('b2')), 'no order rows, no other share rows');
 
--- B. cannot add themselves to someone else's order (that would open it)
+-- B. cannot add themselves to someone else's order
 select pv.fails(format('select public.join_order(%L, 1)', pv.id('o2')), 'not assigned to you');
 select public.join_order(pv.id('o1'), 1);
-select pv.ok(jsonb_array_length(pv.row('o1')->'shares') = 1, 'own order: can report runs');
 
--- C. an admin adds a helper: the helper sees the order, but only their own share
+-- C. an admin adds a helper: the helper may report runs, and still reads no order row
 select pv.as_db();
 insert into public.order_shares(order_id, booster_id, done) values (pv.id('o2'), pv.id('b1'), 0);
 select pv.as_user(pv.u('c11'));
-select pv.ok(pv.row('o2')->>'customer' = 'Client Two', 'a helper sees the order');
-select pv.ok(jsonb_array_length(pv.row('o2')->'shares') = 1 and pv.row('o2')->'shares'->0->>'name' = 'Priv One', 'only their own share');
 select public.join_order(pv.id('o2'), 2);
+select pv.ok(not exists (select 1 from public.orders where id = pv.id('o2')), 'a helper reads no order row');
 
 -- D. the team admin still sees everything
 select pv.as_user(pv.u('c13'));

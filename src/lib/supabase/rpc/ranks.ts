@@ -1,4 +1,5 @@
 import { call } from "../rpc";
+import { newOrderKey, saveKey } from "@/lib/order-keys";
 import type { BoosterShares } from "./money";
 
 // 43_ranks_and_custom_links.sql: booster ranks and custom service links.
@@ -26,7 +27,8 @@ export type MyOffer = {
   status: "open" | "taken" | "cancelled" | "expired";
   expires_at: string;
   created_at: string;
-  order_code: string | null;
+  /** the job reference (47: never the order code) */
+  order_ref?: string | null;
   order_status: string | null;
   payment_status: string | null;
 };
@@ -50,5 +52,10 @@ export type PublicOffer = {
   state: "open" | "taken" | "cancelled" | "expired";
 };
 export const customOfferPublic = (token: string) => call<"custom_offer_public", PublicOffer | null>("custom_offer_public", { p_token: token });
-export const customOfferAccept = (token: string, name: string, discord: string, email: string) =>
-  call<"custom_offer_accept", string>("custom_offer_accept", { p_token: token, p_name: name, p_discord: discord, p_email: email });
+export const customOfferAccept = async (token: string, name: string, discord: string, email: string) => {
+  const key = newOrderKey(); // the guest's private key for the new order (47)
+  const args = { p_token: token, p_name: name, p_discord: discord, p_email: email };
+  const code = await call<"custom_offer_accept", string>("custom_offer_accept", args, key);
+  saveKey(code, key);
+  return code;
+};

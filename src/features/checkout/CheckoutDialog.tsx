@@ -29,6 +29,7 @@ import { PayButtons } from "@/features/payments/PayButtons";
 import { UsePoints } from "@/features/account/UsePoints";
 import { VaultForm } from "@/features/orders/VaultForm";
 import { rememberOrder } from "@/features/orders/saved";
+import { PrivateLink } from "@/features/orders/PrivateLink";
 import { useRefreshRuns } from "@/features/runs/use-runs";
 import { seatsLeft, type Run } from "@/features/runs/lib/runs";
 import { formPass } from "@/features/spam/turnstile";
@@ -410,6 +411,7 @@ function OrderDone({ done, site, payConfig }: { done: Done; site: { discord?: st
         <p>
           Save this order number. <b>Next step:</b> join our Discord and send us the message below, so we can confirm the price, ETA and payment.
         </p>
+        {signed ? null : <PrivateLink code={done.code} />}
         <textarea id="order-text" ref={text} rows={7} readOnly aria-label="Order message" value={done.text} />
         <div className="row l">
           <button type="button" className={btn("ghost")} data-copy onClick={copy}>

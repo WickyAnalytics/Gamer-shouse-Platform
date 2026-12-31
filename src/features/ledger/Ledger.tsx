@@ -91,21 +91,32 @@ export function MyEarningsPanel() {
   return (
     <div className="ledger">
       <ul className="ledger-stats" aria-label="Your totals">
-        <li>
-          <small>Balance (owed to you)</small>
-          <b data-balance>{money(d.balance)}</b>
-        </li>
-        <li>
-          <small>Earned</small>
-          <b>{money(d.earned)}</b>
-        </li>
+        {d.waiting === undefined ? (
+          <li>
+            <small>Balance (owed to you)</small>
+            <b data-balance>{money(d.balance)}</b>
+          </li>
+        ) : (
+          <>
+            <li>
+              <small>Waiting (not payable yet)</small>
+              <b data-waiting>{money(d.waiting)}</b>
+            </li>
+            <li>
+              <small>Ready to be paid</small>
+              <b data-ready>{money(d.ready ?? 0)}</b>
+            </li>
+          </>
+        )}
         <li>
           <small>Paid to you</small>
-          <b>{money(d.paid)}</b>
+          <b data-paid>{money(d.paid)}</b>
         </li>
       </ul>
       <p className="muted">
-        Every finished and checked job adds an entry. When an admin pays you, a payout entry brings the balance down.
+        Earned so far: <b>{money(d.earned)}</b>. Every finished and checked job adds an entry, and a payout entry when
+        an admin pays you. Waiting money becomes ready once the client confirms and no report or refund is open.{" "}
+        {d.balance < 0 ? <>Your balance is {signed(d.balance)}: it comes off your next payout. </> : null}
         Entries are never edited: a mistake is cancelled by a new “Reversed” line.
       </p>
       <Entries rows={d.entries} />

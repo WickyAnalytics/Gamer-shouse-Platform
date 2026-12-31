@@ -2,6 +2,8 @@
 import type { Row } from "@/lib/supabase/table-reads";
 
 export type Order = Row<"orders">;
+/** The reference boosters and Discord see (job_ref, 27_job_board.sql). */
+export const jobRef = (id: string) => "J-" + id.replace(/-/g, "").slice(0, 6).toUpperCase();
 export type OItem = { title: string; qty: number; price?: number | null; opts?: string };
 export const itemsOf = (o: Pick<Order, "items">): OItem[] =>
   Array.isArray(o.items) ? (o.items as unknown as OItem[]) : [];
@@ -29,7 +31,7 @@ export function applyFilters(orders: Order[], ui: DashUi): Order[] {
       (!ui.game || o.game === ui.game) &&
       (ui.team !== "none" || !o.fulfil_team) &&
       (!q ||
-        [o.code, o.customer_name, o.discord, o.email, o.game_name, o.notes, o.assigned_name, JSON.stringify(o.items)]
+        [o.code, jobRef(o.id), o.customer_name, o.discord, o.email, o.game_name, o.notes, o.assigned_name, JSON.stringify(o.items)]
           .join(" ")
           .toLowerCase()
           .includes(q)),

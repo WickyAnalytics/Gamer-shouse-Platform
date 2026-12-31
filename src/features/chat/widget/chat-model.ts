@@ -5,6 +5,7 @@ import {
   chatConfig,
   chatHandoff,
   chatLeave,
+  chatOrderKey,
   chatPost,
   chatStart,
   chatThread,
@@ -12,6 +13,7 @@ import {
 import { supportStream } from "@/lib/supabase/edge";
 import type { Json } from "@/types/database";
 import { formPass } from "@/features/spam/turnstile";
+import { keyFor, newOrderKey, saveKey } from "@/lib/order-keys";
 import { CHAT_KEY, useChatUi } from "./state";
 
 // The support chat's state and its talks with the database (legacy chat.js, same rules and timings).
@@ -199,6 +201,14 @@ export async function poll() {
       saveIds();
     }
   }
+}
+
+/** 47: before a guest opens an order that staff made in this chat, get its private key and save it in this browser. */
+export async function openOrderKey(code: string) {
+  const { thread, token } = get();
+  if (host.signedIn() || !thread || keyFor(code)) return;
+  const key = newOrderKey();
+  if (await chatOrderKey(thread, token, code, key).catch(() => false)) saveKey(code, key);
 }
 
 let timer: ReturnType<typeof setInterval> | undefined;
