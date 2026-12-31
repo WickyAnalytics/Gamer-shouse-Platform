@@ -10,8 +10,7 @@ import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
 import { useAuth } from "@/features/auth/store";
 import { CustomLinks } from "./CustomLinks";
-import { useCtx } from "@/features/auth/use-ctx";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
 import { money } from "@/features/pricing/lib/money";
 import { releaseJob, startJob } from "@/lib/supabase/rpc/orders";
 import {
@@ -44,16 +43,10 @@ type Tab = "board" | "applications" | "jobs" | "earnings" | "links";
 const POLL = pollEvery(PollMs.jobs);
 
 export function JobsPage() {
-  const ctx = useCtx();
   return (
-    <StaffGate
-      ok={ctx.booster}
-      title="Jobs"
-      text="The job board is for approved boosters. Apply to become a booster from My orders."
-      signedOutText="Sign in to see the job board."
-    >
+    <RoleGate path={routes.jobs()} title="Jobs">
       <Jobs />
-    </StaffGate>
+    </RoleGate>
   );
 }
 

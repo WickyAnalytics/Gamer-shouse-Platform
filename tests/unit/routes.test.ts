@@ -29,7 +29,7 @@ const CASES: Array<[string, string | null]> = [
   ["#/account", "/account/"],
   ["#/design", "/design/"],
   ["#/roles", "/roles/"],
-  ["#/roles/security", "/roles/?tab=security"],
+  ["#/roles/security", "/two-factor/"],
   ["#/support", "/support/"],
   ["#/support/settings", "/support/?tab=settings"],
   [

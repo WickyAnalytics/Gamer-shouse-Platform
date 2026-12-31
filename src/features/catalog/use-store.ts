@@ -58,8 +58,9 @@ async function loadStore(): Promise<Store> {
 export function useStore() {
   const uid = useAuth((s) => s.session?.user.id ?? null);
   const ready = useAuth((s) => s.ready);
-  // keep showing the previous store while the signed-in one loads (an open checkout must not close on sign-in)
-  return useQuery({ queryKey: [...STORE_KEY, uid], queryFn: loadStore, enabled: ready, staleTime: 60_000, placeholderData: (prev) => prev });
+  // keep showing the previous store while the signed-in one loads (an open checkout must not close on sign-in), but
+  // never an editor's hidden rows after signing out
+  return useQuery({ queryKey: [...STORE_KEY, uid], queryFn: loadStore, enabled: ready, staleTime: 60_000, placeholderData: (prev) => (uid ? prev : undefined) });
 }
 
 /** After an edit: load everything again (legacy reload()). */

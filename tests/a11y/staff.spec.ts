@@ -5,7 +5,7 @@ import { signIn } from "../e2e/support/auth";
 
 // Step 10: every staff screen, signed in as the owner, has no serious axe problems at phone, tablet, desktop and 2560 px.
 const PAGES = [
-  "dashboard/", "hub/", "admin/", "roles/?tab=people", "roles/?tab=invites", "roles/?tab=apps", "roles/?tab=security", "roles/?tab=audit",
+  "dashboard/", "hub/", "admin/", "roles/?tab=people", "roles/?tab=invites", "roles/?tab=apps", "roles/?tab=signin", "two-factor/", "roles/?tab=audit",
   "support/?tab=inbox", "support/?tab=agent", "support/?tab=kb", "support/?tab=canned", "support/?tab=data",
   "trust/reviews/", "trust/disputes/", "trust/settings/", "trust/payments/", "admin/spam/", "admin/homepage/", "admin/catalog/import/", "admin/catalog/bulk/", "me/profile/",
 ];

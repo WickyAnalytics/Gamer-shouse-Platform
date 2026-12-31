@@ -8,7 +8,7 @@ const OLD_LINKS: Array<[string, RegExp]> = [
   ["#/dashboard", /\/dashboard\/$/],
   ["#/support", /\/support\/$/],
   ["#/page/cookies", /\/page\/cookies\/$/],
-  ["#/roles/security", /\/roles\/\?tab=security$/],
+  ["#/roles/security", /\/two-factor\/|\/login\/\?next=%2Ftwo-factor%2F$/],
   ["#admin", /\/login\/$/],
   ["#/", /\/$/],
   ["#/service/e2e00000-0000-4000-8000-000000000011", /\/service\/e2e00000-0000-4000-8000-000000000011\/$/],

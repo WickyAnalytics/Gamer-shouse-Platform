@@ -7,10 +7,11 @@ import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { useAuth } from "@/features/auth/store";
 import { useMe } from "@/features/auth/use-me";
-import { canPayBoosters } from "@/lib/access";
+import { canOpen, canPayBoosters, has, takesJobs } from "@/lib/access";
 import { useStore } from "@/features/catalog/use-store";
 import { rowsOf } from "@/features/catalog/lib/catalog";
-import { StaffGate, ToJobs } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
+import { ToJobs } from "@/features/auth/ToJobs";
 import * as H from "@/lib/supabase/rpc/hub";
 import { routes } from "@/lib/routes";
 import { openAssign, openBoosterForm, openImport, openJoin, openSplit } from "./HubDialogs";
@@ -38,8 +39,8 @@ const store = {
 export function useMyTeams() {
   const auth = useAuth();
   const teams = useStore().data?.teams ?? [];
-  // the Payouts permission opens every team's hub: it finalizes and pays (46)
-  const all = canPayBoosters(useMe());
+  // the Payouts permission opens every team's hub: it finalizes and pays (46). Reports reads them all
+  const all = has(useMe(), "payouts", "reports");
   // a plain booster has no hub (47); a leader opens the teams they lead
   const list = all ? teams : teams.filter((t) => auth.memberships.some((m) => m.team_id === t.id && m.role !== "booster"));
   const roleIn = (tid: string) => (auth.isPlatform ? "owner" : auth.memberships.find((m) => m.team_id === tid)?.role || null);
@@ -48,19 +49,12 @@ export function useMyTeams() {
 
 export function HubPage() {
   const { list } = useMyTeams();
-  const auth = useAuth();
-  const pays = canPayBoosters(useMe());
-  const leads = auth.memberships.some((m) => m.role !== "booster");
-  if (!pays && !leads && auth.memberships.length) return <ToJobs />;
+  const me = useMe();
+  if (!canOpen(routes.hub(), me) && takesJobs(me) && !me.mfaPending) return <ToJobs />;
   return (
-    <StaffGate
-      ok={pays || leads}
-      title="Team hub"
-      text="This account is not on a team yet. Ask a team owner to add your email as a booster."
-      signedOutText="Sign in with your team leader or admin account."
-    >
+    <RoleGate path={routes.hub()} title="Team hub">
       {list.length ? <Hub /> : <div className="wrap empty page-nf" aria-busy="true" />}
-    </StaffGate>
+    </RoleGate>
   );
 }
 
@@ -91,8 +85,9 @@ function Hub() {
   const [note, setNote] = useState("");
   // two different rights: leading the team (add and edit its boosters) and handling its money (Payouts permission)
   const lead = ["owner", "admin"].includes(roleIn(team) ?? "");
-  const money = canPayBoosters(useMe());
-  const adm = lead || money;
+  const me = useMe();
+  const money = canPayBoosters(me);
+  const adm = lead || has(me, "payouts", "reports");
   const games = rowsOf({ items: st?.catalog.items ?? [] }, "game").map((g) => ({
     slug: String((g.data as { slug?: string }).slug ?? ""),
     name: String((g.data as { name?: string }).name ?? ""),
@@ -204,12 +199,16 @@ function Hub() {
           ) : (
             <b className="hub-team">{tname}</b>
           )}
-          <Link className={btn("ghost sm")} href={routes.dashboard()}>
-            Orders board
-          </Link>
-          <Link className={btn("ghost sm")} href={routes.jobs()}>
-            Job board
-          </Link>
+          {canOpen(routes.dashboard(), me) ? (
+            <Link className={btn("ghost sm")} href={routes.dashboard()}>
+              Orders board
+            </Link>
+          ) : null}
+          {canOpen(routes.jobs(), me) ? (
+            <Link className={btn("ghost sm")} href={routes.jobs()}>
+              Job board
+            </Link>
+          ) : null}
           <button className={btn("ghost sm")} title="Reload" onClick={() => void refresh()}>
             <Icon name="clock" size={16} /> Refresh
           </button>

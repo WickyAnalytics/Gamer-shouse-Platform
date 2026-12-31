@@ -1,4 +1,6 @@
 "use client";
+import { RoleGate } from "@/features/auth/RoleGate";
+import { routes } from "@/lib/routes";
 import { useState } from "react";
 import {
   Accordion,
@@ -91,6 +93,14 @@ const SHADOWS: Array<[string, string]> = [
 
 /** Design system page (/design): the Arcade House style board, then the components the live pages use today. */
 export function DesignPage() {
+  return (
+    <RoleGate path={routes.design()} title="Design system">
+      <Design />
+    </RoleGate>
+  );
+}
+
+function Design() {
   const [aTab, setATab] = useState("boost");
   const [aChip, setAChip] = useState("Piloted");
   const [coin, setCoin] = useState(0);

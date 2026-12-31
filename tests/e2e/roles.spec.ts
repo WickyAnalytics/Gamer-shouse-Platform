@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { lit, mockSupabase, psql } from "./support/mock-supabase";
-import { signIn } from "./support/auth";
+import { OWNER_EMAIL, signIn } from "./support/auth";
 
 // Step 9d: Members (was Team & roles: people, invites, audit log, two-factor tab), signed in as the owner, against the real SQL.
 test.beforeEach(async ({ page }) => {
@@ -10,10 +10,15 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("signed out: asks to sign in", async ({ page }) => {
-  await page.goto("./roles/");
-  await expect(page.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
+test("signed out: goes to the sign-in page and comes back", async ({ page }) => {
+  await page.goto("./roles/?tab=audit");
+  await expect(page).toHaveURL(/\/login\/\?next=%2Froles%2F%3Ftab%3Daudit$/);
+  const f = page.locator("form").filter({ has: page.locator("[name=password]") });
+  await f.locator("[name=email]").fill(OWNER_EMAIL);
+  await f.locator("[name=password]").fill("x");
+  await f.locator("[type=submit]").click();
+  await expect(page).toHaveURL(/\/roles\/\?tab=audit$/);
+  await expect(page.locator(".audit-t")).toBeVisible();
 });
 
 test("people: search, give and remove a support role; suspend toggle", async ({ page }, info) => {
@@ -68,9 +73,12 @@ test("invites and audit log", async ({ page }, info) => {
   await expect(page.locator(".audit-t tbody tr").first()).toBeVisible();
 });
 
-test("two-factor tab and site rule", async ({ page }) => {
+test("two-step sign-in has its own page (the old address leads there); the site rule stays with the owner", async ({ page }) => {
   await signIn(page);
   await page.goto("./roles/?tab=security");
+  await expect(page).toHaveURL(/\/two-factor\/$/);
   await expect(page.getByRole("heading", { name: "Your authenticator app" })).toBeVisible();
+  await page.getByRole("link", { name: "Members → Sign-in rule" }).click();
+  await expect(page).toHaveURL(/\/roles\/\?tab=signin$/);
   await expect(page.getByRole("heading", { name: "Rule for the whole site" })).toBeVisible();
 });

@@ -46,6 +46,15 @@ export const useChatUi = create<ChatUi>((set, get) => ({
   },
 }));
 
+/** Signing out: the next person on this device must not find this chat. The loaded panel listens (chat-model.ts). */
+export function forgetChat() {
+  try {
+    localStorage.removeItem(CHAT_KEY);
+  } catch {}
+  useChatUi.setState({ open: false, unread: 0, draft: null, attach: null });
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("gh:signed-out"));
+}
+
 /** "Ask for a price": services without a fixed price can't be ordered directly (21_no_zero_orders.sql). This opens the
  *  support chat with the service named in the message box, so staff can quote it and create the order. */
 export function askForPrice(title: string, game?: string | null, opts?: string | null) {

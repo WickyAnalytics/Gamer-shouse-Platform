@@ -6,12 +6,12 @@ import { useState } from "react";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
-import { useUi } from "@/lib/ui-store";
 import { claimOrder, myOrders } from "@/lib/supabase/rpc/orders";
 import { setMyDiscordId } from "@/lib/supabase/rpc/teams";
 import { withdrawApplication } from "@/lib/supabase/rpc/roles";
 import { money } from "@/features/pricing/lib/money";
 import { useAuth } from "@/features/auth/store";
+import { RoleGate } from "@/features/auth/RoleGate";
 import { useShell } from "@/features/catalog/use-shell";
 import { OrderCard } from "@/features/orders/OrderCard";
 import type { ClientOrder } from "@/features/orders/types";
@@ -21,26 +21,22 @@ import { ClientRank } from "./ClientRank";
 
 /** My orders (legacy orders.renderAccount + app.paintAccount): orders, Discord link, add an earlier order, rewards. */
 export function AccountPage() {
+  return (
+    <RoleGate path={routes.account()} title="My orders">
+      <Account />
+    </RoleGate>
+  );
+}
+
+function Account() {
   const auth = useAuth();
   const shell = useShell();
-  const openLogin = useUi((u) => u.openLogin);
   const uid = auth.session?.user.id ?? "";
-  const q = useQuery({ queryKey: orderKeys.mine(uid), queryFn: async () => (await myOrders<ClientOrder>()) ?? [], enabled: !!uid && auth.ready, retry: false });
+  const q = useQuery({ queryKey: orderKeys.mine(uid), queryFn: async () => (await myOrders<ClientOrder>()) ?? [], enabled: !!uid, retry: false });
   const [did, setDid] = useState<{ msg: string; ok: boolean }>({ msg: "", ok: false });
-  if (!auth.ready) return <div className="wrap narrow track account" aria-busy="true" />;
-  if (!auth.session)
-    return (
-      <div className="wrap empty page-nf">
-        <h1>My orders</h1>
-        <p>Sign in or create an account to see your orders, confirm finished jobs and order faster.</p>
-        <button className={btn("primary")} data-act="login" onClick={() => void openLogin("in")}>
-          Sign in or create account
-        </button>
-      </div>
-    );
   const orders = q.data ?? [];
   const name = auth.profile?.display_name,
-    email = auth.session.user.email;
+    email = auth.session?.user.email;
   const discordId = auth.profile?.discord_id || "";
   const reload = () => q.refetch();
   return (
@@ -50,6 +46,14 @@ export function AccountPage() {
         {name || email || ""}
         {email && name ? <span className="muted"> · {email}</span> : null}
       </p>
+      {auth.access.suspended ? (
+        <p className="err" role="status" data-suspended>
+          Your account is suspended. You can still read your orders here.{" "}
+          <button type="button" className="link-btn" data-open-chat="human">
+            Contact support
+          </button>
+        </p>
+      ) : null}
       <form
         id="did-form"
         className="did-form"
@@ -176,15 +180,7 @@ function ApplyCard({ app, isBooster, games }: { app: Application | null | undefi
       </div>
     );
   if (isBooster) return null;
-  if (app?.status === "approved")
-    return (
-      <div className="card apply-card">
-        <b>You&apos;re a booster now.</b> Sign out and in again if the job board doesn&apos;t open yet.{" "}
-        <Link className={btn("ghost sm")} href={routes.jobs()}>
-          Job board
-        </Link>
-      </div>
-    );
+  // an approved application without a team = somebody who was a booster once: they may apply again
   return (
     <div className="card apply-card">
       <b>Want to boost with us?</b>{" "}

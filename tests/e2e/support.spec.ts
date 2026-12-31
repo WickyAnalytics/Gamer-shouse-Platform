@@ -15,8 +15,8 @@ async function thread(name: string) {
 
 test("signed out: gate", async ({ page }) => {
   await page.goto("./support/");
-  await expect(page.getByRole("heading", { name: "Support" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Fsupport%2F$/); // RoleGate: signed out goes to the sign-in page
+  await expect(page.locator("form input[type=password]").first()).toBeVisible();
 });
 
 test("inbox: open a waiting chat, take over, reply, note, canned, resolve", async ({ page }, info) => {

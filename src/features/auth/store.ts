@@ -22,6 +22,10 @@ type AuthState = {
   /** 30_my_context.sql: the booster workload and the seller status (null before 30 is run, or for other people) */
   booster: Me["booster"];
   seller: Me["seller"];
+  /** the user id the role fields above belong to; null until the answer for the signed-in person is here */
+  meFor: string | null;
+  /** the answer could not be loaded (offline); the background refresh keeps trying */
+  meFailed: boolean;
   setSession: (s: Session | null) => void;
   loadTeam: () => Promise<reads.SiteTeam | null>;
   /** Loads the "who am I" answer (one call, cached under ["me", uid]) and puts it in the store. */
@@ -44,6 +48,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   profile: null,
   booster: null,
   seller: null,
+  meFor: null,
+  meFailed: false,
   setSession: (session) => set({ session }),
   loadTeam: async () => {
     if (!backendEnabled) return null;
@@ -55,9 +61,16 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { session, team } = get();
     if (!session || !team) {
       get().reset();
+      if (session) set({ meFailed: true }); // the site's team could not be loaded, so nobody can say who this is
       return null;
     }
-    const m = await fetchMe(session.user.id, session.user.email || "", team.id);
+    let m: Me;
+    try {
+      m = await fetchMe(session.user.id, session.user.email || "", team.id);
+    } catch (e) {
+      if (get().session?.user.id === session.user.id) set({ meFailed: true });
+      throw e;
+    }
     // another person signed in while this was loading: ignore the late answer
     if (get().session?.user.id !== session.user.id) return null;
     get().applyMe(m);
@@ -65,6 +78,8 @@ export const useAuth = create<AuthState>((set, get) => ({
   },
   applyMe: (m) =>
     set({
+      meFor: get().session?.user.id ?? null,
+      meFailed: false,
       isPlatform: m.isPlatform,
       access: m.access,
       role: m.role,
@@ -84,20 +99,12 @@ export const useAuth = create<AuthState>((set, get) => ({
       profile: null,
       booster: null,
       seller: null,
+      meFor: null,
+      meFailed: false,
     }),
 }));
 
 // ── derived checks (UI only; the database checks everything again) ──
 export const userOf = (s: AuthState): User | null => s.session?.user ?? null;
 export const can = (s: Pick<AuthState, "access">, perm: string) => !!(s.access.active_perms ?? []).includes(perm);
-export const needsMfa = (s: Pick<AuthState, "access">) =>
-  !!(s.access.needs_mfa && s.access.mfa_required && !s.access.mfa_ok);
-/** Orders desk and Team hub: people who may read orders and team leaders. A plain booster works in /jobs/ (47). */
-export const isStaffAnywhere = (s: Pick<AuthState, "role" | "memberships" | "access" | "isPlatform">) =>
-  !!(
-    s.isPlatform ||
-    s.access.can_view_orders ||
-    (s.role && s.role !== "booster") ||
-    s.memberships.some((m) => m.role !== "booster")
-  );
 export const useCan = (perm: string) => useAuth((s) => can(s, perm));

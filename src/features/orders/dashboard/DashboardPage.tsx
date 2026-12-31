@@ -25,7 +25,10 @@ import { can, useAuth } from "@/features/auth/store";
 import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
-import { StaffGate, ToJobs } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
+import { ToJobs } from "@/features/auth/ToJobs";
+import { useMe } from "@/features/auth/use-me";
+import { canOpen, onlyPays, takesJobs } from "@/lib/access";
 import { withOwnReason } from "@/features/orders/own-reason";
 import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
@@ -45,12 +48,12 @@ type Member = { user_id: string; team_id: string; display_name: string; role: st
 
 /** The staff order dashboard, "Booster console" (legacy app.paintDashboard + console.js). Refreshes every 45 s. */
 export function DashboardPage() {
-  const ctx = useCtx();
-  if (!ctx.staff && ctx.booster) return <ToJobs />;
+  const me = useMe();
+  if (!canOpen(routes.dashboard(), me) && takesJobs(me) && !me.mfaPending) return <ToJobs />;
   return (
-    <StaffGate ok={ctx.staff}>
+    <RoleGate path={routes.dashboard()} title="Orders desk">
       <Dashboard />
-    </StaffGate>
+    </RoleGate>
   );
 }
 
@@ -59,7 +62,7 @@ function Dashboard() {
   const auth = useAuth();
   const store = useStore().data;
   const uid = auth.session?.user.id ?? "";
-  const [ui, setUi] = useState<DashUi>(DASH0);
+  const [ui, setUi] = useState<DashUi>(() => (onlyPays(ctx.me) ? { ...DASH0, stage: "completed" } : DASH0));
   const [confirming, setConfirming] = useState(false);
   const orders = useQuery(ordersQuery(uid));
   // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.

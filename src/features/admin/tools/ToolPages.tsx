@@ -4,9 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
-import { useAuth, can } from "@/features/auth/store";
-import { useCtx } from "@/features/auth/use-ctx";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { useAuth } from "@/features/auth/store";
+import { RoleGate } from "@/features/auth/RoleGate";
 import { runAdminAction } from "@/features/admin/actions";
 import { TsForm } from "@/features/hub/AdminPage";
 import { rowsOf } from "@/features/catalog/lib/catalog";
@@ -28,24 +27,22 @@ const Shell = ({ title, text, children }: { title: string; text: string; childre
 );
 
 export function CatalogImportPage() {
-  const ctx = useCtx();
   return (
-    <StaffGate ok={ctx.catalog} title="Import catalog" text="You need the Catalog permission.">
+    <RoleGate path={routes.catalogImport()} title="Import catalog">
       <Shell title="Import catalog" text="Add a whole catalog file. You see a preview first; new items are added hidden.">
         <button className={btn("primary")} onClick={() => void runAdminAction("import-catalog")}>Choose a catalog file…</button>
       </Shell>
-    </StaffGate>
+    </RoleGate>
   );
 }
 
 export function BulkEditPage() {
-  const ctx = useCtx();
   const sp = useSearchParams();
   const st = useStore().data;
   const games = rowsOf({ items: st?.catalog.items ?? [] }, "game");
   const want = sp.get("game") ?? "";
   return (
-    <StaffGate ok={ctx.catalog} title="Bulk edit" text="You need the Catalog permission.">
+    <RoleGate path={routes.bulkEdit()} title="Bulk edit">
       <Shell title="Bulk edit" text="Edit every service of a game like a spreadsheet, then save once.">
         <ul className="plain-list">
           {games.map((g) => {
@@ -60,28 +57,26 @@ export function BulkEditPage() {
           })}
         </ul>
       </Shell>
-    </StaffGate>
+    </RoleGate>
   );
 }
 
 export function ArrangeHomePage() {
-  const ctx = useCtx();
   return (
-    <StaffGate ok={ctx.admin} title="Arrange homepage" text="You need to be a storefront editor.">
+    <RoleGate path={routes.arrangeHome()} title="Arrange homepage">
       <Shell title="Arrange homepage" text="Choose which sections show on the homepage and in which order.">
         <button className={btn("primary")} onClick={() => void runAdminAction("home-sections")}>Arrange homepage…</button>{" "}
         <Link className={btn("ghost")} href={routes.home()}>See the homepage</Link>
       </Shell>
-    </StaffGate>
+    </RoleGate>
   );
 }
 
 export function SpamPage() {
-  const auth = useAuth();
   return (
-    <StaffGate ok={auth.isPlatform || can(auth, "settings")} title="Spam protection" text="You need the Settings permission.">
+    <RoleGate path={routes.spam()} title="Spam protection">
       <Spam />
-    </StaffGate>
+    </RoleGate>
   );
 }
 function Spam() {

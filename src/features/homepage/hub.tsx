@@ -4,7 +4,7 @@ import { useCurrency } from "@/features/cart/currency";
 import { gamesOf } from "@/features/catalog/lib/catalog";
 import { useView, type PageSeed } from "@/features/catalog/use-view";
 import { AdminButton } from "@/features/admin/slots";
-import { useAuth, can } from "@/features/auth/store";
+import { canEditRuns } from "@/lib/access";
 import { HOME_SECTIONS, sectionsFor } from "./lib/sections";
 
 export type HubPageName = "home" | "boosting" | "games";
@@ -13,16 +13,12 @@ export type HubPageName = "home" | "boosting" | "games";
  *  JavaScript holds only what it shows (Stage 7: home was over the bundle budget when all three shared one module). */
 export function useHub(seed: PageSeed) {
   const { v, ctx } = useView(seed);
-  const a = useAuth();
   const st = v.catalog,
     s = st.site.data,
     games = gamesOf(st, ctx),
     cur = useCurrency(s),
     discord = safeUrl(s.discord);
-  const runsAdmin =
-    ctx.signed &&
-    st.source === "db" &&
-    (ctx.catalog || !!a.access.team_leader || ["owner", "admin"].includes(a.role ?? "") || can(a, "catalog"));
+  const runsAdmin = st.source === "db" && canEditRuns(ctx.me);
   return { v, ctx, st, s, games, cur, discord, runsAdmin };
 }
 

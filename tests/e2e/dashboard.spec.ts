@@ -24,10 +24,10 @@ async function newOrder(name: string) {
   })) as string;
 }
 
-test("signed out: staff only", async ({ page }) => {
+test("signed out: the sign-in page, with the way back", async ({ page }) => {
   await page.goto("./dashboard/");
-  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Fdashboard%2F$/);
+  await expect(page.getByText("Welcome back")).toBeVisible();
 });
 
 test("orders desk: start, complete, paid, detail with notes and chat, archive, csv, no delete", async ({ page }, info) => {

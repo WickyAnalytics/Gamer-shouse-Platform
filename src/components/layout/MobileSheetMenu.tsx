@@ -1,16 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { toast } from "@/components/ui/Toast";
 import { safeUrl } from "@/lib/url";
 import { routes } from "@/lib/routes";
 import { features } from "@/lib/features";
 import { useUi } from "@/lib/ui-store";
-import { signOut } from "@/features/auth/actions";
+import { canOpen, isPlatformAdmin } from "@/lib/access";
+import { useSignOut } from "@/features/auth/use-sign-out";
 import { AdminButton } from "@/features/admin/slots";
 import type { Currency } from "@/features/pricing/lib/money";
 import type { Ctx } from "@/features/auth/use-ctx";
@@ -20,7 +19,7 @@ import { GameTile, popularGames } from "./GameTile";
 
 /** Who is signed in, in one word, for the panel header. The database decides what each person may really do. */
 const roleName = (ctx: Ctx) =>
-  ctx.platform ? "Admin" : ctx.staff ? "Staff" : ctx.booster ? "Booster" : ctx.signed ? "Client" : "Guest";
+  isPlatformAdmin(ctx.me) ? "Admin" : ctx.staff ? "Staff" : ctx.booster ? "Booster" : ctx.signed ? "Client" : "Guest";
 
 function L({
   href,
@@ -60,7 +59,10 @@ export function MobileSheetMenu({
   curs: Currency[];
   onCur: (c: string) => void;
 }) {
-  const router = useRouter();
+  const signOut = useSignOut();
+  const may = (path: string) => canOpen(path, ctx.me);
+  const works = [routes.dashboard(), routes.hub(), routes.jobs()].some(may);
+  const runs = [routes.admin(), routes.support(), routes.roles()].some(may);
   const open = useUi((u) => u.sheetOpen);
   const setOpen = useUi((u) => u.setSheet);
   const openLogin = useUi((u) => u.openLogin);
@@ -123,20 +125,20 @@ export function MobileSheetMenu({
       <L onPick={close} href={routes.track()} icon="🔎">
         Track order
       </L>
-      {ctx.staff || ctx.booster ? (
+      {works ? (
         <>
           <h3 className="sm-h">Work</h3>
-          {ctx.staff ? (
-            <>
-              <L onPick={close} href={routes.dashboard()} icon="📋">
-                Orders desk
-              </L>
-              <L onPick={close} href={routes.hub()} icon="👥">
-                Team hub
-              </L>
-            </>
+          {may(routes.dashboard()) ? (
+            <L onPick={close} href={routes.dashboard()} icon="📋">
+              Orders desk
+            </L>
           ) : null}
-          {ctx.booster ? (
+          {may(routes.hub()) ? (
+            <L onPick={close} href={routes.hub()} icon="👥">
+              Team hub
+            </L>
+          ) : null}
+          {may(routes.jobs()) ? (
             <>
               <L onPick={close} href={routes.jobs()} icon="🧰">
                 Jobs
@@ -148,20 +150,20 @@ export function MobileSheetMenu({
           ) : null}
         </>
       ) : null}
-      {ctx.platform || ctx.support || ctx.roles ? (
+      {runs ? (
         <>
           <h3 className="sm-h">Run the shop</h3>
-          {ctx.platform ? (
+          {may(routes.admin()) ? (
             <L onPick={close} href={routes.admin()} icon="🛠️">
               Admin
             </L>
           ) : null}
-          {ctx.support ? (
+          {may(routes.support()) ? (
             <L onPick={close} href={routes.support()} icon="💬">
               Support inbox
             </L>
           ) : null}
-          {ctx.roles ? (
+          {may(routes.roles()) ? (
             <L onPick={close} href={routes.roles()} icon="🔑">
               Members
             </L>
@@ -199,10 +201,10 @@ export function MobileSheetMenu({
           <L onPick={close} href={routes.account()} icon="👤">
             Account and orders
           </L>
-          <L onPick={close} href={routes.roles("security")} icon="🔒">
+          <L onPick={close} href={routes.twoFactor()} icon="🔒">
             Two-step sign-in
           </L>
-          {ctx.booster ? (
+          {may(routes.myProfile()) ? (
             <L onPick={close} href={routes.myProfile()} icon="🎮">
               Booster profile and games
             </L>
@@ -227,8 +229,6 @@ export function MobileSheetMenu({
             onClick={async () => {
               close();
               await signOut();
-              if (location.pathname.includes("/dashboard")) router.push(routes.home());
-              toast("Signed out");
             }}
           >
             Sign out

@@ -12,10 +12,11 @@ test.beforeEach(async ({ page }) => {
 
 test("signed out: hub and admin are gated", async ({ page }) => {
   await page.goto("./hub/");
-  await expect(page.getByRole("heading", { name: "Team hub" })).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Fhub%2F$/); // RoleGate: signed out goes to the sign-in page
+  await expect(page.locator("form input[type=password]").first()).toBeVisible();
   await page.goto("./admin/");
-  await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in" }).last()).toBeVisible();
+  await expect(page).toHaveURL(/\/login\/\?next=%2Fadmin%2F$/); // RoleGate: signed out goes to the sign-in page
+  await expect(page.locator("form input[type=password]").first()).toBeVisible();
 });
 
 test("ledger: add booster, split, finalize, pay out", async ({ page }, info) => {

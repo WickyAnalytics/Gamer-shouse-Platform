@@ -182,6 +182,7 @@ export async function poll() {
   if (!s.thread || s.live) return;
   try {
     const r = await chatThread<ThreadReply>(s.thread, s.token, s.last);
+    if (get().thread !== s.thread) return; // signed out, or another chat was opened meanwhile
     set({
       status: r.status,
       assigned: r.assigned_name,
@@ -210,6 +211,14 @@ export async function openOrderKey(code: string) {
   const key = newOrderKey();
   if (await chatOrderKey(thread, token, code, key).catch(() => false)) saveKey(code, key);
 }
+
+// signing out (state.ts forgetChat): nothing of this chat stays on the screen or in memory
+if (typeof window !== "undefined")
+  window.addEventListener("gh:signed-out", () => {
+    clearInterval(timer);
+    set({ thread: null, token: null, msgs: [], last: 0, status: "ai", assigned: null, order: null, left: false, rate: false, thanks: false, err: "" });
+    repaint();
+  });
 
 let timer: ReturnType<typeof setInterval> | undefined;
 export function schedule() {

@@ -1,13 +1,12 @@
 "use client";
 import { ordersQuery } from "@/features/orders/api";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { toast } from "@/components/ui/Toast";
 import { routes } from "@/lib/routes";
-import { can, needsMfa, useAuth } from "@/features/auth/store";
-import { signOut } from "@/features/auth/actions";
+import { canOpen, has, tabsOf } from "@/lib/access";
+import { useAuth } from "@/features/auth/store";
+import { useSignOut } from "@/features/auth/use-sign-out";
 import { useCtx } from "@/features/auth/use-ctx";
 import { useStore } from "@/features/catalog/use-store";
 import { runAdminAction, type AdminAction } from "@/features/admin/actions";
@@ -16,27 +15,19 @@ const ghost = buttonVariants({ variant: "ghost", size: "sm" });
 
 /** The staff bar fixed at the bottom of the screen (legacy app.paintBar). Hiding links is only for tidiness: the database checks every action. */
 export function AdminBottomBar() {
-  const router = useRouter();
+  const out = useSignOut();
   const a = useAuth();
   const c = useCtx();
   const store = useStore().data;
-  const signed = !!a.session;
+  const may = (path: string) => canOpen(path, c.me);
   const email = a.session?.user.email ?? "";
-  const needImport =
-    signed &&
-    !!a.role &&
-    ["owner", "admin"].includes(a.role) &&
-    store?.catalog.source === "empty" &&
-    !store.catalog.teamMissing;
-  const noAccess = signed && !c.staff && !c.booster && a.profile?.account_type === "team";
-  const orders = useQuery(ordersQuery(a.session?.user.id ?? "", c.staff));
-  if (!(c.staff || needImport || noAccess)) return null;
+  const needImport = has(c.me, "catalog") && store?.catalog.source === "empty" && !store.catalog.teamMissing;
+  const desk = may(routes.dashboard());
+  const orders = useQuery(ordersQuery(a.session?.user.id ?? "", desk));
+  // somebody whose rights are paused still gets the way to enter the code
+  const paused = !!c.me.mfaPending;
+  if (!(c.staff || paused)) return null;
 
-  const out = async () => {
-    await signOut();
-    if (location.pathname.includes("/dashboard")) router.push(routes.home());
-    toast("Signed out");
-  };
   const act = (k: AdminAction, label: string, primary = false) => (
     <Button key={k} variant={primary ? "primary" : "ghost"} size="sm" onClick={() => void runAdminAction(k)}>
       {label}
@@ -48,19 +39,6 @@ export function AdminBottomBar() {
     </Button>
   );
 
-  if (noAccess)
-    return (
-      <div id="admin-bar" className="admin-bar">
-        <span>
-          Signed in as <b>{email}</b>, your booster account is waiting. Ask the owner to add you to a team, then sign in
-          again.
-        </span>
-        <Link className={ghost} href={routes.account()}>
-          My orders
-        </Link>
-        {signOutBtn}
-      </div>
-    );
   if (needImport)
     return (
       <div id="admin-bar" className="admin-bar">
@@ -73,13 +51,15 @@ export function AdminBottomBar() {
     );
 
   const n = (orders.data ?? []).filter((o) => !o.archived && o.status === "pending").length;
-  const trust = can(a, "content") || can(a, "orders") || can(a, "payments") || can(a, "chat") || a.access.team_leader;
+  const trust = tabsOf("/trust/", c.me).find((t) => t === "reviews" || t === "disputes");
   return (
     <div id="admin-bar" className="admin-bar">
       <span>{c.admin ? "✎ Editing mode" : `Signed in as ${a.name || "staff"}`}</span>
-      <Link className={buttonVariants({ variant: "primary", size: "sm" })} href={routes.dashboard()}>
-        Orders{n ? <i className="count"> {n}</i> : null}
-      </Link>
+      {desk && (
+        <Link className={buttonVariants({ variant: "primary", size: "sm" })} href={routes.dashboard()}>
+          Orders{n ? <i className="count"> {n}</i> : null}
+        </Link>
+      )}
       {c.admin && (
         <>
           {act("edit-site", "Site & icons")}
@@ -89,18 +69,20 @@ export function AdminBottomBar() {
           {act("discounts", "Discounts")}
           {act("team", "Discord & members")}
           {act("home-sections", "Arrange homepage")}
-          <Link className={ghost} href={routes.design()}>
-            Design system
-          </Link>
+          {may(routes.design()) && (
+            <Link className={ghost} href={routes.design()}>
+              Design system
+            </Link>
+          )}
         </>
       )}
-      {c.support && (
+      {may(routes.support()) && (
         <Link className={ghost} href={routes.support()}>
           Support inbox
         </Link>
       )}
       {trust && (
-        <Link className={ghost} href={routes.trust()}>
+        <Link className={ghost} href={routes.trust(trust)}>
           Reviews &amp; problems
         </Link>
       )}
@@ -109,20 +91,20 @@ export function AdminBottomBar() {
           Pages
         </Link>
       )}
-      {can(a, "payments") && (
+      {may(routes.trust("payments")) && (
         <Link className={ghost} href={routes.trust("payments")}>
           Payments
         </Link>
       )}
-      {c.roles && (
+      {may(routes.roles()) && (
         <Link className={ghost} href={routes.roles()}>
           Members
         </Link>
       )}
-      {needsMfa(a) && (
+      {paused && (
         <Link
           className={`${ghost} warn-b`}
-          href={routes.roles("security")}
+          href={routes.twoFactor()}
           title="Your admin rights are paused until you sign in with your authenticator code"
         >
           2FA needed

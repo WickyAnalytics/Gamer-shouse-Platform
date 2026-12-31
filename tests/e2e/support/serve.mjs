@@ -28,13 +28,16 @@ const file = async (p) => {
     return null;
   }
 };
+// A Linux build (the live site) writes Next's prefetch files as __next.a.b.__PAGE__.txt, a Windows build as
+// __next.a/b/__PAGE__.txt. Without them a redirect right after the page opens can leave the page blank.
+const nested = (p) => p.replace(/\/__next\.([^/.]+)\.([^/]+)\.txt$/, (_, a, rest) => `/__next.${a}/${rest.replaceAll(".", "/")}.txt`);
 createServer(async (req, res) => {
   const url = decodeURIComponent((req.url || "/").split("?")[0]);
   if (base && !url.startsWith(base)) {
     res.writeHead(404);
     return res.end("outside base path");
   }
-  const p = await file(join(root, url.slice(base.length)));
+  const p = (await file(join(root, url.slice(base.length)))) ?? (await file(join(root, nested(url.slice(base.length)))));
   if (!p) {
     res.writeHead(404, { "content-type": types[".html"] });
     return res.end(await readFile(join(root, "404.html")).catch(() => "Not found"));

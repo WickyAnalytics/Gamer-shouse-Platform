@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/Toast";
 import { GamePicker } from "@/components/ui/GamePicker";
 import { useShell } from "@/features/catalog/use-shell";
 import { useAuth } from "@/features/auth/store";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { RoleGate } from "@/features/auth/RoleGate";
 import { supabase } from "@/lib/supabase/client";
 import { uploadFile } from "@/lib/supabase/storage";
 import { myBoosterProfile, saveMyBoosterProfile } from "@/lib/supabase/rpc/trust";
@@ -23,11 +23,10 @@ type Mine = { allowed?: boolean; profile?: Profile | null; suggested_name?: stri
 
 /** "My public profile" for boosters (legacy trust.myHtml, #/me/profile). Saves through save_my_booster_profile. */
 export function MyProfilePage() {
-  const signed = useAuth((s) => !!s.session);
   return (
-    <StaffGate ok={signed} title="My public profile" signedOutText="Sign in with your booster account.">
+    <RoleGate path={routes.myProfile()} title="My public profile">
       <Form />
-    </StaffGate>
+    </RoleGate>
   );
 }
 

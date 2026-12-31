@@ -1,53 +1,53 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { routes } from "@/lib/routes";
-import { toast } from "@/components/ui/Toast";
-import { signOut } from "@/features/auth/actions";
+import { canOpen } from "@/lib/access";
+import { useSignOut } from "@/features/auth/use-sign-out";
 import type { Ctx } from "@/features/auth/use-ctx";
 
 /** My orders, staff pages by role, Sign out (legacy shell.accountLinks). */
 export function AccountLinks({ ctx, onPick }: { ctx: Ctx; onPick?: () => void }) {
-  const router = useRouter();
+  const signOut = useSignOut();
+  const may = (path: string) => canOpen(path, ctx.me);
   return (
     <>
       <Link href={routes.account()} onClick={onPick}>
         My orders
       </Link>
-      <Link href={routes.roles("security")} onClick={onPick}>
+      <Link href={routes.twoFactor()} onClick={onPick}>
         Two-step sign-in
       </Link>
-      {ctx.booster && (
-        <>
-          <Link href={routes.jobs()} onClick={onPick}>
-            Jobs
-          </Link>
-          <Link href={routes.myProfile()} onClick={onPick}>
-            My public profile
-          </Link>
-        </>
+      {may(routes.jobs()) && (
+        <Link href={routes.jobs()} onClick={onPick}>
+          Jobs
+        </Link>
       )}
-      {ctx.staff && (
-        <>
-          <Link href={routes.dashboard()} onClick={onPick}>
-            Orders desk
-          </Link>
-          <Link href={routes.hub()} onClick={onPick}>
-            Team hub
-          </Link>
-        </>
+      {may(routes.myProfile()) && (
+        <Link href={routes.myProfile()} onClick={onPick}>
+          My public profile
+        </Link>
       )}
-      {ctx.platform && (
+      {may(routes.dashboard()) && (
+        <Link href={routes.dashboard()} onClick={onPick}>
+          Orders desk
+        </Link>
+      )}
+      {may(routes.hub()) && (
+        <Link href={routes.hub()} onClick={onPick}>
+          Team hub
+        </Link>
+      )}
+      {may(routes.admin()) && (
         <Link href={routes.admin()} onClick={onPick}>
           Admin
         </Link>
       )}
-      {ctx.support && (
+      {may(routes.support()) && (
         <Link href={routes.support()} onClick={onPick}>
           Support inbox
         </Link>
       )}
-      {ctx.roles && (
+      {may(routes.roles()) && (
         <Link href={routes.roles()} onClick={onPick}>
           Members
         </Link>
@@ -57,8 +57,6 @@ export function AccountLinks({ ctx, onPick }: { ctx: Ctx; onPick?: () => void })
         onClick={async () => {
           onPick?.();
           await signOut();
-          if (location.pathname.includes("/dashboard")) router.push(routes.home());
-          toast("Signed out");
         }}
       >
         Sign out
