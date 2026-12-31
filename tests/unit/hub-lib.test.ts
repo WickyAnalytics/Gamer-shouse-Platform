@@ -37,5 +37,12 @@ describe("sheet import and csv", () => {
     expect(rstate({ ...r, locked: true, hold: null })).toBe("final");
     expect(rstate({ ...r, locked: true, hold: "Waiting for the client to confirm" })).toBe("held");
     expect(ledgerCsv([r])).toContain('"Ann, J",1,5.00,Draft');
+    // 48: paid with "Pay booster" on the Orders desk, so the hub has nothing left to do, with or without a split
+    const onOrder = 'Already paid with "Pay booster" on the order';
+    expect(rstate({ ...r, shares: [], hold: onOrder })).toBe("paid");
+    expect(rstate({ ...r, hold: onOrder })).toBe("paid");
+    expect(rstate({ ...r, shares: [], hold: null })).toBe("todo");
+    // 48: a team leader gets no price
+    expect(ledgerCsv([{ ...r, total: null }])).toContain(",A,,,,,,1,");
   });
 });

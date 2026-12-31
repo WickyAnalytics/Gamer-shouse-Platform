@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { routes } from "@/lib/routes";
-import { canOpen, has, tabsOf } from "@/lib/access";
+import { canOpen, has, menuOf, onlyLeads, toolsOf } from "@/lib/access";
 import { useAuth } from "@/features/auth/store";
 import { useSignOut } from "@/features/auth/use-sign-out";
 import { useCtx } from "@/features/auth/use-ctx";
@@ -13,7 +13,8 @@ import { runAdminAction, type AdminAction } from "@/features/admin/actions";
 
 const ghost = buttonVariants({ variant: "ghost", size: "sm" });
 
-/** The staff bar fixed at the bottom of the screen (legacy app.paintBar). Hiding links is only for tidiness: the database checks every action. */
+/** The staff bar fixed at the bottom of the screen, in the Staff workspace only. Its links and buttons come from the access
+ *  table (lib/access.ts). Hiding them is only for tidiness: the database checks every action. */
 export function AdminBottomBar() {
   const out = useSignOut();
   const a = useAuth();
@@ -22,11 +23,12 @@ export function AdminBottomBar() {
   const may = (path: string) => canOpen(path, c.me);
   const email = a.session?.user.email ?? "";
   const needImport = has(c.me, "catalog") && store?.catalog.source === "empty" && !store.catalog.teamMissing;
-  const desk = may(routes.dashboard());
+  // a team leader without an order permission reads no order rows (48), so there is nothing to count
+  const desk = may(routes.dashboard()) && !onlyLeads(c.me) && c.ws === "staff";
   const orders = useQuery(ordersQuery(a.session?.user.id ?? "", desk));
   // somebody whose rights are paused still gets the way to enter the code
   const paused = !!c.me.mfaPending;
-  if (!(c.staff || paused)) return null;
+  if (!((c.staff && c.ws === "staff") || paused)) return null;
 
   const act = (k: AdminAction, label: string, primary = false) => (
     <Button key={k} variant={primary ? "primary" : "ghost"} size="sm" onClick={() => void runAdminAction(k)}>
@@ -51,54 +53,30 @@ export function AdminBottomBar() {
     );
 
   const n = (orders.data ?? []).filter((o) => !o.archived && o.status === "pending").length;
-  const trust = tabsOf("/trust/", c.me).find((t) => t === "reviews" || t === "disputes");
   return (
     <div id="admin-bar" className="admin-bar">
       <span>{c.admin ? "✎ Editing mode" : `Signed in as ${a.name || "staff"}`}</span>
-      {desk && (
-        <Link className={buttonVariants({ variant: "primary", size: "sm" })} href={routes.dashboard()}>
-          Orders{n ? <i className="count"> {n}</i> : null}
-        </Link>
-      )}
-      {c.admin && (
-        <>
-          {act("edit-site", "Site & icons")}
-          {act("add-game", "+ Game")}
-          {c.catalog && act("import-catalog", "Import catalog")}
-          {act("teams", "Teams")}
-          {act("discounts", "Discounts")}
-          {act("team", "Discord & members")}
-          {act("home-sections", "Arrange homepage")}
-          {may(routes.design()) && (
-            <Link className={ghost} href={routes.design()}>
-              Design system
+      {c.ws === "staff"
+        ? menuOf("staff", c.me).map((l) => (
+            <Link
+              key={l.href}
+              className={l.href === routes.dashboard() ? buttonVariants({ variant: "primary", size: "sm" }) : ghost}
+              href={l.href}
+            >
+              {l.label}
+              {l.href === routes.dashboard() && n ? <i className="count"> {n}</i> : null}
             </Link>
-          )}
-        </>
-      )}
-      {may(routes.support()) && (
-        <Link className={ghost} href={routes.support()}>
-          Support inbox
-        </Link>
-      )}
-      {trust && (
-        <Link className={ghost} href={routes.trust(trust)}>
-          Reviews &amp; problems
-        </Link>
-      )}
+          ))
+        : null}
+      {store?.catalog.source === "db" && c.ws === "staff" ? toolsOf(c.me).map((t) => act(t.key, t.label)) : null}
       {c.admin && (
         <Link className={ghost} href={routes.pages()}>
           Pages
         </Link>
       )}
-      {may(routes.trust("payments")) && (
-        <Link className={ghost} href={routes.trust("payments")}>
-          Payments
-        </Link>
-      )}
-      {may(routes.roles()) && (
-        <Link className={ghost} href={routes.roles()}>
-          Members
+      {c.admin && may(routes.design()) && (
+        <Link className={ghost} href={routes.design()}>
+          Design system
         </Link>
       )}
       {paused && (

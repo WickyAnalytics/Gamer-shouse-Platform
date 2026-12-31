@@ -1,6 +1,7 @@
 "use client";
 import { useStore } from "@/features/catalog/use-store";
 import * as A from "@/lib/access";
+import { useLastWorkspace } from "@/lib/workspace";
 import { useAuth } from "./store";
 import { useMe } from "./use-me";
 
@@ -8,11 +9,11 @@ import { useMe } from "./use-me";
 export type Ctx = {
   me: A.Me;
   signed: boolean;
-  admin: boolean; // may edit the storefront
-  catalog: boolean;
+  /** the workspaces this person has, and the one the menus show now */
+  workspaces: A.Workspace[];
+  ws: A.Workspace | undefined;
+  admin: boolean; // edits the storefront: Catalog or Content, in the Staff workspace
   staff: boolean;
-  host: string | null;
-  myTeams: string[];
   booster: boolean;
   initial: string;
 };
@@ -22,15 +23,16 @@ export function useCtx(): Ctx {
   const source = useStore().data?.catalog.source;
   const me = useMe();
   const signed = me.signed;
-  const db = source === "db";
+  const last = useLastWorkspace(a.session?.user.id);
+  const workspaces = A.workspacesOf(me);
+  const ws = last && workspaces.includes(last) ? last : workspaces[0];
   return {
     me,
     signed,
-    admin: db && A.canEditSite(me),
-    catalog: db && A.has(me, "catalog"),
+    workspaces,
+    ws,
+    admin: source === "db" && A.canEditSite(me) && ws === "staff",
     staff: A.isStaff(me),
-    host: a.team?.id ?? null,
-    myTeams: a.memberships.map((m) => m.team_id),
     booster: A.takesJobs(me),
     initial: a.profile?.display_name || a.session?.user.email || "U",
   };

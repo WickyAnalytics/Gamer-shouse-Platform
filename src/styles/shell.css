@@ -866,3 +866,29 @@ header.top .acct {
     max-height: calc(100dvh - 104px);
   }
 }
+
+/* workspace switcher (Client, Booster, Seller, Staff): account menu and side panel */
+.ws-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  margin-block-end: 6px;
+  border-block-end: var(--bw-sm) solid var(--line);
+}
+.ws-switch button {
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+  border: var(--bw-sm) solid var(--line);
+  border-radius: var(--r-field);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: 600 var(--fs-sm) / 1.2 var(--ui);
+  cursor: pointer;
+}
+.ws-switch button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--p1);
+  color: #fff;
+}

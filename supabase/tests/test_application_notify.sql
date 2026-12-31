@@ -23,6 +23,6 @@ select an.ok(an.n(an.u('a02')) = 0 and an.n(an.u('b01')) = 0 and an.n(an.u('b02'
 
 insert into public.booster_applications(user_id, games, mode, team_id)
   select an.u('c02'), array['wow'], 'join', id from public.teams where is_host;
-select an.ok(an.n(an.u('b01')) = 1 and an.n(an.u('b02')) = 0, 'the team leader hears about a join request, a plain booster does not');
+select an.ok(an.n(an.u('b01')) = 0 and an.n(an.u('b02')) = 0, 'the team leader (48, changed on purpose: the page is closed for them) and a plain booster do not hear about it');
 select an.ok((select link = '/roles/?tab=apps' from public.notifications where user_id = an.u('a01') limit 1), 'the message opens the applications tab');
 rollback;

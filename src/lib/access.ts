@@ -34,7 +34,6 @@ export const isPlatformAdmin = (me: Me) => active(me) && me.isPlatform;
 /** owner or admin of a team: a team rank, not a site admin. Paused, like admin rights, until the two-factor code is in. */
 export const isLeader = (me: Me) =>
   active(me) && !me.mfaPending && me.memberships.some((m) => m.role === "owner" || m.role === "admin");
-export const isBooster = (me: Me) => active(me) && me.memberships.some((m) => m.role === "booster");
 /** Everybody in a team can take jobs (job_booster_check, 27_job_board.sql), so a leader who also plays keeps /jobs/. */
 export const takesJobs = (me: Me) => active(me) && me.memberships.length > 0;
 export const isSeller = (me: Me) => active(me) && me.seller === "active";
@@ -59,6 +58,18 @@ export const canBuy = (me: Me): boolean =>
   !!me.owner ||
   ["owner", "admin"].includes(me.role ?? "") ||
   !me.memberships.some((m) => m.role === "booster");
+
+/** The totals on the Orders desk (to collect, collected). Support sees the price of one order, never the totals. */
+export const seesMoney = (me: Me) => has(me, "payments", "payouts", "reports");
+/** Leads a team and has no order permission: gets the team's own list (team_orders, 48), without contacts or prices. */
+export const onlyLeads = (me: Me) => isLeader(me) && !has(me, "orders", "routing", "payments", "payouts", "chat");
+/** What each part of the Orders desk is for (section 5.1). The desk opens on the first one. */
+export type Queue = "check" | "assign" | "unpaid" | "pay";
+export const queuesOf = (me: Me): Queue[] => [
+  ...(has(me, "orders") ? (["check", "assign"] as const) : []),
+  ...(has(me, "payments") ? (["unpaid"] as const) : []),
+  ...(has(me, "payouts") ? (["pay"] as const) : []),
+];
 
 /** Splits, finalizing and payout batches belong to the Payouts permission, not to a team role. */
 export const canPayBoosters = (me: Me): boolean => has(me, "payouts");
@@ -264,12 +275,15 @@ function staffHome(me: Me): string | undefined {
   if (has(me, "chat")) return routes.support();
   return STAFF_PAGES.find((p) => canOpen(p, me));
 }
-/** Payouts without the other order permissions: the Orders desk opens on the orders that are ready to pay. */
-export const onlyPays = (me: Me) => has(me, "payouts") && !has(me, "orders", "routing", "payments");
+/** The part of the Orders desk that opens first. People with several of them start on the whole list. */
+export const firstQueue = (me: Me): Queue | "" => {
+  const q = queuesOf(me);
+  return q.length === 1 ? q[0]! : "";
+};
 
 const HOMES: Record<Workspace, (me: Me) => string | undefined> = {
   staff: staffHome,
-  booster: (me) => (isBooster(me) ? routes.jobs() : undefined),
+  booster: (me) => (takesJobs(me) ? routes.jobs() : undefined),
   seller: (me) => (isSeller(me) ? routes.sell() : undefined),
   client: (me) => (me.signed ? routes.account() : undefined),
 };
@@ -277,6 +291,42 @@ const HOMES: Record<Workspace, (me: Me) => string | undefined> = {
 export const workspacesOf = (me: Me): Workspace[] =>
   (["staff", "booster", "seller", "client"] as const).filter((w) => !!HOMES[w](me));
 export const homeOfWorkspace = (ws: Workspace, me: Me): string | undefined => HOMES[ws](me);
+
+export const WORKSPACE: Record<Workspace, string> = { staff: "Staff", booster: "Booster", seller: "Seller", client: "Client" };
+
+// ── the links of each workspace: the account menu, the side panel and the staff bar ──
+export type MenuLink = { href: string; label: string; icon: string };
+const link = (href: string, label: string, icon: string): MenuLink => ({ href, label, icon });
+export function menuOf(ws: Workspace, me: Me): MenuLink[] {
+  if (ws === "client") return me.signed ? [link(routes.account(), "My orders", "📦")] : [];
+  if (ws === "seller") return isSeller(me) ? [link(routes.sell(), "Sell", "🏷️")] : [];
+  const trust = tabsOf("/trust/", me).find((t) => t === "reviews" || t === "disputes");
+  const all =
+    ws === "booster"
+      ? [link(routes.jobs(), "Jobs", "🧰"), link(routes.myProfile(), "My public profile", "🪪")]
+      : [
+          link(routes.dashboard(), "Orders desk", "📋"),
+          link(routes.hub(), "Team hub", "👥"),
+          link(routes.admin(), "Admin", "🛠️"),
+          link(routes.support(), "Support inbox", "💬"),
+          ...(trust ? [link(routes.trust(trust), "Reviews & problems", "⭐")] : []),
+          link(routes.trust("payments"), "Payments", "💳"),
+          link(routes.roles(), "Members", "🔑"),
+        ];
+  return all.filter((l) => canOpen(l.href, me));
+}
+
+// ── the editing buttons of the staff bar: each one needs the permission its save needs ──
+export const TOOLS = [
+  { key: "edit-site", label: "Site & icons", can: (me: Me) => has(me, "content") },
+  { key: "add-game", label: "+ Game", can: (me: Me) => has(me, "catalog") },
+  { key: "import-catalog", label: "Import catalog", can: (me: Me) => has(me, "catalog") },
+  { key: "teams", label: "Teams", can: (me: Me) => has(me, "teams") },
+  { key: "discounts", label: "Discounts", can: (me: Me) => has(me, "discounts") },
+  { key: "team", label: "Discord & members", can: isPlatformAdmin },
+  { key: "home-sections", label: "Arrange homepage", can: (me: Me) => has(me, "content") },
+] as const;
+export const toolsOf = (me: Me) => TOOLS.filter((t) => t.can(me));
 
 /** The page a person starts on. `last` = the workspace they used last on this device, if they still have it. */
 export function homeFor(me: Me, last?: Workspace | null): string {

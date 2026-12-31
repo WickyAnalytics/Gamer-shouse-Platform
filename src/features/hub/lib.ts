@@ -25,7 +25,8 @@ export type LedgerRow = {
   customer?: string | null;
   run_type?: string | null;
   source?: string | null;
-  total: number;
+  /** null for a team leader (48): the price, the house share and the client stay with the admins */
+  total: number | null;
   currency?: string | null;
   orig_price?: number | null;
   runs: number;
@@ -73,10 +74,12 @@ export type BatchLine = {
 export type Batch = { id: string; code: string; created_at: string; fx_rate: number; note?: string | null; lines: BatchLine[] };
 
 export type SplitState = "todo" | "draft" | "final" | "held" | "paid";
+/** 48: one place to pay. No split: "Pay booster" on the Orders desk. A split: a payout batch here. */
+export const paidOnOrder = (r: LedgerRow) => !!r.hold?.startsWith('Already paid with "Pay booster"');
 export const rstate = (r: LedgerRow): SplitState =>
-  !r.shares.length ? "todo" : r.shares.every((s) => s.paid) ? "paid" : r.locked ? (r.hold ? "held" : "final") : "draft";
+  paidOnOrder(r) ? "paid" : !r.shares.length ? "todo" : r.shares.every((s) => s.paid) ? "paid" : r.locked ? (r.hold ? "held" : "final") : "draft";
 export const STATE: Record<SplitState, [string, string]> = {
-  todo: ["Needs split", "p-unpaid"],
+  todo: ["No split", "p-unpaid"],
   draft: ["Draft", "s-in_progress"],
   final: ["Ready to pay", "plan"],
   held: ["Not payable yet", "p-unpaid"],
@@ -88,7 +91,7 @@ export type CalcOrder = {
   runs?: number | null;
   house_percent?: number | null;
   house?: number | null;
-  total?: number;
+  total?: number | null;
   split_mode?: string | null;
   seats?: number | null;
   leftover_mode?: string | null;
@@ -289,7 +292,7 @@ export function ledgerCsv(rows: LedgerRow[]): string {
     ["Date", "Order", "Service", "Game", "Run type", "Boost from", "Total USD", "Runs", "Booster", "Runs done", "Share USD", "Status"],
   ];
   for (const r of rows) {
-    const base = [day(r.completed_at || r.created_at), r.code, r.service, r.game_name, r.run_type, r.source, (+r.total).toFixed(2), r.runs],
+    const base = [day(r.completed_at || r.created_at), r.code, r.service, r.game_name, r.run_type, r.source, r.total == null ? "" : (+r.total).toFixed(2), r.runs],
       st = STATE[rstate(r)][0];
     if (!r.shares.length) out.push([...base, "", "", "", st]);
     else r.shares.forEach((s) => out.push([...base, s.name, s.done, (+s.share).toFixed(2), s.paid ? "Paid" : st]));

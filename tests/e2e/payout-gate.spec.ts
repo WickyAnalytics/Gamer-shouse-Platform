@@ -78,10 +78,11 @@ test("admin: no payout while the client hasn't confirmed; Ready to pay out after
   ).toBe("1");
   await expect(card.getByRole("button", { name: "Pay booster" })).toBeVisible();
   await expect(card.locator("[data-payout-wait]")).toHaveCount(0);
-  const ready = page.locator("[data-act=ready-to-pay]");
-  await expect(ready).toBeVisible();
+  // 48: the part "Ready to pay out" replaces the old button of the same name
+  const ready = page.locator("[data-queue=pay]");
+  await expect(ready).toContainText("Ready to pay out");
   await ready.click();
-  await expect(page.locator("#dash-stage")).toHaveValue("completed");
+  await expect(ready).toHaveAttribute("aria-pressed", "true");
   await expect(card).toBeVisible();
 });
 

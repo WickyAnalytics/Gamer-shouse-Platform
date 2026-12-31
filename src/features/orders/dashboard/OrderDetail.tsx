@@ -36,14 +36,12 @@ const totalOf = (o: Order) => money(+(+o.total).toFixed(2));
 function Form({
   o,
   events,
-  admin,
   members,
   cb,
   done,
 }: {
   o: Order;
   events: Event[];
-  admin: boolean;
   members: Member[];
   cb: DetailCb;
   done: () => void;
@@ -53,9 +51,12 @@ function Form({
     if (err.current) err.current.textContent = t;
   };
   const items = itemsOf(o);
-  const orders = useCan("orders");
+  const orders = useCan("orders"),
+    payments = useCan("payments");
   const has = (a: StaffAction) => !!cb.actions?.includes(a);
   const canStatus = has("cancel") || has("reopen") || has("start_job");
+  // 48: support and the people who only pay read the order; saving belongs to whoever may change something here
+  const saves = orders || payments || has("take") || has("pass");
   const jobDone = (extra = "") =>
     `Hi ${o.customer_name}! Your order ${o.code} is completed.${o.payment_status === "unpaid" ? " Payment is still due. Let us know how you’d like to pay." : " Thank you!"}${extra}`;
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -65,12 +66,12 @@ function Form({
       patch: Record<string, unknown> = {};
     if (g("#od-status") !== o.status) patch.status = g("#od-status");
     if (g("#od-pay") !== o.payment_status) patch.payment_status = g("#od-pay");
-    if (admin && (g("#od-assign") || null) !== (o.assigned_to || null)) {
+    if ((g("#od-assign") || null) !== (o.assigned_to || null)) {
       const m = members.find((x) => x.user_id === g("#od-assign"));
       patch.assigned_to = m?.user_id || null;
       patch.assigned_name = m?.display_name || null;
     }
-    if (admin && g("#od-team") !== (o.fulfil_team || "")) patch.__team = g("#od-team");
+    if (g("#od-team") !== (o.fulfil_team || "")) patch.__team = g("#od-team");
     if (g("#od-notes") !== (o.staff_notes || "")) patch.staff_notes = g("#od-notes");
     if (patch.status === "in_progress" && !o.assigned_to && !patch.assigned_to) {
       const me = members.find((m) => m.user_id === cb.me);
@@ -275,7 +276,7 @@ function Form({
         </label>
         <label>
           Internal notes (customers never see these)
-          <textarea id="od-notes" rows={3} maxLength={3000} defaultValue={o.staff_notes || ""} />
+          <textarea id="od-notes" rows={3} maxLength={3000} readOnly={!(orders || payments)} defaultValue={o.staff_notes || ""} />
         </label>
         <div>
           <b>History</b>
@@ -316,15 +317,19 @@ function Form({
         <button type="button" className={btn("ghost")} data-cancel onClick={done}>
           Close
         </button>
-        <button className={btn("primary")} type="submit">
-          Save changes
-        </button>
+        {saves ? (
+          <button className={btn("primary")} type="submit">
+            Save changes
+          </button>
+        ) : (
+          <span className="muted">You can read this order, not change it.</span>
+        )}
       </div>
     </form>
   );
 }
 
-export const openOrderDetail = (o: Order, events: Event[], admin: boolean, members: Member[], cb: DetailCb) =>
+export const openOrderDetail = (o: Order, events: Event[], members: Member[], cb: DetailCb) =>
   openDialog<null>(`Order ${o.code}`, (done) => (
-    <Form o={o} events={events} admin={admin} members={members} cb={cb} done={() => done(null)} />
+    <Form o={o} events={events} members={members} cb={cb} done={() => done(null)} />
   ));

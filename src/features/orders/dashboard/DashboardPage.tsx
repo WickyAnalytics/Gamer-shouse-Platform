@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { btn } from "@/components/ui/Button";
@@ -28,12 +27,13 @@ import { useStore } from "@/features/catalog/use-store";
 import { RoleGate } from "@/features/auth/RoleGate";
 import { ToJobs } from "@/features/auth/ToJobs";
 import { useMe } from "@/features/auth/use-me";
-import { canOpen, onlyPays, takesJobs } from "@/lib/access";
+import { canOpen, firstQueue, has, isPlatformAdmin, onlyLeads, queuesOf, seesMoney, takesJobs, type Queue } from "@/lib/access";
 import { withOwnReason } from "@/features/orders/own-reason";
 import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
-import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type DashUi, type Order } from "./lib";
+import { applyFilters, DASH0, inQueue, kpisOf, QUEUE, statsOf, toCSV, type DashUi, type Order } from "./lib";
+import { TeamDesk } from "./TeamDesk";
 import { actsOf, OrderList, OrderTable, type OrderAct } from "./OrderList";
 import { STAFF_STAGE } from "../StageBadge";
 import { guard, orderKeys, ordersQuery, POLL, pollEvery, useOrderAction, useOrderRefresh } from "../api";
@@ -52,7 +52,8 @@ export function DashboardPage() {
   if (!canOpen(routes.dashboard(), me) && takesJobs(me) && !me.mfaPending) return <ToJobs />;
   return (
     <RoleGate path={routes.dashboard()} title="Orders desk">
-      <Dashboard />
+      {/* 48: a team leader reads their own team's list; order rows are for the order permissions */}
+      {onlyLeads(me) ? <TeamDesk /> : <Dashboard />}
     </RoleGate>
   );
 }
@@ -62,7 +63,9 @@ function Dashboard() {
   const auth = useAuth();
   const store = useStore().data;
   const uid = auth.session?.user.id ?? "";
-  const [ui, setUi] = useState<DashUi>(() => (onlyPays(ctx.me) ? { ...DASH0, stage: "completed" } : DASH0));
+  const [ui, setUi] = useState<DashUi>(DASH0);
+  const queues = queuesOf(ctx.me);
+  const [queue, setQueue] = useState<Queue | "">(() => firstQueue(ctx.me));
   const [confirming, setConfirming] = useState(false);
   const orders = useQuery(ordersQuery(uid));
   // admin check and booster payout state per order (20_closeout.sql). Empty until that SQL is run.
@@ -108,7 +111,7 @@ function Dashboard() {
       await refresh();
       toast(`Passed to ${teams.find((t) => t.id === teamId)?.name || "the team"}. They will see it in their Orders.`);
     });
-  const c = { admin: ctx.admin, myTeams: ctx.myTeams, host: ctx.host, proof, acts: actsQ.isSuccess ? acts : undefined };
+  const c = { proof, acts: actsQ.isSuccess ? acts : undefined };
   const onAct = async (a: OrderAct, o: Order) => {
     // proof and admin check (20_closeout.sql): "complete" now means "send proof screenshots"; only an admin completes
     if (a === "complete")
@@ -117,7 +120,7 @@ function Dashboard() {
       });
     if (a === "closeout")
       return guard(async () => {
-        if (await openCloseout(o)) await refresh();
+        if (await openCloseout({ ...o, split: !!acts[o.id]?.payout_wait?.includes("Team hub") })) await refresh();
       });
     // job buttons go through the database's job functions (18_lockdown.sql)
     const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
@@ -163,7 +166,7 @@ function Dashboard() {
       try {
         events = (await loadEvents(supabase(), o.id)) as typeof events;
       } catch {}
-      await openOrderDetail(o, events as never, ctx.admin, members, {
+      await openOrderDetail(o, events as never, members, {
         stage: acts[o.id]?.stage ?? o.stage,
         actions: actsOf(c, o.id),
         refund: acts[o.id]?.refund,
@@ -223,13 +226,13 @@ function Dashboard() {
   };
 
   // filter by the stage the database sent with the buttons (fresher than the list's own copy)
+  const fresh = useMemo(
+    () => list.map((o) => (acts[o.id]?.stage ? { ...o, stage: acts[o.id]!.stage as string } : o)),
+    [list, acts],
+  );
   const rows = useMemo(
-    () =>
-      applyFilters(
-        list.map((o) => (acts[o.id]?.stage ? { ...o, stage: acts[o.id]!.stage as string } : o)),
-        ui,
-      ),
-    [list, ui, acts],
+    () => applyFilters(queue ? fresh.filter((o) => inQueue(queue, o, acts[o.id])) : fresh, ui),
+    [fresh, queue, ui, acts],
   );
   // how many orders are in each stage (the stage filter shows it), and the applicants waiting (27_job_board.sql)
   const stageCount = useMemo(() => {
@@ -241,11 +244,6 @@ function Dashboard() {
     return n;
   }, [list, acts]);
   const applicantsTotal = useMemo(() => Object.values(acts).reduce((t, a) => t + (a.applicants ?? 0), 0), [acts]);
-  // 29 (payout gate): orders whose booster can be paid now (the client confirmed, or the protection period ended)
-  const readyToPay = useMemo(
-    () => Object.values(acts).filter((a) => a.actions.includes("record_payout")).length,
-    [acts],
-  );
   const k = kpisOf(list);
   const set = (p: Partial<DashUi>) => setUi((u) => ({ ...u, ...p }));
   const tile = (v: React.ReactNode, l: string, cls: string) => (
@@ -262,34 +260,22 @@ function Dashboard() {
           <p className="muted">New requests, work in progress and payments in one place.</p>
         </div>
         <div className="dash-actions">
-          {readyToPay ? (
-            <button
-              className={btn("p1 sm")}
-              data-act="ready-to-pay"
-              aria-pressed={ui.stage === "completed"}
-              onClick={() => set({ stage: ui.stage === "completed" ? "" : "completed" })}
-            >
-              Ready to pay out ({readyToPay})
-            </button>
-          ) : null}
-          {ctx.booster ? (
-            <Link className={btn("ghost sm")} href={routes.jobs()} data-act="jobs">
-              Job board
-            </Link>
-          ) : null}
           {can(auth, "orders") ? (
             <button className={btn("ghost sm")} data-act="confirm-many" onClick={() => setConfirming(true)}>
               Confirm for buyers
             </button>
           ) : null}
-          {ctx.admin ? (
-            <>
-              <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>
-                Teams
-              </button>
-              <button className={btn("ghost sm")} data-act="team" onClick={() => void runAdminAction("team")}>
-                Discord &amp; members
-              </button>
+          {has(ctx.me, "teams") ? (
+            <button className={btn("ghost sm")} data-act="teams" onClick={() => void runAdminAction("teams")}>
+              Teams
+            </button>
+          ) : null}
+          {isPlatformAdmin(ctx.me) ? (
+            <button className={btn("ghost sm")} data-act="team" onClick={() => void runAdminAction("team")}>
+              Discord &amp; members
+            </button>
+          ) : null}
+          {has(ctx.me, "orders", "payments") ? (
               <button
                 className={btn("ghost sm")}
                 data-oact="csv"
@@ -305,7 +291,6 @@ function Dashboard() {
               >
                 Export CSV
               </button>
-            </>
           ) : null}
           <div className="seg" role="tablist" aria-label="Layout">
             {(["list", "table"] as const).map((v) => (
@@ -338,11 +323,34 @@ function Dashboard() {
         {tile(k.pending, "New requests", "k-new")}
         {tile(k.working, "In progress", "k-work")}
         {tile(k.waiting, "Waiting for client", "k-wait")}
-        {tile(money(k.due), "To collect", "k-due")}
-        {tile(money(k.paid), "Collected", "k-paid")}
+        {seesMoney(ctx.me) ? (
+          <>
+            {tile(money(k.due), "To collect", "k-due")}
+            {tile(money(k.paid), "Collected", "k-paid")}
+          </>
+        ) : null}
       </div>
+      {queues.length ? (
+        <div className="seg" role="group" aria-label="Work to do" id="dash-queues">
+          <button type="button" className={queue ? "" : "on"} aria-pressed={!queue} data-queue="" onClick={() => setQueue("")}>
+            All orders
+          </button>
+          {queues.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className={queue === q ? "on" : ""}
+              aria-pressed={queue === q}
+              data-queue={q}
+              onClick={() => setQueue(q)}
+            >
+              {QUEUE[q]} ({fresh.filter((o) => inQueue(q, o, acts[o.id])).length})
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div id="dash-stats" className="dash-stats">
-        {statsOf(list, ctx.admin).map((s) => (
+        {statsOf(list, has(ctx.me, "orders", "routing")).map((s) => (
           <button
             key={s.label}
             className={`chip-stat ${s.cls}`}
@@ -350,7 +358,10 @@ function Dashboard() {
             data-status={s.status}
             data-pay={s.pay}
             data-team={s.team}
-            onClick={() => set({ status: s.status, pay: s.pay, team: s.team, view: "active" })}
+            onClick={() => {
+              setQueue("");
+              set({ status: s.status, pay: s.pay, team: s.team, view: "active" });
+            }}
           >
             <b>{s.n}</b>
             <span>{s.label}</span>

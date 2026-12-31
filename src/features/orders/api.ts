@@ -21,6 +21,8 @@ export const orderKeys = {
   /** stage + buttons the database sends for the listed orders (26_order_stage.sql) */
   actions: (uid: string) => ["order-actions", uid] as const,
   members: (uid: string) => ["members", uid] as const,
+  /** the list of a team leader (48) */
+  team: (uid: string) => ["team-orders", uid] as const,
   /** the buyer's track page */
   track: (code: string) => ["track", code] as const,
   mine: (uid: string) => ["my-orders", uid] as const,

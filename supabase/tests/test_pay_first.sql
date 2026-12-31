@@ -42,12 +42,16 @@ select pf.ok((select count(*) from public.orders where code = pf.v('o1')) = 0, '
 select pf.expect_error(format($q$select public.start_job(%L)$q$, pf.v('id1')), 'not paid yet');
 reset role;
 
+-- 48: a direct change that finds no row (the person can't read the order), so nothing is written
+create or replace function pf.no_row(q text) returns void language plpgsql as $$ declare n int; begin execute q; get diagnostics n = row_count; if n <> 0 then raise exception 'expected no row, but % changed: %', n, q; end if; end $$;
+grant execute on function pf.no_row(text) to authenticated;
+
 -- 3. the team leader can't start or complete it either, but can assign it in advance
 select pf.as_user(pf.u('191'));
-select pf.expect_error(format($q$update public.orders set status = 'in_progress' where code = %L$q$, pf.v('o1')), 'not paid yet');
-select pf.expect_error(format($q$update public.orders set status = 'completed' where code = %L$q$, pf.v('o1')), 'not paid yet');
+select pf.no_row(format($q$update public.orders set status = 'in_progress' where code = %L$q$, pf.v('o1')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
+select pf.no_row(format($q$update public.orders set status = 'completed' where code = %L$q$, pf.v('o1')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 select pf.expect_error(format($q$select public.start_job(%L)$q$, pf.v('id1')), 'not paid yet');
-select pf.expect_error(format($q$update public.orders set assigned_to = %L, assigned_name = 'Pay Booster' where code = %L$q$, pf.u('192'), pf.v('o2')), 'Use the order buttons');
+select pf.no_row(format($q$update public.orders set assigned_to = %L, assigned_name = 'Pay Booster' where code = %L$q$, pf.u('192'), pf.v('o2')));   -- 48 (changed on purpose): a leader reads no order row, so a direct edit finds nothing
 reset role;
 select pf.as_user(pf.u('0a')); select public.admin_assign(pf.v('id2')::uuid, pf.u('192'), 'in advance'); reset role;
 select pf.ok((select status = 'pending' from public.orders where code = pf.v('o1')), 'order one still pending');
@@ -84,7 +88,7 @@ select set_config('request.jwt.claims', '', false), set_config('request.jwt.clai
 update public.orders set status = 'completed' where code = pf.v('o1');
 select pf.ok((select status = 'completed' from public.orders where code = pf.v('o1')), 'paid order started and completed');
 select pf.as_user(pf.u('191'));
-select pf.expect_error(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, pf.v('o2')), 'Mark paid');
+select pf.no_row(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, pf.v('o2')));   -- 48: the leader reads no order row
 reset role;
 select pf.as_user(pf.u('0a')); select public.admin_mark_paid(pf.v('id2')::uuid, 'paid by bank transfer'); reset role;
 select pf.ok((select (r->>'ok')::boolean from (select public.discord_order_action(pf.v('id2')::uuid, 'start', '191191191191191191') r) x), 'Discord Start works once paid');

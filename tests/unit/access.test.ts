@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { canBuy, canEditSite, canOpen, canPayBoosters, closedBecause, homeFor, isPublic, safeNext, tabsOf, whoFor, workspacesOf, type Me } from "@/lib/access";
+import { canBuy, canEditSite, canOpen, canPayBoosters, closedBecause, firstQueue, homeFor, homeOfWorkspace, isPublic, menuOf, onlyLeads, queuesOf, safeNext, seesMoney, tabsOf, toolsOf, whoFor, workspacesOf, type Me } from "@/lib/access";
 import { PERMS } from "@/features/auth/types";
 
 const me = (p: Partial<Me> = {}): Me => ({
@@ -175,6 +175,50 @@ describe("homeFor and workspacesOf", () => {
     expect(workspacesOf(WHO.suspended!)).toEqual(["client"]);
     expect(workspacesOf(WHO.guest!)).toEqual([]);
     expect(workspacesOf(me({ seller: "suspended" }))).toEqual(["client"]);
+  });
+});
+
+describe("workspaces (phase 4)", () => {
+  const names = (ws: Parameters<typeof menuOf>[0], w: Me) => menuOf(ws, w).map((l) => l.label);
+  it("everybody in a team has the Booster workspace, because the database lets them take jobs", () => {
+    expect(workspacesOf(WHO.booster!)).toEqual(["booster", "client"]);
+    expect(workspacesOf(WHO.leader!)).toEqual(["staff", "booster", "client"]);
+    expect(workspacesOf(WHO.seller!)).toEqual(["seller", "client"]);
+  });
+  it("each workspace has only its own links, and every link opens", () => {
+    expect(names("client", WHO.owner!)).toEqual(["My orders"]);
+    expect(names("booster", WHO.booster!)).toEqual(["Jobs", "My public profile"]);
+    expect(names("seller", WHO.seller!)).toEqual(["Sell"]);
+    expect(names("staff", WHO.leader!)).toEqual(["Orders desk", "Team hub"]);
+    expect(names("staff", WHO.support!)).toEqual(["Orders desk", "Support inbox", "Reviews & problems"]);
+    expect(names("staff", WHO.payments!)).toEqual(["Orders desk", "Reviews & problems", "Payments"]);
+    expect(names("staff", WHO.owner!)).toEqual(["Orders desk", "Team hub", "Admin", "Support inbox", "Reviews & problems", "Payments", "Members"]);
+    for (const w of Object.values(WHO))
+      for (const ws of ["client", "booster", "seller", "staff"] as const) for (const l of menuOf(ws, w)) expect(canOpen(l.href, w)).toBe(true);
+  });
+  it("a plain client, a guest and a suspended account get no link of another workspace", () => {
+    for (const k of ["client", "guest", "suspended"]) for (const ws of ["booster", "seller", "staff"] as const) expect(menuOf(ws, WHO[k]!)).toEqual([]);
+  });
+  it("every workspace a person has starts on a page they can open", () => {
+    for (const w of Object.values(WHO)) for (const ws of workspacesOf(w)) expect(canOpen(homeOfWorkspace(ws, w)!, w)).toBe(true);
+  });
+  it("the staff bar's tools need the permission their save needs", () => {
+    const tools = (w: Me) => toolsOf(w).map((t) => t.key);
+    expect(tools(WHO.content!)).toEqual(["edit-site", "home-sections"]);
+    expect(tools(WHO.catalog!)).toEqual(["add-game", "import-catalog"]);
+    expect(tools(admin("discounts"))).toEqual(["discounts"]);
+    for (const k of ["leader", "support", "orders", "payments", "payouts", "client", "booster"]) expect(tools(WHO[k]!)).toEqual([]);
+    expect(tools(WHO.owner!)).toHaveLength(7);
+  });
+  it("the Orders desk by permission", () => {
+    expect(queuesOf(WHO.orders!)).toEqual(["check", "assign"]);
+    expect(firstQueue(WHO.payments!)).toBe("unpaid");
+    expect(firstQueue(WHO.payouts!)).toBe("pay");
+    expect(queuesOf(WHO.support!)).toEqual([]);
+    expect(firstQueue(WHO.owner!)).toBe("");
+    expect(Object.keys(WHO).filter((k) => seesMoney(WHO[k]!))).toEqual(["payments", "payouts", "reports", ...FULL]);
+    expect(Object.keys(WHO).filter((k) => onlyLeads(WHO[k]!))).toEqual(["leader"]);
+    expect(onlyLeads(me({ role: "admin", activePerms: ["orders"], memberships: [{ role: "admin" }] }))).toBe(false);
   });
 });
 

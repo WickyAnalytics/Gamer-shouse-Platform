@@ -8,7 +8,7 @@ import { safeUrl } from "@/lib/url";
 import { routes } from "@/lib/routes";
 import { features } from "@/lib/features";
 import { useUi } from "@/lib/ui-store";
-import { canOpen, isPlatformAdmin } from "@/lib/access";
+import { canOpen, has, isPlatformAdmin, menuOf, WORKSPACE } from "@/lib/access";
 import { useSignOut } from "@/features/auth/use-sign-out";
 import { AdminButton } from "@/features/admin/slots";
 import type { Currency } from "@/features/pricing/lib/money";
@@ -16,6 +16,7 @@ import type { Ctx } from "@/features/auth/use-ctx";
 import type { ShellData } from "@/features/catalog/shell";
 import { GlobalSearch } from "./GlobalSearch";
 import { GameTile, popularGames } from "./GameTile";
+import { WorkspaceSwitch } from "./WorkspaceSwitch";
 
 /** Who is signed in, in one word, for the panel header. The database decides what each person may really do. */
 const roleName = (ctx: Ctx) =>
@@ -61,8 +62,6 @@ export function MobileSheetMenu({
 }) {
   const signOut = useSignOut();
   const may = (path: string) => canOpen(path, ctx.me);
-  const works = [routes.dashboard(), routes.hub(), routes.jobs()].some(may);
-  const runs = [routes.admin(), routes.support(), routes.roles()].some(may);
   const open = useUi((u) => u.sheetOpen);
   const setOpen = useUi((u) => u.setSheet);
   const openLogin = useUi((u) => u.openLogin);
@@ -116,59 +115,19 @@ export function MobileSheetMenu({
       <L onPick={close} href={routes.section("faq")} icon="❓">
         FAQ
       </L>
-      <h3 className="sm-h">My stuff</h3>
-      {ctx.signed ? (
-        <L onPick={close} href={routes.account()} icon="📦">
-          My orders
+      <h3 className="sm-h">{ctx.workspaces.length > 1 ? `${WORKSPACE[ctx.ws!]} workspace` : "My stuff"}</h3>
+      <WorkspaceSwitch ctx={ctx} onPick={close} />
+      {ctx.ws
+        ? menuOf(ctx.ws, ctx.me).map((l) => (
+            <L key={l.href} onPick={close} href={l.href} icon={l.icon}>
+              {l.label}
+            </L>
+          ))
+        : null}
+      {!ctx.ws || ctx.ws === "client" ? (
+        <L onPick={close} href={routes.track()} icon="🔎">
+          Track order
         </L>
-      ) : null}
-      <L onPick={close} href={routes.track()} icon="🔎">
-        Track order
-      </L>
-      {works ? (
-        <>
-          <h3 className="sm-h">Work</h3>
-          {may(routes.dashboard()) ? (
-            <L onPick={close} href={routes.dashboard()} icon="📋">
-              Orders desk
-            </L>
-          ) : null}
-          {may(routes.hub()) ? (
-            <L onPick={close} href={routes.hub()} icon="👥">
-              Team hub
-            </L>
-          ) : null}
-          {may(routes.jobs()) ? (
-            <>
-              <L onPick={close} href={routes.jobs()} icon="🧰">
-                Jobs
-              </L>
-              <L onPick={close} href={routes.myProfile()} icon="🪪">
-                My public profile
-              </L>
-            </>
-          ) : null}
-        </>
-      ) : null}
-      {runs ? (
-        <>
-          <h3 className="sm-h">Run the shop</h3>
-          {may(routes.admin()) ? (
-            <L onPick={close} href={routes.admin()} icon="🛠️">
-              Admin
-            </L>
-          ) : null}
-          {may(routes.support()) ? (
-            <L onPick={close} href={routes.support()} icon="💬">
-              Support inbox
-            </L>
-          ) : null}
-          {may(routes.roles()) ? (
-            <L onPick={close} href={routes.roles()} icon="🔑">
-              Members
-            </L>
-          ) : null}
-        </>
       ) : null}
       {!ctx.signed ? signIn : null}
       {discord && (
@@ -198,18 +157,20 @@ export function MobileSheetMenu({
       {ctx.signed ? (
         <>
           <h3 className="sm-h">My account</h3>
-          <L onPick={close} href={routes.account()} icon="👤">
-            Account and orders
-          </L>
+          {ctx.ws === "client" ? (
+            <L onPick={close} href={routes.account()} icon="👤">
+              Account and orders
+            </L>
+          ) : null}
           <L onPick={close} href={routes.twoFactor()} icon="🔒">
             Two-step sign-in
           </L>
-          {may(routes.myProfile()) ? (
+          {ctx.ws === "booster" && may(routes.myProfile()) ? (
             <L onPick={close} href={routes.myProfile()} icon="🎮">
               Booster profile and games
             </L>
           ) : null}
-          {ctx.admin ? (
+          {ctx.admin && has(ctx.me, "content") ? (
             <>
               <h3 className="sm-h">Site settings</h3>
               {/* close the panel first so the editor opens on its own */}

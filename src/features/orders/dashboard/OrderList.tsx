@@ -11,9 +11,6 @@ import { itemsOf, jobRef, type Order } from "./lib";
 // its function would accept the call). The UI only draws them; every action is checked again by its function.
 // proof = closeout state per order id (20_closeout.sql), for the proof badge.
 export type Ctx = {
-  admin: boolean;
-  myTeams: string[];
-  host: string | null;
   proof?: Record<string, CloseoutState>;
   /** order id → actions. undefined while loading; an order missing from it gets no buttons but Details. */
   acts?: Record<

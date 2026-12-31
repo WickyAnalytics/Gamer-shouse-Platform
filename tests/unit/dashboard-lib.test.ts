@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, DASH0, kpisOf, statsOf, toCSV, type Order } from "@/features/orders/dashboard/lib";
+import { applyFilters, DASH0, inQueue, kpisOf, statsOf, toCSV, type Order } from "@/features/orders/dashboard/lib";
 
 const o = (p: Partial<Order>) => ({ id: "1", code: "GH-1", status: "pending", payment_status: "unpaid", total: 10, archived: false, items: [{ title: "Carry", qty: 2 }], customer_name: "Ann", ...p }) as unknown as Order;
 describe("staff dashboard logic (legacy console.js)", () => {
@@ -22,5 +22,20 @@ describe("staff dashboard logic (legacy console.js)", () => {
     expect(csv[1]).toContain('"A ""B"", C"');
     expect(csv[1]).toContain("Team T");
     expect(csv[1]).toMatch(/Carry x2$/);
+  });
+});
+
+describe("the parts of the Orders desk (48)", () => {
+  const o = (p: object) => ({ archived: false, status: "pending", payment_status: "paid", stage: "open", ...p }) as unknown as Order;
+  it("puts each order where its next step is", () => {
+    expect(inQueue("check", o({ stage: "proof_review" }))).toBe(true);
+    expect(inQueue("check", o({ stage: "in_progress" }), { actions: [], release_requested: true })).toBe(true);
+    expect(inQueue("assign", o({ stage: "applied" }))).toBe(true);
+    expect(inQueue("assign", o({ stage: "in_progress" }))).toBe(false);
+    expect(inQueue("unpaid", o({ payment_status: "unpaid" }))).toBe(true);
+    expect(inQueue("unpaid", o({ payment_status: "unpaid", status: "cancelled" }))).toBe(false);
+    expect(inQueue("pay", o({ stage: "completed" }), { actions: ["record_payout"] })).toBe(true);
+    expect(inQueue("pay", o({ stage: "completed" }), { actions: ["view_proof"] })).toBe(false);
+    expect(inQueue("assign", o({ archived: true }))).toBe(false);
   });
 });
