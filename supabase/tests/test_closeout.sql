@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists tc; grant usage on schema tc to anon, authenticated, service_role;
 create or replace function tc.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin
@@ -81,7 +83,7 @@ select tc.expect_error(format($q$select public.submit_job_proof(%L, array[%L])$q
 select tc.expect_error(format($q$select public.submit_job_proof(%L, array[%L])$q$, tc.v('id1'), tc.v('id1') || '/work/missing.png'), 'not found');
 select public.submit_job_proof(tc.v('id1')::uuid, array[tc.v('id1') || '/work/one.png'], 'boss killed');
 select tc.ok((select work_state = 'submitted' and payee_user = tc.u('202') and not checked from public.order_closeout where order_id = tc.v('id1')::uuid), 'proof waiting for check');
-select tc.ok((select status = 'in_progress' from public.orders where id = tc.v('id1')::uuid), 'still in progress');
+select tc.ok((select j->>'status' = 'in_progress' from jsonb_array_elements(public.my_jobs()) j where j->>'id' = tc.v('id1')), 'still in progress');
 select tc.ok(jsonb_array_length(public.order_closeout_get(tc.v('id1')::uuid)->'proofs') = 1, 'the booster sees their proof');
 select tc.expect_error($q$insert into public.order_closeout(order_id) values (gen_random_uuid())$q$, 'permission denied');
 select tc.expect_error(format($q$update public.order_closeout set checked = true where order_id = %L$q$, tc.v('id1')), 'permission denied');

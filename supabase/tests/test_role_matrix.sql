@@ -1,4 +1,5 @@
 -- Who may do what (roles and routing). Grows phase by phase. Phase 1: 46_roles_money_and_permissions.sql.
+-- Phase 2: 47_buyer_key_and_booster_privacy.sql (section 6 at the end).
 -- Every "must not" is tried by calling the function or the table directly, never through a button.
 -- Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
@@ -274,4 +275,188 @@ select rm.as_user(rm.u('a02')); select public.review_order_proof(rm.id('p1'), tr
 select rm.as_user(rm.u('a04')); do $$ begin execute rm.pay('p1'); end $$;
 select rm.as_db();
 select rm.ok((rm.o('p1')).stage = 'paid_out', 'order, pay, apply, accept, start, proof, check, confirm, payout');
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- 6. Phase 2 (47): the buyer key of guest orders, and what a booster receives
+-- ═══════════════════════════════════════════════════════════════════════
+create or replace function rm.key(k text) returns void language sql as $$ select set_config('request.headers', case when k is null then '' else json_build_object('x-order-key', rpad(k, 43, 'x'))::text end, false) $$;
+create or replace function rm.guest(k text) returns void language plpgsql as $$
+begin reset role; perform rm.key(k); perform set_config('request.jwt.claim.sub', '', false); perform set_config('request.jwt.claims', '{"role":"anon"}', false); set role anon; end $$;
+create or replace function rm.me(uid uuid, k text default null) returns void language plpgsql as $$ begin perform rm.as_user(uid); perform rm.key(k); end $$;
+create or replace function rm.code(k text) returns text language sql stable security definer set search_path = public as $$ select code from public.orders where id = rm.id(k) $$;
+create or replace function rm.keys(k text) returns text language sql stable security definer set search_path = public as $$ select key_hash from public.order_keys where order_id = rm.id(k) $$;
+create or replace function rm.set_id(k text, c text) returns void language sql security definer set search_path = public as $$ insert into rm.box select k, id::text from public.orders where code = c $$;
+create or replace function rm.finish(k text, who text) returns void language plpgsql as $$
+begin
+  perform rm.as_db(); perform rm.key(null);
+  update public.orders set payment_status = 'paid' where id = rm.id(k);
+  update public.orders set assigned_to = rm.u(who), assigned_name = 'Bo Smith' where id = rm.id(k);
+  update public.orders set status = 'in_progress' where id = rm.id(k);
+  insert into public.order_closeout(order_id, payee_user, payee_name, work_state, submitted_at, checked, checked_at) values (rm.id(k), rm.u(who), 'Bo Smith', 'checked', now(), true, now());
+  update public.orders set status = 'completed' where id = rm.id(k);
+end $$;
+grant execute on all functions in schema rm to anon, authenticated, service_role;
+grant select on rm.box to anon, authenticated;
+
+insert into auth.users(id, email, email_confirmed_at) values (rm.u('c03'), 'c03@rm.test', now());
+-- a guest orders with a key; only its hash is kept
+select rm.guest('buyer1');
+insert into rm.box select 'cg1', public.create_order((select slug from public.teams where is_host), 'wow', 'Gina Guest', 'gina#1', 'gina@rm.test', '[]', 'boost my character please', 'upfront');
+select rm.set_id('g1', rm.v('cg1'));
+select rm.as_db();
+select rm.ok(rm.keys('g1') = public.chat_hash(rpad('buyer1', 43, 'x')) and length(rm.keys('g1')) = 64, 'the hash of the key is stored, not the key');
+alter table public.orders disable trigger user; update public.orders set total = 50, items = '[{"title":"Raid","qty":1,"price":50}]' where id = rm.id('g1'); alter table public.orders enable trigger user;
+select rm.guest('buyer1');
+select rm.fails('nobody reads the keys', 'select * from public.order_keys', 'permission denied');
+select rm.fails('nor calls the helpers', format('select public.order_key_ok(%L)', rm.id('g1')), 'permission denied');
+select public.post_order_message(rm.v('cg1'), 'hello team');
+select rm.ok(public.order_view_code(rm.v('cg1'))->>'total' = '50' and (public.order_view_code(rm.v('cg1'))->>'can_act')::boolean and jsonb_array_length(public.order_chat(rm.v('cg1'))) = 1, 'guest with the key: the whole order and the chat');
+select public.set_order_login(rm.v('cg1'), 'gina.login', 'pw1');
+select rm.ok((public.order_login_state(rm.v('cg1'))->>'has')::boolean, 'guest with the key: game login');
+select rm.ok(public.order_payments(rm.v('cg1')) ? 'can_pay', 'guest with the key: payments');
+
+-- the code alone (a visitor, a wrong key, a short key): game, stage and dates
+do $$ declare k text; v jsonb; begin
+  foreach k in array array[null, 'other'] loop
+    perform rm.guest(k); v := public.order_view_code(rm.v('cg1'));
+    perform rm.ok((v->>'limited')::boolean and v->>'stage' = 'awaiting_payment' and v ? 'created_at' and not (v ?| array['items', 'total', 'assigned_name', 'notes', 'category', 'team', 'payment_status', 'discount_code']), 'code alone: the small view');
+    perform rm.ok(v->'actions' = '[]'::jsonb and v->'timeline' = 'null'::jsonb and v::text !~* 'gina', 'code alone: no action, no name');
+    perform rm.ok(not (public.track_order(rm.v('cg1')) ?| array['items', 'total']) and public.order_chat(rm.v('cg1')) = '[]'::jsonb, 'code alone: no chat, no price');
+    perform rm.fails('code alone: write in the chat', format('select public.post_order_message(%L, ''hi'')', rm.v('cg1')), 'private link');
+    perform rm.fails('code alone: login', format('select public.set_order_login(%L, ''a'', ''b'')', rm.v('cg1')), 'private link');
+    perform rm.fails('code alone: login state', format('select public.order_login_state(%L)', rm.v('cg1')), 'private link');
+    perform rm.fails('code alone: delete login', format('select public.delete_order_login(%L)', rm.v('cg1')), 'private link');
+    perform rm.fails('code alone: payments', format('select public.order_payments(%L)', rm.v('cg1')), 'not found');
+    perform rm.fails('code alone: pay', format('select public.payment_start(%L, ''paypal'')', rm.v('cg1')), 'not found');
+    perform rm.fails('code alone: report', format('select public.open_dispute(%L, ''other'', ''something went wrong here'')', rm.v('cg1')), 'not found');
+  end loop; end $$;
+select rm.as_db(); select rm.key(null); select set_config('request.headers', '{"x-order-key":"short"}', false);
+select rm.ok(public.order_key_sent() is null, 'a short key is no key');
+
+-- the booster of the job, even with the code, and even with the key
+select rm.finish('g1', 'b01');
+select rm.me(rm.u('b01'));
+select rm.fails('booster confirms their own job', format('select public.confirm_order(%L)', rm.v('cg1')), 'private link');
+select rm.fails('booster reviews it', format('select public.submit_review(%L, 5, ''great'')', rm.v('cg1')), 'not found');
+select rm.fails('booster claims it', format('select public.claim_order(%L)', rm.v('cg1')), 'work on this order');
+select rm.me(rm.u('b01'), 'buyer1');
+select rm.fails('booster with the key: confirm', format('select public.confirm_order(%L)', rm.v('cg1')), 'private link');
+select rm.fails('booster with the key: claim', format('select public.claim_order(%L)', rm.v('cg1')), 'work on this order');
+select rm.ok((public.order_view_code(rm.v('cg1'))->>'limited')::boolean, 'booster with the key: the small view');
+select rm.me(rm.u('b02'), 'buyer1');
+select rm.fails('any booster: claim', format('select public.claim_order(%L)', rm.v('cg1')), 'can.t buy');
+-- a visitor with the code, another client
+select rm.guest(null); select rm.fails('visitor confirms', format('select public.confirm_order(%L)', rm.v('cg1')), 'private link');
+select rm.me(rm.u('c03')); select rm.fails('another client claims with the code', format('select public.claim_order(%L)', rm.v('cg1')), 'private link');
+select rm.ok(not (public.order_view_code(rm.v('cg1'))->>'can_claim')::boolean, 'and is not offered to');
+-- the guest with the key
+select rm.guest('buyer1');
+select rm.ok(public.order_view_code(rm.v('cg1'))->'actions' ?& array['confirm', 'review', 'open_dispute'], 'guest with the key: confirm, review, report');
+select public.confirm_order(rm.v('cg1')); select public.submit_review(rm.v('cg1'), 5, 'very good work');
+select rm.as_db(); select rm.ok((rm.o('g1')).client_confirmed_at is not null, 'the guest confirmed it');
+
+-- an order without a key: the confirmed e-mail opens it, a key sent later does not
+select rm.key(null);
+insert into public.orders(code, team_id, game, game_name, customer_name, email, items, total, payment_status) values ('RM-OLD00', rm.id('host'), 'wow', 'World of Warcraft', 'Old Guest', ' C03@rm.test ', '[{"title":"Raid","qty":1,"price":10}]', 10, 'paid'),
+  ('RM-OLD01', rm.id('host'), 'wow', 'World of Warcraft', 'Lost Guest', 'typo@rm.test', '[{"title":"Raid","qty":1,"price":10}]', 10, 'paid');
+select rm.set_id('old0', 'RM-OLD00'); select rm.set_id('old1', 'RM-OLD01');
+select rm.guest('buyer1'); select rm.fails('old order: a key does not help', 'select public.set_order_login(''RM-OLD00'', ''a'', ''b'')', 'private link');
+select rm.me(rm.u('c01')); select rm.fails('somebody else claims it', 'select public.claim_order(''RM-OLD00'')', 'private link');
+select rm.me(rm.u('c03')); select rm.ok((public.order_view_code('RM-OLD00')->>'can_claim')::boolean, 'the e-mail of the order: offered');
+select public.claim_order('RM-OLD00'); select rm.ok((public.order_view_code('RM-OLD00')->>'mine')::boolean, 'and it is in their account');
+-- an admin attaches an order after checking
+select rm.me(rm.u('c03')); select rm.fails('a client attaches', format('select public.admin_attach_order(%L, ''c03@rm.test'', ''it is mine'')', rm.id('old1')), 'Orders permission');
+select rm.me(rm.u('a06')); select rm.fails('support attaches', format('select public.admin_attach_order(%L, ''c03@rm.test'', ''checked it'')', rm.id('old1')), 'Orders permission');
+select rm.me(rm.u('d01')); select rm.fails('a leader attaches', format('select public.admin_attach_order(%L, ''c03@rm.test'', ''checked it'')', rm.id('old1')), 'Orders permission');
+select rm.me(rm.u('a02'));
+select rm.fails('no reason', format('select public.admin_attach_order(%L, ''c03@rm.test'', '''')', rm.id('old1')), 'how you checked');
+select rm.fails('to themselves', format('select public.admin_attach_order(%L, ''a02@rm.test'', ''checked it'')', rm.id('old1')), 'yourself');
+select rm.fails('to a booster', format('select public.admin_attach_order(%L, ''b02@rm.test'', ''checked it'')', rm.id('old1')), 'booster account');
+select rm.fails('unknown e-mail', format('select public.admin_attach_order(%L, ''no@rm.test'', ''checked it'')', rm.id('old1')), 'No confirmed account');
+select public.admin_attach_order(rm.id('old1'), 'C03@rm.test', 'sent the payment screenshot');
+select rm.as_db(); select rm.ok((rm.o('old1')).client_id = rm.u('c03') and rm.log('old1', 'attached') = 1 and rm.audits('order.attach') = 1, 'attached, in the history and the audit log');
+select rm.me(rm.u('a02')); select rm.fails('twice', format('select public.admin_attach_order(%L, ''c01@rm.test'', ''checked it'')', rm.id('old1')), 'already belongs');
+
+-- an order of an account: the code or a key gives others the small view; staff who read orders see it, without acting
+select rm.new('s9', 'open');
+select rm.guest('buyer1'); select rm.ok((public.order_view_code(rm.code('s9'))->>'limited')::boolean, 'account order: visitor');
+select rm.me(rm.u('c03')); select rm.ok((public.order_view_code(rm.code('s9'))->>'limited')::boolean, 'account order: another client');
+select rm.me(rm.u('c01')); select rm.ok(public.order_view_code(rm.code('s9'))->>'total' = '100', 'account order: its client');
+select rm.me(rm.u('a02')); select rm.ok(public.order_view_code(rm.code('s9'))->>'total' = '100' and not (public.order_view_code(rm.code('s9'))->>'can_act')::boolean, 'account order: Orders admin reads only');
+
+-- a custom link keeps the key of the guest who took it
+select rm.me(rm.u('b01')); insert into rm.box select 'tokq', public.custom_offer_create('Two raids', null, null, 20)->>'token';
+select rm.guest('buyer2'); insert into rm.box select 'cq1', public.custom_offer_accept(rm.v('tokq'), 'Quinn', 'q#1', null); select rm.set_id('q1', rm.v('cq1'));
+select rm.ok((public.order_view_code(rm.v('cq1'))->>'can_act')::boolean, 'custom link: the guest has the key');
+select rm.me(rm.u('b01')); select rm.ok(position(rm.v('cq1') in public.custom_offers_mine()::text) = 0, 'custom link: the booster does not get the order code');
+select rm.ok((select j->'client' = 'null'::jsonb from jsonb_array_elements(public.my_jobs()) j where j->>'id' = rm.id('q1')::text), 'unpaid: no client name yet');
+
+-- an order staff made in a guest's chat: that chat gets the key, once
+select rm.as_db(); select rm.key(null);
+insert into public.chat_threads(guest_name, guest_email, token_hash) values ('Chat Guest', 'cg@rm.test', public.chat_hash('tokentoken')); insert into rm.box select 'ct', id::text from public.chat_threads where guest_email = 'cg@rm.test';
+insert into public.orders(code, team_id, game_name, customer_name, items, total) values ('RM-CHT00', rm.id('host'), 'WoW', 'Chat Guest', '[{"title":"Raid","qty":1,"price":10}]', 10); select rm.set_id('ch', 'RM-CHT00');
+select rm.guest('buyer3'); select rm.ok(not public.chat_order_key(rm.id('ct'), 'tokentoken', 'RM-CHT00'), 'not made in this chat: no key');
+select rm.as_db(); insert into public.chat_events(thread_id, kind, detail) values (rm.id('ct'), 'order_created', '{"code":"RM-CHT00"}');
+select rm.guest('buyer3'); select rm.fails('wrong chat token', format('select public.chat_order_key(%L, ''nope'', ''RM-CHT00'')', rm.id('ct')), 'not found');
+select rm.ok(public.chat_order_key(rm.id('ct'), 'tokentoken', 'RM-CHT00'), 'the chat that got the order');
+select rm.ok((public.order_view_code('RM-CHT00')->>'can_act')::boolean, 'and now the key opens it');
+select rm.guest('thief'); select rm.ok(not public.chat_order_key(rm.id('ct'), 'tokentoken', 'RM-CHT00'), 'a second key is refused');
+
+-- ═══ what a booster receives ═══
+select rm.new('j1', 'assigned'); select rm.as_db();
+alter table public.orders disable trigger user; update public.orders set customer_name = 'Carla Client', discord = 'carla#9', notes = 'EU server' where id = rm.id('j1'); alter table public.orders enable trigger user;
+insert into public.order_messages(order_id, team_id, sender, sender_name, body) values (rm.id('j1'), rm.id('host'), 'client', 'Carla Client', 'are you there?');
+select rm.me(rm.u('b01'));
+create temp table t_job as select j from jsonb_array_elements(public.my_jobs()) j where j->>'id' = rm.id('j1')::text;
+select rm.ok((select array_agg(k order by k) from t_job, jsonb_object_keys(j) k) = array['actions', 'category', 'chat', 'client', 'completed_at', 'created_at', 'earnings', 'game', 'game_name', 'id', 'lines', 'notes', 'payout', 'ref', 'release_request', 'runs', 'seats', 'stage', 'status'], 'my_jobs: a fixed list of fields');
+select rm.ok((select j->>'client' = 'Carla' and j->>'notes' = 'EU server' and not (j->'lines'->0 ? 'price') from t_job), 'first name, notes, lines without prices');
+select rm.ok(public.my_jobs()::text !~* 'c@rm.test|carla#9|Carla Client|RM-J1', 'no e-mail, Discord, full name or code');
+select rm.ok(not exists (select 1 from public.orders where client_id is distinct from rm.u('b01')), 'no order rows');
+select rm.ok(not exists (select 1 from public.order_messages) and not exists (select 1 from public.order_events), 'no message or event rows');
+select rm.ok(public.order_view(rm.id('j1')) is null and public.order_views(array[rm.id('j1')]) = '[]'::jsonb, 'nothing from order_view(s)');
+select rm.fails('inner helper: read an order', format('select public.admin_order_lock(%L)', rm.id('j1')), 'permission denied');
+select rm.ok(not has_function_privilege('authenticated', 'public.admin_order_event(public.orders,text,text)', 'execute'), 'inner helper: write history');
+select rm.fails('booster: hub ledger', format('select public.team_ledger(%L)', rm.id('host')), 'Not allowed');
+select rm.ok(public.job_chat(rm.id('j1'))->'messages'->0->>'name' = 'Carla' and (public.job_chat(rm.id('j1'))->>'open')::boolean, 'the chat of their job, first name only');
+select public.job_chat_post(rm.id('j1'), 'yes, starting now');
+select rm.ok(jsonb_array_length(public.job_history(rm.id('j1'))) = 1 and public.job_history(rm.id('j1'))::text !~* 'paid|carla|\$', 'history: since the job is theirs, no payment');
+select public.start_job(rm.id('j1'));
+select rm.as_db(); select rm.key(null); select rm.guest(null); select rm.me(rm.u('c01'));
+select rm.ok(jsonb_array_length(public.order_chat(rm.code('j1'))) = 2, 'the client reads the answer');
+select public.set_order_login(rm.code('j1'), 'carla.login', 'pw2');
+select rm.me(rm.u('b01')); select rm.ok(public.view_order_login(rm.id('j1'))->>'login' = 'carla.login', 'game login while in progress');
+select rm.ok(jsonb_array_length(public.order_login_status(rm.id('j1'))->'views') = 1, 'and the view is logged');
+-- another booster, a leader, a client
+do $$ declare w text; begin foreach w in array array['b02', 'c03', 'd01'] loop perform rm.me(rm.u(w));
+  perform rm.fails(w || ': job chat', format('select public.job_chat(%L)', rm.id('j1')), 'not yours');
+  perform rm.fails(w || ': job chat write', format('select public.job_chat_post(%L, ''x'')', rm.id('j1')), 'not yours');
+  perform rm.fails(w || ': job history', format('select public.job_history(%L)', rm.id('j1')), 'not yours');
+  perform rm.fails(w || ': game login', format('select public.view_order_login(%L)', rm.id('j1')), 'Only the booster'); end loop; end $$;
+select rm.guest(null); select rm.fails('visitor: my_jobs', 'select public.my_jobs()', 'permission denied');
+-- suspended: no client data at all
+select rm.as_db(); insert into public.account_status(user_id, reason) values (rm.u('b01'), 'test');
+select rm.me(rm.u('b01'));
+select rm.ok(public.my_jobs() = '[]'::jsonb, 'suspended: no jobs');
+select rm.fails('suspended: chat', format('select public.job_chat(%L)', rm.id('j1')), 'suspended');
+select rm.fails('suspended: login', format('select public.view_order_login(%L)', rm.id('j1')), 'suspended');
+select rm.fails('suspended: login status', format('select public.order_login_status(%L)', rm.id('j1')), 'Not allowed');
+select rm.as_db(); delete from public.account_status where user_id = rm.u('b01');
+-- finished: the chat closes; after 30 days the job is gone
+select rm.new('j2', 'confirmed'); select rm.me(rm.u('b01'));
+select rm.ok(not (public.job_chat(rm.id('j2'))->>'open')::boolean, 'finished: the chat is closed');
+select rm.fails('finished: no writing', format('select public.job_chat_post(%L, ''hi'')', rm.id('j2')), 'while you work');
+select rm.ok((public.my_earnings()->>'ready')::numeric > 0 and public.my_earnings() ? 'waiting', 'earnings: ready and waiting');
+select rm.as_db(); update public.orders set completed_at = now() - interval '31 days' where id = rm.id('j2');
+select rm.me(rm.u('b01')); select rm.ok(not exists (select 1 from jsonb_array_elements(public.my_jobs()) j where j->>'id' = rm.id('j2')::text), '30 days later: gone from my_jobs');
+select rm.fails('30 days later: history', format('select public.job_history(%L)', rm.id('j2')), 'not yours');
+-- orders they placed as a client before they became a booster
+select rm.as_db(); insert into public.orders(code, team_id, game_name, customer_name, client_id, items, total, imported) values ('RM-BUY00', rm.id('host'), 'WoW', 'Bo', rm.u('b01'), '[]', 10, true);
+select rm.me(rm.u('b01')); select rm.ok((select count(*) from public.orders) = 1 and jsonb_array_length(public.my_orders()) = 1, 'their own old order stays readable');
+-- the team leader still has the hub and the board
+select rm.me(rm.u('d01')); select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and exists (select 1 from public.orders), 'team leader: hub and orders');
+
+-- Discord: the job reference, never the order code
+select rm.as_db();
+select rm.ok(public.discord_order_payload(rm.id('j1'))->'message' is not null and position(rm.code('j1') in (public.discord_order_payload(rm.id('j1'))->'message')::text) = 0
+  and position(public.job_ref(rm.id('j1')) in (public.discord_order_payload(rm.id('j1'))->'message')::text) > 0 and public.discord_order_payload(rm.id('j1'))->>'order_id' = rm.id('j1')::text, 'Discord: J-reference in the text, the id for the bot');
 rollback;

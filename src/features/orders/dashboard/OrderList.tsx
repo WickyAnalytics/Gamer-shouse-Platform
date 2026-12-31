@@ -4,7 +4,7 @@ import type { CloseoutState, OrderStage, StaffAction } from "@/lib/supabase/rpc/
 import { StageBadge } from "../StageBadge";
 import { money } from "@/features/pricing/lib/money";
 import { ago, fmt, PAY, STATUS } from "../types";
-import { itemsOf, type Order } from "./lib";
+import { itemsOf, jobRef, type Order } from "./lib";
 
 // Order cards and table for the staff (legacy console.renderOrderList). The buttons come from the database:
 // order_views (26_order_stage.sql) lists, per order, the actions the signed-in person can do right now (each one only when
@@ -212,6 +212,9 @@ export function OrderList({
           <article key={o.id} className={`ord st-${o.status} ${o.archived ? "arch" : ""}`} data-oid={o.id}>
             <header>
               <b className="code">{o.code}</b>
+              <span className="muted" title="Job reference: boosters and Discord see this, not the order code">
+                {jobRef(o.id)}
+              </span>
               <StageBadge stage={stage} who="staff" />
               <span className={`badge s-${o.status}`}>{STATUS[o.status as keyof typeof STATUS]}</span>
               <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>
@@ -306,7 +309,7 @@ export function OrderTable(props: React.ComponentProps<typeof OrderList>) {
                 <td data-label="Order">
                   <b className="code">{o.code}</b>
                   <span className="sub" title={fmt(o.created_at)}>
-                    {ago(o.created_at)}
+                    {jobRef(o.id)} · {ago(o.created_at)}
                   </span>
                 </td>
                 <td data-label="Customer">

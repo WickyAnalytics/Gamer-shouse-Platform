@@ -208,7 +208,7 @@ select rd.ok(public.order_view(rd.id('e1'))->'actions' ? 'confirm_for_buyer', 'a
 select rd.expect('a reason is required', format('select public.admin_confirm_for_buyer(%L, %L)', rd.id('e1'), ' '), 'why you confirm');
 select rd.as_user(rd.u('b01'));
 select rd.expect('a booster cannot', format('select public.admin_confirm_for_buyer(%L, %L)', rd.id('e1'), 'please'), 'Orders permission');
-select rd.ok(not (public.order_view(rd.id('e1'))->'actions' ? 'confirm_for_buyer'), 'and has no button');
+select rd.ok(public.order_view(rd.id('e1')) is null, 'and gets nothing from order_view (47)');
 select rd.as_user(rd.u('c01'));
 select rd.expect('nor the buyer through this door', format('select public.admin_confirm_for_buyer(%L, %L)', rd.id('e1'), 'please'), 'Orders permission');
 select rd.order('e2', 'started');

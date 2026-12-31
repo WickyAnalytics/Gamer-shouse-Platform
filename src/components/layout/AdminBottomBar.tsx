@@ -28,7 +28,7 @@ export function AdminBottomBar() {
     ["owner", "admin"].includes(a.role) &&
     store?.catalog.source === "empty" &&
     !store.catalog.teamMissing;
-  const noAccess = signed && !c.staff && a.profile?.account_type === "team";
+  const noAccess = signed && !c.staff && !c.booster && a.profile?.account_type === "team";
   const orders = useQuery(ordersQuery(a.session?.user.id ?? "", c.staff));
   if (!(c.staff || needImport || noAccess)) return null;
 

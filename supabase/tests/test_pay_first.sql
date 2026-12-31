@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists pf; grant usage on schema pf to anon, authenticated, service_role;
 create or replace function pf.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin
@@ -105,12 +107,13 @@ select pf.as_anon();
 insert into pf.box values ('o3', public.create_order('gamers-house', 'wow', 'Old Client', 'oc#1', null, '[]', 'older order please', 'after'));
 reset role;
 alter table public.orders enable trigger orders_pay_first_new;
+insert into pf.box select 'id3', id::text from public.orders where code = pf.v('o3');
 select pf.ok((select payment_plan = 'after' from public.orders where code = pf.v('o3')), 'older order keeps pay after');
 -- (27: the booster gets it from an admin; an unpaid pay-after order is not on the job board, which lists paid orders only)
 select pf.as_user(pf.u('0a')); select public.admin_assign((select id from public.orders where code = pf.v('o3')), pf.u('192'), 'picked'); reset role;
 select pf.as_user(pf.u('192'));
-select pf.ok((select count(*) from public.orders where code = pf.v('o3')) = 1, 'older unpaid order visible once assigned');
-select public.start_job((select id from public.orders where code = pf.v('o3')));
+select pf.ok(exists (select 1 from jsonb_array_elements(public.my_jobs()) j where j->>'id' = pf.v('id3')), 'older unpaid order in My jobs once assigned');   -- 47: through my_jobs, not the row
+select public.start_job(pf.v('id3')::uuid);
 reset role;
 select pf.ok((select status = 'in_progress' from public.orders where code = pf.v('o3')), 'older pay-after order starts unpaid');
 

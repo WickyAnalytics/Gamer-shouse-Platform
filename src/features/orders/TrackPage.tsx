@@ -17,7 +17,9 @@ import { OrderCard } from "./OrderCard";
 import { VaultBox } from "./VaultForm";
 import { MarketPanel } from "./MarketPanel";
 import { isMarketCode } from "@/lib/supabase/rpc/market";
-import { loadSaved } from "./saved";
+import { loadSaved, SHOWN } from "./saved";
+import { PrivateLink } from "./PrivateLink";
+import { keyFor, keyInHash, saveKey } from "@/lib/order-keys";
 import { ago, type ClientOrder, type OrderPay } from "./types";
 
 // Shown after PayPal / NOWPayments send the client back (old #/track/<code>/<result>)
@@ -33,10 +35,23 @@ async function fetchOrder(code: string): Promise<ClientOrder | null> {
   const auth = useAuth.getState();
   if (!auth.team) await auth.loadTeam();
   // 26_order_stage.sql adds the stage and the buttons; before it runs, the old function still answers
-  const o = await orderViewCode<ClientOrder>(code).catch((e: Error) =>
-    /order_view_code|function|schema cache/i.test(e.message) ? trackOrder<ClientOrder>(code) : Promise.reject(e),
-  );
-  if (o && o.can_act !== false && o.payment_status === "unpaid" && o.status !== "cancelled")
+  const view = () =>
+    orderViewCode<ClientOrder>(code).catch((e: Error) =>
+      /order_view_code|function|schema cache/i.test(e.message) ? trackOrder<ClientOrder>(code) : Promise.reject(e),
+    );
+  // a private link (…#k=KEY): this browser keeps the key and the address bar loses it. A wrong key never replaces a good one.
+  const linkKey = keyInHash(location.hash);
+  const before = keyFor(code);
+  if (linkKey) {
+    saveKey(code, linkKey);
+    history.replaceState(history.state, "", location.pathname + location.search);
+  }
+  let o = await view();
+  if (linkKey && before && before !== linkKey && (!o || o.limited)) {
+    saveKey(code, before);
+    o = await view();
+  }
+  if (o && !o.limited && o.can_act !== false && o.payment_status === "unpaid" && o.status !== "cancelled")
     o.pay = await orderPayments<OrderPay>(code).catch(() => null);
   return o;
 }
@@ -58,7 +73,7 @@ export function TrackPage() {
     // refresh the status every 20 s until the order is finished (the vault form keeps what is typed in it)
     refetchInterval: (qq) => {
       const o = qq.state.data;
-      return o && o.status !== "completed" && o.status !== "cancelled" ? POLL.normal : false;
+      return o && !o.completed_at && o.status !== "completed" && o.status !== "cancelled" ? POLL.normal : false;
     },
   });
   useEffect(() => {
@@ -70,6 +85,15 @@ export function TrackPage() {
   useEffect(() => {
     if (input.current && code) input.current.value = code;
   }, [code]);
+  // the same page opened again with another private link: only the part after # changes, so nothing reloads by itself
+  const { refetch } = q;
+  useEffect(() => {
+    const on = () => {
+      if (keyInHash(location.hash)) void refetch();
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, [refetch]);
   const o = q.data;
   const error = q.isError
     ? (q.error as Error).message
@@ -80,7 +104,9 @@ export function TrackPage() {
   return (
     <div className="wrap narrow track" style={{ minHeight: "70vh" }}>
       <h1>Track your order</h1>
-      <p className="lead">Enter the order number you received when you placed it.</p>
+      <p className="lead">
+        Open the private link you got when you ordered, or sign in. The order number alone shows only the status.
+      </p>
       <form
         id="track-form"
         className="track-form"
@@ -113,17 +139,18 @@ export function TrackPage() {
           o={o}
           discord={shell.site.discord}
           refresh={() => q.refetch()}
-          market={isMarketCode(o.code) ? <MarketPanel o={o} refresh={() => q.refetch()} /> : undefined}
+          market={isMarketCode(o.code) && !o.limited ? <MarketPanel o={o} refresh={() => q.refetch()} /> : undefined}
         />
       ) : null}
-      {o && !isMarketCode(o.code) && (o.status === "pending" || o.status === "in_progress") ? (
+      {o && !o.limited && !o.mine ? <PrivateLink key={o.code} code={o.code} /> : null}
+      {o && !o.limited && !isMarketCode(o.code) && (o.status === "pending" || o.status === "in_progress") ? (
         <VaultBox key={o.code} code={o.code} />
       ) : null}
       {list.length ? (
         <div className="saved">
           <h3>Your recent orders</h3>
           <ul>
-            {list.map((s) => (
+            {list.slice(0, SHOWN).map((s) => (
               <li key={s.code}>
                 <Link href={routes.track(s.code)}>{s.code}</Link>{" "}
                 <span className="muted">

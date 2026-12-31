@@ -8,5 +8,8 @@ export async function signIn(page: Page, email = OWNER_EMAIL) {
   await f.locator("[name=email]").fill(email);
   await f.locator("[name=password]").fill("any-password");
   await f.locator("[type=submit]").click();
-  await expect(page.locator("#admin-bar")).toBeVisible({ timeout: 15_000 });
+  // the account button is there for everybody who is signed in (a plain booster has no staff bar, 47); the owner's bar
+  // shows once the role is loaded
+  await expect(page.locator("#acct-btn")).toBeAttached({ timeout: 15_000 }); // hidden on phones
+  if (email === OWNER_EMAIL) await expect(page.locator("#admin-bar")).toBeVisible({ timeout: 15_000 });
 }

@@ -103,10 +103,14 @@ const argExpr = (j: string, name: string, type: string) =>
       ? `(select array_agg(x) from jsonb_array_elements_text(case when jsonb_typeof(${j}::jsonb -> ${lit(name)}) = 'array' then ${j}::jsonb -> ${lit(name)} end) x)::${type}`
       : `(${j}::jsonb ->> ${lit(name)})::${type}`;
 
-export type Who = { role: "anon" | "authenticated"; sub?: string; email?: string };
+/** key: the x-order-key header (47). A guest order made directly with rpc() gets TEST_KEY; open it with trackUrl(). */
+export type Who = { role: "anon" | "authenticated"; sub?: string; email?: string; key?: string };
+export const TEST_KEY = "e2e-guest-key-" + "0".repeat(30);
+export const trackUrl = (code: string) => `./track/?code=${code}#k=${TEST_KEY}`;
 const asRole = (who: Who, body: string) =>
   `begin;
-do $$ begin perform set_config('request.jwt.claims', ${lit(JSON.stringify({ role: who.role, ...(who.sub ? { sub: who.sub, email: who.email, aal: "aal1" } : {}) }))}, true); end $$;
+do $$ begin perform set_config('request.jwt.claims', ${lit(JSON.stringify({ role: who.role, ...(who.sub ? { sub: who.sub, email: who.email, aal: "aal1" } : {}) }))}, true);
+  perform set_config('request.headers', ${lit(JSON.stringify({ "x-order-key": who.key ?? (who.role === "anon" ? TEST_KEY : "") }))}, true); end $$;
 set local role ${who.role};
 ${body};
 commit;`;
@@ -243,7 +247,9 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url")
 export const fakeJwt = (sub: string, email: string) =>
   `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub, email, role: "authenticated", aal: "aal1", exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000) })}.sig`;
 const whoOf = (route: Route): Who => {
-  const a = route.request().headers()["authorization"] || "";
+  const h = route.request().headers(),
+    key = h["x-order-key"] ?? ""; // "" = the browser sent none
+  const a = h["authorization"] || "";
   const tok = a.replace(/^Bearer\s+/i, "").split(".")[1];
   try {
     const p = JSON.parse(Buffer.from(tok || "", "base64url").toString()) as {
@@ -251,17 +257,17 @@ const whoOf = (route: Route): Who => {
       sub?: string;
       email?: string;
     };
-    if (p.role === "authenticated" && p.sub) return { role: "authenticated", sub: p.sub, email: p.email };
+    if (p.role === "authenticated" && p.sub) return { role: "authenticated", sub: p.sub, email: p.email, key };
   } catch {
     /* anon key */
   }
-  return { role: "anon" };
+  return { role: "anon", key };
 };
 
 /** Test accounts: email → user id in auth.users (created on first sign-in). Password is not checked. */
 export async function ensureUser(email: string, name = "") {
   const id = await psql(
-    `insert into auth.users(email, raw_user_meta_data) select ${lit(email)}, ${lit(JSON.stringify({ name }))} where not exists (select 1 from auth.users where email = ${lit(email)});
+    `insert into auth.users(email, raw_user_meta_data, email_confirmed_at) select ${lit(email)}, ${lit(JSON.stringify({ name }))}, now() where not exists (select 1 from auth.users where email = ${lit(email)});
      select id from auth.users where email = ${lit(email)} order by created_at limit 1;`,
   );
   return id.split("\n").pop()!;

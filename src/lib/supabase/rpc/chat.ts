@@ -11,6 +11,9 @@ export const chatThread = <R = Json>(thread: string, token: T, after = 0) =>
   call<"chat_thread", R>("chat_thread", { p_thread: thread, p_token: token || null, p_after: after });
 export const chatPost = <R = Json>(thread: string, token: T, body: string, page?: Json) =>
   call<"chat_post", R>("chat_post", { p_thread: thread, p_token: token || null, p_body: body, p_page: page || {} });
+/** 47: a guest whose order staff made in this chat gets a private key for it (once). false = not that order. */
+export const chatOrderKey = (thread: string, token: T, code: string, key: string) =>
+  call<"chat_order_key", boolean>("chat_order_key", { p_thread: thread, p_token: token || "", p_code: code }, key);
 export const chatHandoff = <R = Json>(thread: string, token: T) => call<"chat_handoff", R>("chat_handoff", { p_thread: thread, p_token: token || null });
 export const chatLeave = (thread: string, token: T, via: string, contact: string, body?: string | null) =>
   call("chat_leave_message", { p_thread: thread, p_token: token || null, p_via: via, p_contact: contact, p_body: body || "" });

@@ -10,7 +10,7 @@ import { useMe } from "@/features/auth/use-me";
 import { canPayBoosters } from "@/lib/access";
 import { useStore } from "@/features/catalog/use-store";
 import { rowsOf } from "@/features/catalog/lib/catalog";
-import { StaffGate } from "@/features/admin/StaffGate";
+import { StaffGate, ToJobs } from "@/features/admin/StaffGate";
 import * as H from "@/lib/supabase/rpc/hub";
 import { routes } from "@/lib/routes";
 import { openAssign, openBoosterForm, openImport, openJoin, openSplit } from "./HubDialogs";
@@ -40,7 +40,8 @@ export function useMyTeams() {
   const teams = useStore().data?.teams ?? [];
   // the Payouts permission opens every team's hub: it finalizes and pays (46)
   const all = canPayBoosters(useMe());
-  const list = all ? teams : teams.filter((t) => auth.memberships.some((m) => m.team_id === t.id));
+  // a plain booster has no hub (47); a leader opens the teams they lead
+  const list = all ? teams : teams.filter((t) => auth.memberships.some((m) => m.team_id === t.id && m.role !== "booster"));
   const roleIn = (tid: string) => (auth.isPlatform ? "owner" : auth.memberships.find((m) => m.team_id === tid)?.role || null);
   return { list, roleIn };
 }
@@ -49,12 +50,14 @@ export function HubPage() {
   const { list } = useMyTeams();
   const auth = useAuth();
   const pays = canPayBoosters(useMe());
+  const leads = auth.memberships.some((m) => m.role !== "booster");
+  if (!pays && !leads && auth.memberships.length) return <ToJobs />;
   return (
     <StaffGate
-      ok={pays || auth.memberships.length > 0}
+      ok={pays || leads}
       title="Team hub"
       text="This account is not on a team yet. Ask a team owner to add your email as a booster."
-      signedOutText="Sign in with your booster or admin account."
+      signedOutText="Sign in with your team leader or admin account."
     >
       {list.length ? <Hub /> : <div className="wrap empty page-nf" aria-busy="true" />}
     </StaffGate>

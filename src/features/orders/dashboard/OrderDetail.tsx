@@ -8,7 +8,9 @@ import { money } from "@/features/pricing/lib/money";
 import { openDialog } from "@/features/admin/dialog-host";
 import { OrderChat } from "../OrderChat";
 import { fmt, PAY, STATUS } from "../types";
-import { itemsOf, type Order } from "./lib";
+import { useCan } from "@/features/auth/store";
+import { itemsOf, jobRef, type Order } from "./lib";
+import { AttachOrder } from "./AttachOrder";
 import { VaultStaff } from "./VaultStaff";
 import { StageBadge } from "../StageBadge";
 import { adminConfirmForBuyer, type OrderActions, type StaffAction } from "@/lib/supabase/rpc/orders";
@@ -51,6 +53,7 @@ function Form({
     if (err.current) err.current.textContent = t;
   };
   const items = itemsOf(o);
+  const orders = useCan("orders");
   const has = (a: StaffAction) => !!cb.actions?.includes(a);
   const canStatus = has("cancel") || has("reopen") || has("start_job");
   const jobDone = (extra = "") =>
@@ -100,7 +103,7 @@ function Form({
           <span className={`badge s-${o.status}`}>{STATUS[o.status as keyof typeof STATUS]}</span>{" "}
           <span className={`badge p-${o.payment_status}`}>{PAY[o.payment_status as keyof typeof PAY]}</span>{" "}
           <span className="muted">
-            {o.game_name || "Custom request"} · placed {fmt(o.created_at)}
+            {o.game_name || "Custom request"} · job {jobRef(o.id)} · placed {fmt(o.created_at)}
           </span>
         </p>
         <p>
@@ -122,6 +125,15 @@ function Form({
             {o.payment_plan === "upfront" ? "Pay first: work can start only after payment" : "Pays after the work is done (older order)"}
           </span>
         </p>
+        {!o.client_id && o.kind !== "market" && orders ? (
+          <AttachOrder
+            o={o}
+            onDone={async () => {
+              await cb.onChanged?.();
+              done();
+            }}
+          />
+        ) : null}
         <VaultStaff orderId={o.id} />
         <OrderChat staff={{ id: o.id, team_id: o.team_id }} />
         {items.length ? (

@@ -61,7 +61,8 @@ create or replace function jb.app_status(k text, who uuid) returns text language
 create or replace function jb.order(k text) returns public.orders language sql stable security definer set search_path = public as $$
   select * from public.orders where id = jb.id(k) $$;
 create or replace function jb.acts(k text) returns text[] language sql stable as $$
-  select array(select jsonb_array_elements_text(public.order_view(jb.id(k))->'actions')) $$;
+  -- 47: a booster gets the buttons with my_jobs, everybody else with order_view
+  select array(select jsonb_array_elements_text(coalesce(public.order_view(jb.id(k))->'actions', (select j->'actions' from jsonb_array_elements(public.my_jobs()) j where j->>'id' = jb.id(k)::text)))) $$;
 create or replace function jb.board_ids() returns text[] language sql stable as $$
   select array(select j->>'id' from jsonb_array_elements(public.job_board()->'jobs') j) $$;
 create or replace function jb.has(a text[], x text) returns boolean language sql immutable as $$ select x = any(a) $$;
@@ -233,7 +234,9 @@ select jb.is('j2', 'applied', 'open again with applicants');
 
 -- after acceptance: contacts and Start (only if paid)
 select jb.as_user(jb.u('b01'));
-select jb.ok((select customer_name = 'Secret Client' and email = 'secret@x.test' from public.orders where id = jb.id('j1')), 'accepted: the booster now sees the contacts');
+-- 47 (changed on purpose): the first name and the notes, never the contacts, and not through the order row
+select jb.ok((select j->>'client' = 'Secret' from jsonb_array_elements(public.my_jobs()) j where j->>'id' = jb.v('j1')) and public.my_jobs()::text !~ 'secret@x.test|Secret Client', 'accepted: the booster sees the first name only');
+select jb.ok(not exists (select 1 from public.orders where id = jb.id('j1')), 'and not the order row');
 select jb.ok(jb.acts('j1') @> array['start_job', 'release_job'] and not jb.has(jb.acts('j1'), 'request_release'), 'assigned: Start, Release');
 select jb.ok((select (j->>'id') = jb.v('j1') and j->'actions' ? 'start_job' from jsonb_array_elements(public.my_jobs()) j where j->>'id' = jb.v('j1')), 'my jobs: the job with its buttons');
 select public.start_job(jb.id('j1'));

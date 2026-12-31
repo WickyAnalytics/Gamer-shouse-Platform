@@ -8,6 +8,8 @@
 --   F. order_view for 5 people: never more than today, and every listed action really works (unlisted ones fail)
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 -- this test places many orders in one instant; the per-customer limit (36) has its own test
 alter table public.orders disable trigger orders_rate_limit;
 create schema if not exists os; grant usage on schema os to anon, authenticated, service_role;
@@ -97,7 +99,9 @@ declare v jsonb; acts text[]; a text; r text; code text := os.v('code_' || k); o
                      'view_proof', 'mark_paid', 'assign', 'cancel', 'reopen', 'archive', 'unarchive', 'take', 'pass', 'accept', 'decline', 'confirm_for_buyer'] end;
 begin
   -- two statements: Postgres checks the right to call every function in an expression, even a branch not taken
-  if who = 'buyer' then v := public.order_view_code(code); else v := public.order_view(oid); end if;
+  if who = 'buyer' then v := public.order_view_code(code); else v := public.order_view(oid);
+    -- 47: a booster gets the job from my_jobs
+    if v is null then select j into v from jsonb_array_elements(public.my_jobs()) j where j->>'id' = oid::text; end if; end if;
   if v is null then raise exception '[%] % sees no order', lbl, k; end if;
   acts := array(select jsonb_array_elements_text(v->'actions'));
   foreach a in array vocab loop
@@ -293,7 +297,9 @@ select os.is('mk', null, 'market order after everything');
 select os.as_user(os.u('a01'));
 select os.expect('an Orders admin cannot write stage', format($q$update public.orders set stage = 'paid_out' where id = %L$q$, os.id('o2')), 'set by the database');
 select os.as_user(os.u('b01'));
-select os.expect('a booster cannot write stage on their job', format($q$update public.orders set stage = 'paid_out' where id = %L$q$, os.id('o3')), 'set by the database|Boosters change orders');
+select os.expect('a booster cannot write stage on their job', format($q$update public.orders set stage = 'paid_out' where id = %L$q$, os.id('o3')), 'ok');   -- 47: the row is not readable for them, 0 rows
+select os.as_db();
+select os.ok((select stage <> 'paid_out' from public.orders where id = os.id('o3')), 'and it is unchanged');
 select os.as_user(os.u('101'));
 select os.expect('a team leader cannot write stage', format($q$update public.orders set stage = 'completed' where id = %L$q$, os.id('o2')), 'set by the database');
 select os.as_user(os.u('c01'));
@@ -373,8 +379,8 @@ select os.as_anon();
 select os.ok((public.order_view_code(os.v('code_g1')) - 'stage' - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_g1')), 'guest: the same fields as track_order');
 select os.ok(public.order_view_code(os.v('code_g1'))->>'stage' = 'awaiting_payment', 'guest: sees the stage of their order');
 select os.eq(os.check('guest', 'g1', 'buyer'), array['pay', 'open_dispute', 'chat'], 'guest: pay, report a problem, chat');
-select os.ok(public.order_view_code(os.v('code_p1'))->>'stage' is null and public.order_view_code(os.v('code_p1'))->'actions' = '[]', 'a visitor with a signed-in client''s code: no stage, no buttons');
-select os.ok((public.order_view_code(os.v('code_p1')) - 'stage' - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_p1')), 'and no more than track_order');
+select os.ok(public.order_view_code(os.v('code_p1'))->>'stage' = 'awaiting_payment' and (public.order_view_code(os.v('code_p1'))->>'limited')::boolean and public.order_view_code(os.v('code_p1'))->'actions' = '[]', 'a visitor with a signed-in client''s code: the small view (47: game, stage, dates), no buttons');
+select os.ok((public.order_view_code(os.v('code_p1')) - 'actions' - 'timeline' - 'confirm_due') = public.track_order(os.v('code_p1')), 'and no more than track_order');
 select os.ok(public.order_view_code('GH-NOPE0000') is null, 'unknown code: nothing');
 select os.expect('visitors cannot use the staff view', format($q$select public.order_view(%L)$q$, os.id('p1')), 'permission denied');
 -- 2. the signed-in client
@@ -388,7 +394,7 @@ select os.eq(os.check('client o13', 'o13', 'buyer'), array['chat'], 'client, can
 select os.ok(public.order_view_code(os.v('code_p6'))->>'stage' = 'awaiting_customer', 'client: the stage');
 select os.ok(public.order_view(os.id('p1')) is null, 'client: the staff view shows nothing');
 select os.as_user(os.u('c02'));
-select os.ok(public.order_view_code(os.v('code_p6'))->'actions' = '[]' and public.order_view_code(os.v('code_p6'))->>'stage' is null, 'another account with the code: nothing to do, no stage');
+select os.ok(public.order_view_code(os.v('code_p6'))->'actions' = '[]' and (public.order_view_code(os.v('code_p6'))->>'limited')::boolean, 'another account with the code: nothing to do, the small view');
 -- 3. a plain booster
 select os.as_user(os.u('b01'));
 select os.same_visibility('booster');

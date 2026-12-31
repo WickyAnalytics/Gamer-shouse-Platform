@@ -92,6 +92,12 @@ export const userOf = (s: AuthState): User | null => s.session?.user ?? null;
 export const can = (s: Pick<AuthState, "access">, perm: string) => !!(s.access.active_perms ?? []).includes(perm);
 export const needsMfa = (s: Pick<AuthState, "access">) =>
   !!(s.access.needs_mfa && s.access.mfa_required && !s.access.mfa_ok);
-export const isStaffAnywhere = (s: Pick<AuthState, "role" | "memberships" | "access">) =>
-  !!(s.role || s.memberships.length || s.access.can_view_orders);
+/** Orders desk and Team hub: people who may read orders and team leaders. A plain booster works in /jobs/ (47). */
+export const isStaffAnywhere = (s: Pick<AuthState, "role" | "memberships" | "access" | "isPlatform">) =>
+  !!(
+    s.isPlatform ||
+    s.access.can_view_orders ||
+    (s.role && s.role !== "booster") ||
+    s.memberships.some((m) => m.role !== "booster")
+  );
 export const useCan = (perm: string) => useAuth((s) => can(s, perm));

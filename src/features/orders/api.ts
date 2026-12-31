@@ -31,6 +31,7 @@ export const jobKeys = {
   board: (uid: string) => ["job-board", uid] as const,
   applications: (uid: string) => ["job-apps", uid] as const,
   mine: (uid: string) => ["my-jobs", uid] as const,
+  history: (orderId: string) => ["job-history", orderId] as const,
   applicants: (orderId: string) => ["applicants", orderId] as const,
 };
 

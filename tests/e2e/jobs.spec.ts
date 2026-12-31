@@ -43,7 +43,7 @@ const owner = async () => ({
 });
 const jobCard = (page: Page, ref: string) => page.locator(`[data-job="${ref}"]`);
 
-test("booster: the board hides the customer, apply, accepted job with contacts, start, ask to release", async ({
+test("booster: the board hides the customer, apply, accepted job with the first name only, start, ask to release", async ({
   page,
 }, info) => {
   const email = `jobs-${info.project.name}@e2e.test`;
@@ -82,7 +82,11 @@ test("booster: the board hides the customer, apply, accepted job with contacts, 
   await expect(page.locator("[data-app-status]").first()).toHaveAttribute("data-app-status", "accepted");
   await page.getByRole("tab", { name: /My jobs/ }).click();
   const mine = page.locator(`[data-myjob="${ref}"]`);
-  await expect(mine).toContainText(name); // the job is theirs now: contacts are shown
+  // 47: the job is theirs now: the first name and the notes, never the contacts or the order code
+  await expect(mine).toContainText("Client: Hidden");
+  await expect(mine).toContainText("555-0100");
+  const own = (await page.locator(".jobs").innerText()).toLowerCase();
+  for (const secret of [name.toLowerCase(), "secret#1", "secret@e2e.test", code.toLowerCase()]) expect(own).not.toContain(secret);
   await mine.getByRole("button", { name: "Start work" }).click();
   await expect.poll(() => psql(`select status from orders where code = ${lit(code)}`)).toBe("in_progress");
   await expect(mine.getByRole("button", { name: "Release job" })).toHaveCount(0);

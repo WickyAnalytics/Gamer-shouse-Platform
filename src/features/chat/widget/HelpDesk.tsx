@@ -68,7 +68,7 @@ function articles(signedIn: boolean): Article[] {
       id: "o-track",
       topic: "orders",
       q: "Track an order",
-      a: "Open Track order and enter the order code you got at checkout. It shows the status and payment of the order.",
+      a: "Open the private link you got when you ordered, or sign in. The order code alone shows the game, the stage and the dates.",
       act: { label: "Track an order", href: routes.track() },
     },
     signedIn
@@ -83,7 +83,7 @@ function articles(signedIn: boolean): Article[] {
           id: "o-all",
           topic: "orders",
           q: "See all my orders",
-          a: "Sign in to see every order placed with your account. Orders placed as a guest can be tracked with their order code.",
+          a: "Sign in to see every order placed with your account. An order placed as a guest opens with its private link, or after you sign in with the e-mail you ordered with.",
           act: { label: "Sign in", href: routes.login() },
         },
     {

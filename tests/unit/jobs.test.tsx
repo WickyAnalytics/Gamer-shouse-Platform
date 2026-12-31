@@ -165,19 +165,20 @@ describe("Jobs page: the board", () => {
 describe("Jobs page: my jobs use the database's buttons", () => {
   const mine = (p: Partial<MyJob> = {}): MyJob => ({
     id: "o-1",
-    code: "GH-1234ABCD",
     ref: "J-ABC123",
+    game: "wow",
     game_name: "World of Warcraft",
-    customer_name: "Ann Client",
-    discord: "ann#1",
-    email: "ann@x.test",
+    category: null,
+    client: "Ann",
     notes: null,
-    items: [{ title: "Mythic dungeon", qty: 1 }],
-    total: 30,
+    lines: [{ title: "Mythic dungeon", qty: 1 }],
+    runs: null,
+    seats: null,
+    chat: true,
+    payout: null,
     status: "pending",
-    payment_status: "paid",
     created_at: new Date().toISOString(),
-    team_id: "t1",
+    completed_at: null,
     stage: "assigned",
     actions: ["start_job", "release_job"],
     earnings: 30,
@@ -185,12 +186,13 @@ describe("Jobs page: my jobs use the database's buttons", () => {
     ...p,
   });
   const shown = () => [...document.querySelectorAll("[data-jact]")].map((b) => b.getAttribute("data-jact"));
-  it("assigned: Start and Release, with the client's details (the job is theirs)", async () => {
+  it("assigned: Start and Release, with the client's first name only (47)", async () => {
     const refresh = vi.fn(async () => {});
     orders.startJob.mockResolvedValue(null);
     wrap(<MyJobCard j={mine()} refresh={refresh} />);
     expect(shown()).toEqual(["start", "release"]);
-    expect(screen.getByText("Ann Client")).toBeTruthy();
+    expect(screen.getByText("Ann")).toBeTruthy();
+    expect(document.querySelector('[data-job-fold="chat"]')).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Start work" }));
     await waitFor(() => expect(orders.startJob).toHaveBeenCalledWith("o-1"));
     await waitFor(() => expect(refresh).toHaveBeenCalled());
@@ -202,6 +204,12 @@ describe("Jobs page: my jobs use the database's buttons", () => {
     expect(shown()).toEqual(["proof", "request-release"]);
     fireEvent.click(screen.getByRole("button", { name: "Ask to release" }));
     await waitFor(() => expect(api.requestRelease).toHaveBeenCalledWith("o-1", "family emergency"));
+  });
+  it("finished and paid: what was paid, no chat", () => {
+    wrap(<MyJobCard j={mine({ status: "completed", stage: "paid_out", actions: [], chat: false, payout: { amount: 18, at: new Date().toISOString() } })} refresh={async () => {}} />);
+    expect(document.querySelector("[data-job-paid]")!.textContent).toMatch(/Paid to you: \$18/);
+    expect(document.querySelector('[data-job-fold="chat"]')).toBeNull();
+    expect(shown()).toEqual([]);
   });
   it("a pending release request is shown and has no second button", () => {
     wrap(

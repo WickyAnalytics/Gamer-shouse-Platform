@@ -2,6 +2,16 @@
 import { btn } from "@/components/ui/Button";
 import { useAuth } from "@/features/auth/store";
 import { useUi } from "@/lib/ui-store";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { routes } from "@/lib/routes";
+
+/** Old links to the Orders desk and the Team hub: a booster's work is in /jobs/ now (47). */
+export function ToJobs() {
+  const router = useRouter();
+  useEffect(() => router.replace(routes.jobs()), [router]);
+  return <div className="wrap empty page-nf" aria-busy="true" />;
+}
 
 /** The "Staff only" page for people who may not see a staff screen (legacy page-nf). Hiding is only for tidiness:
  *  the database checks every call. While sign-in is still loading it shows nothing. */

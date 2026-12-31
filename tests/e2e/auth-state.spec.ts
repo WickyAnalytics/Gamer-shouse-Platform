@@ -63,11 +63,11 @@ test("a role taken away by an admin shows up without reloading the page", async 
   );
   await page.clock.install();
   await signIn(page, email);
-  await page.goto("./dashboard/");
-  await expect(page.getByRole("heading", { name: "Booster console" })).toBeVisible();
+  await page.goto("./jobs/");
+  await expect(page.getByRole("tab", { name: /My jobs/ })).toBeVisible();
   // the admin removes the booster from the team
   await psql(`delete from team_members where user_id = ${lit(uid)}`);
   // one minute later the page asks again (no reload)
   await page.clock.fastForward(61_000);
-  await expect(page.locator("#admin-bar")).toBeHidden({ timeout: 15_000 });
+  await expect(page.getByText("The job board is for approved boosters.")).toBeVisible({ timeout: 15_000 });
 });

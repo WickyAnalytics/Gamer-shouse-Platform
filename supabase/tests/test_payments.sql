@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists tp; grant usage on schema tp to anon, authenticated, service_role;
 create or replace function tp.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin

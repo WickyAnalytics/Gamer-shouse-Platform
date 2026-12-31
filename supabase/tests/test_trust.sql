@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists tt; grant usage on schema tt to anon, authenticated, service_role;
 create or replace function tt.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin
@@ -13,8 +15,8 @@ create or replace function tt.ok(cond boolean, what text) returns void language 
 create or replace function tt.as_user(uid uuid) returns void language plpgsql as $$
 begin perform set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', uid, 'aal', 'aal2')::text, false); set role authenticated; end $$;
 create or replace function tt.as_anon(ip text default '10.2.0.1') returns void language plpgsql as $$
-begin perform set_config('request.jwt.claims', '{"role":"anon"}', false); perform set_config('request.headers', json_build_object('x-forwarded-for', ip)::text, false); set role anon; end $$;
-create or replace function tt.sql() returns void language plpgsql as $$ begin perform set_config('request.jwt.claims', '', false); perform set_config('request.headers', '', false); end $$;
+begin perform set_config('request.jwt.claims', '{"role":"anon"}', false); perform set_config('request.headers', json_build_object('x-forwarded-for', ip, 'x-order-key', 'guest-key-0000000000000000000000000000000000000000')::text, false); set role anon; end $$;
+create or replace function tt.sql() returns void language plpgsql as $$ begin perform set_config('request.jwt.claims', '', false); perform set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false); end $$;
 create or replace function tt.u(n text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-' || lpad(n, 12, '0'))::uuid $$;
 grant execute on all functions in schema tt to anon, authenticated, service_role;
 create table tt.box (k text primary key, v text); grant all on tt.box to anon, authenticated, service_role;
@@ -88,7 +90,7 @@ select tt.ok(tt.v('pub') not like '%' || tt.u('d1')::text || '%' and tt.v('pub')
 select tt.ok(tt.v('pub')::jsonb->'teams'->(tt.u('a7')::text)->>'count' = '2', 'team average');
 -- another client can't see the review state of someone else's order
 select tt.as_user(tt.u('d2'));
-select tt.ok(public.track_order('RD-DONE0001')->'review' = 'null'::jsonb and not (public.track_order('RD-DONE0001')->>'can_review')::boolean, 'other client sees no review state');
+select tt.ok(not (public.track_order('RD-DONE0001') ?| array['review', 'can_review', 'items', 'total', 'boosters']) and (public.track_order('RD-DONE0001')->>'limited')::boolean, 'other client sees the small view only');   -- 47
 
 -- 4. hold new reviews for approval
 reset role; select tt.sql(); update public.trust_settings set review_hold = true;

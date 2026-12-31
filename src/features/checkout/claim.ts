@@ -13,7 +13,7 @@ export async function claimPending() {
     try {
       await claimOrder(c);
     } catch (e) {
-      if (!/already|not found|another/i.test((e as Error).message)) left.push(c);
+      if (!/already|not found|another|private link|account that placed/i.test((e as Error).message)) left.push(c);
     }
   }
   writeJson("gh_claim", left.length ? left : null);

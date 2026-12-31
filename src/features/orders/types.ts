@@ -14,6 +14,13 @@ export type OrderPay = {
 };
 export type ClientOrder = {
   code: string;
+  /** 47: only the code was given. The answer holds the game, the stage and the dates, nothing else below. */
+  limited?: boolean;
+  has_account?: boolean;
+  /** 47: signed in with the confirmed e-mail of this guest order: it can go to the account */
+  can_claim?: boolean;
+  /** the order belongs to the signed-in account */
+  mine?: boolean;
   game?: string | null;
   status: OrderStatus;
   payment_status: PayStatus;

@@ -202,7 +202,7 @@ select pg4.ok('record_payout' = any(pg4.acts('d2')), 'confirmed: Pay booster');
 select pg4.ok((select r->>'payout_wait' is null from jsonb_array_elements(public.order_views(array[pg4.id('d2')])) r), 'confirmed: nothing to wait for');
 select pg4.as_db();
 select pg4.as_user(pg4.u('b01'));
-select pg4.ok((select r->>'payout_wait' is null from jsonb_array_elements(public.order_views(array[pg4.id('d8')])) r), 'the booster does not get the payout note');
+select pg4.ok(public.order_views(array[pg4.id('d8')]) = '[]'::jsonb, 'the booster gets nothing from order_views (47: my_jobs is theirs)');
 select pg4.as_db();
 
 -- ═══ H. the track page ═══════════════════════════════════════════════════════════════════════════════════════════

@@ -156,7 +156,11 @@ test("the whole loop: order → job → proof → confirm → payout → review,
   await page.goto("./jobs/");
   await page.getByRole("tab", { name: "My earnings" }).click();
   const money = (n: number) => "$" + (Number.isInteger(n) ? n : n.toFixed(2));
-  await expect(page.locator("[data-balance]")).toHaveText(money(earned - 20));
+  // 47: waiting, ready and paid (this admin paid more than the share: nothing is waiting, and the page says so)
+  await expect(page.locator("[data-paid]")).toHaveText("$20");
+  await expect(page.locator("[data-waiting]")).toHaveText("$0");
+  await expect(page.locator("[data-ready]")).toHaveText("$0");
+  await expect(page.locator(".ledger")).toContainText(`Your balance is −${money(20 - earned)}`);
   const rows = page.locator(".ledger-tbl tbody tr");
   await expect(rows.filter({ hasText: "Earned" }).first()).toContainText(ref);
   await expect(rows.filter({ hasText: "Paid out" }).first()).toContainText("−$20");

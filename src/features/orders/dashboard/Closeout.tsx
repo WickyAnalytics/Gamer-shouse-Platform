@@ -17,7 +17,6 @@ import {
 } from "@/lib/supabase/rpc/orders";
 import { proofUrl, uploadProof } from "@/lib/supabase/storage";
 import { fmt } from "../types";
-import type { Order } from "./lib";
 
 // Admin check and payout (20_closeout.sql), in a plain layout on the existing dialog styles (the redesign restyles it later).
 //   Booster: "Send proof" = upload screenshots of the finished work. The order stays In progress.
@@ -106,7 +105,7 @@ function Head({ title, done }: { title: string; done: () => void }) {
 }
 
 // ── booster: send proof ──
-function SendProof({ o, done }: { o: Order; done: (ok: boolean) => void }) {
+function SendProof({ o, done }: { o: ProofOrder; done: (ok: boolean) => void }) {
   const [pick, setPick] = useState<Pick>({ files: [], urls: [] });
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState<Closeout | null>(null);
@@ -175,7 +174,7 @@ function SendProof({ o, done }: { o: Order; done: (ok: boolean) => void }) {
 }
 
 // ── admin: check and payout ──
-function Review({ o, done }: { o: Order; done: (changed: boolean) => void }) {
+function Review({ o, done }: { o: ProofOrder; done: (changed: boolean) => void }) {
   const [info, setInfo] = useState<Closeout | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -369,11 +368,21 @@ function Review({ o, done }: { o: Order; done: (changed: boolean) => void }) {
   );
 }
 
+/** What these dialogs need. The Jobs page passes the job reference as `code` (47). */
+export type ProofOrder = {
+  id: string;
+  code: string;
+  status: string;
+  assigned_name: string | null;
+  total: number;
+  share_percent?: number | null;
+  house_percent?: number | null;
+};
 /** Resolves true when proof was sent. */
-export const openSendProof = (o: Order) =>
+export const openSendProof = (o: ProofOrder) =>
   openDialog<boolean>(`Send proof for ${o.code}`, (done) => <SendProof o={o} done={(ok) => done(ok)} />).then(
     (r) => !!r,
   );
 /** Resolves true when something changed (so the list reloads). */
-export const openCloseout = (o: Order) =>
+export const openCloseout = (o: ProofOrder) =>
   openDialog<boolean>(`Check order ${o.code}`, (done) => <Review o={o} done={(ch) => done(ch)} />).then((r) => !!r);

@@ -2,6 +2,8 @@
 -- Local test database only (see run.sh). Each check raises on failure. Everything is rolled back at the end.
 \set ON_ERROR_STOP 1
 begin;
+-- 47: guests act with the key of their order (the site sends it as a header), never with the code alone
+select set_config('request.headers', '{"x-order-key":"guest-key-0000000000000000000000000000000000000000"}', false);
 create schema if not exists sm; grant usage on schema sm to anon, authenticated, service_role;
 create or replace function sm.expect_error(q text, pattern text) returns void language plpgsql as $$
 begin
@@ -232,7 +234,7 @@ update public.orders set payment_status = 'paid' where code = sm.v('b1');
 -- (27_job_board.sql: in 'apply' mode an admin picks the booster; open jobs are read through job_board(), not the table)
 select sm.as_user(sm.u('0a')); select public.admin_assign((select id from public.orders where code = sm.v('b1')), sm.u('307'), 'picked'); reset role;
 select sm.as_user(sm.u('307'));
-select public.start_job((select id from public.orders where code = sm.v('b1')));
+select public.start_job((public.my_jobs()->0->>'id')::uuid);
 reset role;
 select sm.ok((select status = 'in_progress' and kind = 'boost' from public.orders where code = sm.v('b1')), 'boost order works as before');
 

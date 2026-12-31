@@ -17,6 +17,7 @@ import { useAuth } from "@/features/auth/store";
 import { canBuyNow, useCanBuy } from "@/features/auth/use-me";
 import { CantBuy } from "@/features/auth/CantBuy";
 import { useChatUi } from "./state";
+import { useRouter } from "next/navigation";
 import * as M from "./chat-model";
 import type { Card, Msg } from "./chat-model";
 import { HelpHome, HelpSearch, HelpTabs, type Go, type View } from "./HelpDesk";
@@ -442,6 +443,7 @@ export function ChatPanel() {
 
 function CardView({ c, onAdd, close }: { c: Card; onAdd: () => void; close: () => void }) {
   const buys = useCanBuy();
+  const router = useRouter();
   const go = () => {
     if (matchMedia("(max-width: 700px)").matches) close();
   };
@@ -498,7 +500,17 @@ function CardView({ c, onAdd, close }: { c: Card; onAdd: () => void; close: () =
     return (
       <div className="cp-card">
         <b>Order {str(c.code)}</b>
-        <Link className={btn("ghost sm")} href={routes.track(str(c.code))} onClick={go}>
+        <Link
+          className={btn("ghost sm")}
+          href={routes.track(str(c.code))}
+          onClick={async (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return void M.openOrderKey(str(c.code));
+            e.preventDefault();
+            await M.openOrderKey(str(c.code));
+            go();
+            router.push(routes.track(str(c.code)));
+          }}
+        >
           Track this order
         </Link>
       </div>

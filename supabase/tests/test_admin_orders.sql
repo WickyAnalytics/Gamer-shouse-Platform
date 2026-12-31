@@ -78,8 +78,9 @@ select ao.expect('an admin with the Orders permission may still touch the order 
 reset role;
 select ao.ok((select assigned_to from public.orders where id = ao.v('id1')::uuid) = ao.u('a61'), 'the order is assigned to the booster');
 select ao.as_user(ao.u('a61'));
-select ao.expect('the booster cannot assign directly', format($q$update public.orders set assigned_to = null where id = %L$q$, ao.v('id1')), 'order buttons|Orders permission|buttons');
+select ao.expect('the booster cannot assign directly', format($q$update public.orders set assigned_to = null where id = %L$q$, ao.v('id1')), 'ok0');   -- 47: the row is not theirs to read, so nothing is found
 reset role;
+select ao.ok((select assigned_to from public.orders where id = ao.v('id1')::uuid) = ao.u('a61'), 'and nothing changed');
 
 -- ═══ cancel, archive, restore, reopen ═══
 select ao.as_user(ao.u('a64'));
