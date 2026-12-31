@@ -26,6 +26,7 @@ import { useCtx } from "@/features/auth/use-ctx";
 import { rowsOf } from "@/features/catalog/lib/catalog";
 import { useStore } from "@/features/catalog/use-store";
 import { StaffGate } from "@/features/admin/StaffGate";
+import { withOwnReason } from "@/features/orders/own-reason";
 import { runAdminAction } from "@/features/admin/actions";
 import { saveOrderNotes } from "@/features/admin/admin-writes";
 import { PAY, STATUS } from "../types";
@@ -116,7 +117,11 @@ function Dashboard() {
       });
     // job buttons go through the database's job functions (18_lockdown.sql)
     const jobs: Partial<Record<OrderAct, () => Promise<unknown> | false>> = {
-      start: () => startJob(o.id),
+      // 46: with the Orders permission, taking a free job for yourself is an assignment (only the owner may, with a reason)
+      start: async () => {
+        if (!o.assigned_to && can(auth, "orders")) await withOwnReason((why) => adminAssign(o.id, uid, why));
+        await startJob(o.id);
+      },
       release: () => confirm(`Give order ${o.code} back so another booster can take it?`) && releaseJob(o.id),
       // after the start an admin decides (27_job_board.sql)
       request_release: () => {
@@ -175,11 +180,12 @@ function Dashboard() {
             await markPaid(ord);
           }
           if (p.assigned_to !== undefined && p.status !== "in_progress")
-            await adminAssign(ord.id, (p.assigned_to as string | null) || null);
+            await withOwnReason((why) => adminAssign(ord.id, (p.assigned_to as string | null) || null, why));
           if (p.status !== undefined) {
             if (p.status === "cancelled") await adminCancel(ord.id, ask(`Why is order ${ord.code} cancelled?`));
             else if (p.status === "in_progress" && ord.status === "pending") {
-              if (p.assigned_to && p.assigned_to !== uid) await adminAssign(ord.id, p.assigned_to as string);
+              if (p.assigned_to && (p.assigned_to !== uid || can(auth, "orders"))) 
+                await withOwnReason((why) => adminAssign(ord.id, p.assigned_to as string, why));
               await startJob(ord.id);
             } else if (p.status === "pending" || p.status === "in_progress")
               await adminReopen(

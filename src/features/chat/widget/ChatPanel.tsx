@@ -14,6 +14,8 @@ import { useCart, usePicks } from "@/features/cart/store";
 import { useRefreshRuns } from "@/features/runs/use-runs";
 import type { Run } from "@/features/runs/lib/runs";
 import { useAuth } from "@/features/auth/store";
+import { canBuyNow, useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { useChatUi } from "./state";
 import * as M from "./chat-model";
 import type { Card, Msg } from "./chat-model";
@@ -110,7 +112,7 @@ export function ChatPanel() {
       // the agent (or a team member's quote) puts a configured service or run seats in the cart
       addToCart: (raw, discount) => {
         const line = raw as { game?: string; run?: string; id?: string; qty?: number; opts?: unknown } | null;
-        if (!line) return false;
+        if (!line || !canBuyNow()) return false;
         const items = storeRef.current?.catalog.items ?? [];
         const g = rowsOf({ items }, "game").find((x) => x.data.slug === line.game);
         if (!g) return false;
@@ -439,6 +441,7 @@ export function ChatPanel() {
 }
 
 function CardView({ c, onAdd, close }: { c: Card; onAdd: () => void; close: () => void }) {
+  const buys = useCanBuy();
   const go = () => {
     if (matchMedia("(max-width: 700px)").matches) close();
   };
@@ -521,6 +524,7 @@ function CardView({ c, onAdd, close }: { c: Card; onAdd: () => void; close: () =
           </>
         )}
       </span>
+      {buys ? (
       <div className="cp-card-act">
         {c.added ? (
           <span className="ok-t" role="status">
@@ -543,6 +547,9 @@ function CardView({ c, onAdd, close }: { c: Card; onAdd: () => void; close: () =
           Review &amp; checkout
         </button>
       </div>
+      ) : (
+        <CantBuy />
+      )}
     </div>
   );
 }

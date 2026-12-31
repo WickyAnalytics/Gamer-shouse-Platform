@@ -1,4 +1,6 @@
 "use client";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { btn } from "@/components/ui/Button";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -19,6 +21,7 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
   const tcode = useRef<TeamCodeHandle>(null);
   const [msg, setMsg] = useState<{ t: string; ok?: boolean }>({ t: "" });
   const [busy, setBusy] = useState(false);
+  const buys = useCanBuy();
   const art = games.find((g) => g.visible) ?? games[0];
   const initials = String(s.brand || "GH")
     .split(/\s+/)
@@ -99,7 +102,7 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
             <p className="muted">You always see where your order is, and you confirm when the job is done.</p>
           </div>
         </div>
-        <form id="req-form" className="card form" noValidate onSubmit={submit}>
+        {buys ? (<form id="req-form" className="card form" noValidate onSubmit={submit}>
           <h3>Custom request</h3>
           <p className="muted">Need something that isn’t on a price list? Tell us and we’ll quote it.</p>
           <div className="two">
@@ -144,6 +147,12 @@ export function Contact({ s, games, discord, source }: { s: SiteData; games: Gam
             {busy ? "Sending…" : "Send request"}
           </button>
         </form>
+        ) : (
+          <div className="card form">
+            <h3>Custom request</h3>
+            <CantBuy />
+          </div>
+        )}
       </div>
     </section>
   );

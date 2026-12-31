@@ -9,6 +9,7 @@ import { currencies, pmoney } from "@/features/pricing/lib/money";
 import { useCurrency, useCurrencyCode } from "@/features/cart/currency";
 import { useCartInfo } from "@/features/cart/use-cart-info";
 import { useCtx } from "@/features/auth/use-ctx";
+import { useCanBuy } from "@/features/auth/use-me";
 import { useShell } from "@/features/catalog/use-shell";
 import { MegaMenu } from "./MegaMenu";
 import { GlobalSearch } from "./GlobalSearch";
@@ -53,6 +54,7 @@ export function Header({ logo }: { logo?: React.ReactNode }) {
   const cur = useCurrency(s);
   const setCur = useCurrencyCode((x) => x.set);
   const cart = useCartInfo();
+  const buys = useCanBuy();
   const [panel, setPanel] = useState<null | "mega" | "acct">(null);
   const megaBtn = useRef<HTMLButtonElement>(null);
   const acctBtn = useRef<HTMLButtonElement>(null);
@@ -118,20 +120,22 @@ export function Header({ logo }: { logo?: React.ReactNode }) {
             Track order
           </Link>
         </nav>
-        <button
-          type="button"
-          className={cart.count ? "hdr-cart has" : "hdr-cart"}
-          aria-label={cartLabel}
-          onClick={() => setCartOpen(true)}
-        >
-          <Icon name="cart" size={22} />
-          {cart.count > 0 && (
-            <>
-              <b className="cnt">{cart.count}</b>
-              <span className="tot">{pmoney(cart.total, cur)}</span>
-            </>
-          )}
-        </button>
+        {buys ? (
+          <button
+            type="button"
+            className={cart.count ? "hdr-cart has" : "hdr-cart"}
+            aria-label={cartLabel}
+            onClick={() => setCartOpen(true)}
+          >
+            <Icon name="cart" size={22} />
+            {cart.count > 0 && (
+              <>
+                <b className="cnt">{cart.count}</b>
+                <span className="tot">{pmoney(cart.total, cur)}</span>
+              </>
+            )}
+          </button>
+        ) : null}
         {ctx.signed && <Bell />}
         {ctx.signed ? (
           <div className="acct">

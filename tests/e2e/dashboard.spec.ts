@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Dialog } from "@playwright/test";
 import { ensureUser, lit, mockSupabase, PNG1, psql, rpc } from "./support/mock-supabase";
 import { signIn } from "./support/auth";
 
@@ -57,6 +57,13 @@ test("orders desk: start, complete, paid, detail with notes and chat, archive, c
       `select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.detail ilike '%bank transfer%'`,
     ),
   ).toBe("1");
+  // 46 (rule changed on purpose): the owner may take, check and pay their own job, but each step asks for a written reason
+  const asked: string[] = [];
+  const answer = (d: Dialog) => {
+    if (d.type() === "prompt") asked.push(d.message());
+    void d.accept(d.type() === "prompt" ? "no other admin today" : undefined);
+  };
+  page.on("dialog", answer);
   await card.getByRole("button", { name: "Start work" }).click();
   await expect(card).toContainText("In progress");
   expect(await psql(`select status || ',' || coalesce(assigned_name,'') from orders where code=${lit(code)}`)).toMatch(
@@ -79,7 +86,6 @@ test("orders desk: start, complete, paid, detail with notes and chat, archive, c
   await page.locator("article", { hasText: code }).getByRole("button", { name: "Check proof" }).click();
   const ck = page.getByRole("dialog", { name: `Check order ${code}` });
   await expect(ck.locator(".proof-grid img")).toHaveCount(1);
-  page.once("dialog", (d) => void d.accept());
   await ck.locator('[data-ck="checked"]').click();
   await expect.poll(() => psql(`select status from orders where code=${lit(code)}`)).toBe("completed");
   // 29 (payout gate, D9): the booster is paid only after the client confirms (here the guest, with the order code)
@@ -97,6 +103,11 @@ test("orders desk: start, complete, paid, detail with notes and chat, archive, c
       ),
     )
     .toBe("true,12.50");
+  page.off("dialog", answer);
+  expect(asked).toHaveLength(3);
+  expect(
+    await psql(`select count(*) from order_events e join orders o on o.id=e.order_id where o.code=${lit(code)} and e.kind='own_job'`),
+  ).toBe("3");
   await ck.getByRole("button", { name: "Close" }).last().click();
   await expect(page.locator("article", { hasText: code }).getByText("Booster paid")).toBeVisible();
 

@@ -7,6 +7,7 @@ import { cardClass, priceClass } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { Countdown } from "@/components/ui/Countdown";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useCanBuy } from "@/features/auth/use-me";
 import { Icon } from "@/components/ui/Icon";
 import { toast } from "@/components/ui/Toast";
 import { color } from "@/lib/color";
@@ -125,6 +126,7 @@ export function RunsBox({ st, runs, site, o, cur }: { st: Pick<Catalog, "items">
 }
 
 function RunRow({ x, g, o, cur, zone, onBook }: { x: Run; g?: GameRow; o: RunsOpts; cur: Currency; zone: string; onBook: () => void }) {
+  const buys = useCanBuy();
   const left = seatsLeft(x),
     p = runPrice(x),
     sale = p < +x.price,
@@ -170,9 +172,11 @@ function RunRow({ x, g, o, cur, zone, onBook }: { x: Run; g?: GameRow; o: RunsOp
           <b>{pmoney(p, cur)}</b>
           <small>/ seat</small>
         </span>
-        <button type="button" className={btn(full ? "ghost sm" : "primary sm")} data-run-book={x.id} disabled={full} onClick={onBook}>
-          {full ? "Full" : "Book a seat"}
-        </button>
+        {buys ? (
+          <button type="button" className={btn(full ? "ghost sm" : "primary sm")} data-run-book={x.id} disabled={full} onClick={onBook}>
+            {full ? "Full" : "Book a seat"}
+          </button>
+        ) : null}
         {o.admin ? (
           <AdminButton action="run-edit" arg={x.id}>
             Edit

@@ -1,4 +1,5 @@
 "use client";
+import { withOwnReason } from "@/features/orders/own-reason";
 import { money } from "@/features/pricing/lib/money";
 import { useEffect, useRef, useState } from "react";
 import { btn } from "@/components/ui/Button";
@@ -231,7 +232,8 @@ function Review({ o, done }: { o: Order; done: (changed: boolean) => void }) {
     return run(async () => {
       const paths: string[] = [];
       for (const f of pick.files) paths.push(await uploadProof(supabase(), f, o.id, "payout"));
-      await recordPayout(o.id, paths, a, method.current?.value, payNote.current?.value);
+      const note = payNote.current?.value;
+      await withOwnReason((why) => recordPayout(o.id, paths, a, method.current?.value, why ?? note));
       setPayOpen(false);
     }, "Payment recorded.");
   };
@@ -269,7 +271,7 @@ function Review({ o, done }: { o: Order; done: (changed: boolean) => void }) {
               )
                 return;
               if (!on && !confirm(`Remove "Checked"? Order ${o.code} goes back to In progress.`)) return;
-              void run(() => reviewOrderProof(o.id, on), on ? "Checked. The order is completed." : "Back in progress.");
+              void run(() => withOwnReason((why) => reviewOrderProof(o.id, on, why)), on ? "Checked. The order is completed." : "Back in progress.");
             }}
           />
           <span>

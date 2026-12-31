@@ -21,6 +21,8 @@ import { useView, type PageSeed } from "@/features/catalog/use-view";
 import { AdminButton } from "@/features/admin/slots";
 import { RunsBox } from "@/features/runs/RunsBox";
 import { useAuth, can } from "@/features/auth/store";
+import { useCanBuy } from "@/features/auth/use-me";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { NotFoundBlock } from "@/components/layout/NotFoundBlock";
 import { ServiceList, type CartOps, type PickOps } from "./ServiceList";
 import { CartBar, Deals, GameAbout, MoreGames, QuickStart, VersionSwitch } from "./GameParts";
@@ -45,6 +47,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
   const picksAll = usePicks((s) => s.picks);
   const setPick = usePicks((s) => s.setPick);
   const openCheckout = useUi((u) => u.openCheckout);
+  const buys = useCanBuy();
   if (!g || g.kind !== "game")
     return <NotFoundBlock title="Game not found" text="This game doesn’t exist or isn’t public yet." back="See all games" />;
 
@@ -61,7 +64,8 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
   const hasRuns = v.runs.some((x) => x.game === d.slug) || runsAdmin;
 
   const cart: CartOps = {
-    qty: (id) => gc[id] ?? 0,
+    off: !buys,
+    qty: (id) => (buys ? (gc[id] ?? 0) : 0),
     act: (kind, id) => {
       if (kind === "add") add(d.slug, id);
       else if (kind === "inc") setQty(d.slug, id, Math.min(99, (gc[id] ?? 0) + 1));
@@ -147,6 +151,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
           </div>
         </header>
         <div className="wrap">
+          {buys ? null : <CantBuy />}
           {svcs.length ? <QuickStart svcs={svcs} cart={cart} cur={cur} /> : null}
           {hasRuns ? (
             <div className="runs-box">
@@ -248,7 +253,7 @@ export function GamePage({ seed, slug }: { seed: PageSeed; slug: string }) {
             </div>
           )}
         </div>
-        <CartBar st={st} runs={v.runs} g={g} cart={gc} picks={picksAll} onClear={() => clearGame(d.slug)} onReview={() => openCheckout(d.slug)} />
+        <CartBar st={st} runs={v.runs} g={g} cart={buys ? gc : {}} picks={picksAll} onClear={() => clearGame(d.slug)} onReview={() => openCheckout(d.slug)} />
       </div>
     </>
   );

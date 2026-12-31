@@ -21,3 +21,4 @@ Add a line when a file is run.
 | 43 | yes (owner, 2026-12-27; probe: new functions exist) | result line "ranks and custom links ready: Legendary 65%, custom links 70% to the booster" |
 | 44 | yes (owner, 2026-12-28; probe: my_client_status exists) | result line "client points ready: 5 ranks, 1000 points = $1.00 boosting / $0.50 market" |
 | 45 | yes (owner, 2026-12-28; probe: the three new functions exist after a schema reload) | result line "points at checkout ready: boosting only, up to 50% of an order, the house pays" |
+| 46 | yes (owner, 2026-12-31; probe: the new functions exist) | result line "roles phase 1 ready: money needs its permission, nobody decides on their own job, boosters can't buy" |

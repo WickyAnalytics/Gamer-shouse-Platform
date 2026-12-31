@@ -1,4 +1,5 @@
 "use client";
+import { CantBuy } from "@/features/auth/CantBuy";
 import { btn } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -20,6 +21,7 @@ export function BuildBox({
   disc,
   cur,
   onPick,
+  buys,
   onAdd,
   onBuy,
   onAsk,
@@ -33,6 +35,7 @@ export function BuildBox({
   disc: { code: string; percent: number } | null;
   cur: Currency;
   onPick: (gi: number, v: unknown) => void;
+  buys: boolean;
   onAdd: () => void;
   onBuy: () => void;
   /** no fixed price: open the chat to ask for one (21_no_zero_orders.sql) */
@@ -104,7 +107,9 @@ export function BuildBox({
           </>
         )}
       </div>
-      {line === null ? (
+      {!buys ? (
+        <CantBuy />
+      ) : line === null ? (
         <div className="bb-act">
           <button type="button" className={btn("primary")} data-act="ask-price" onClick={onAsk}>
             Ask for a price
