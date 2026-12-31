@@ -1,5 +1,6 @@
 -- Who may do what (roles and routing). Grows phase by phase. Phase 1: 46_roles_money_and_permissions.sql.
 -- Phase 2: 47_buyer_key_and_booster_privacy.sql (section 6). Phase 4: 48_team_desk_and_pay_place.sql (section 7).
+-- Phase 5: 49_order_fields.sql: every stage (section 8), the rest of the "must never happen" list (section 9).
 -- Every "must not" is tried by calling the function or the table directly, never through a button.
 -- Local test database only; rolled back at the end.
 \set ON_ERROR_STOP 1
@@ -149,7 +150,7 @@ insert into public.team_members(team_id, user_id, role, display_name) values (rm
 insert into public.booster_profiles(user_id, slug, display_name, games) values (rm.u('c02'), 'rm-was', 'Was', array['wow']) on conflict (user_id) do update set games = excluded.games;
 select rm.as_user(rm.u('c02'));
 select rm.fails('applies for the order they placed', format('select public.apply_for_job(%L)', rm.id('s6')), 'You placed this order');
-select rm.ok((select count(*) from public.orders where id = rm.id('s6')) = 1, 'but still reads it as the client');
+select rm.ok(not exists (select 1 from public.orders where id = rm.id('s6')) and public.my_orders()::text ~ 'RM-S600', 'but still has it in My orders');   -- 49, changed on purpose: not the whole row, it holds staff notes
 select rm.as_db(); insert into public.order_applications(order_id, booster_id) values (rm.id('s6'), rm.u('c02'));   -- an application from before this rule
 select rm.as_user(rm.u('a02'));
 select rm.fails('is accepted for it', format('select public.accept_application(%L)', rm.app('s6')), 'client of an order');
@@ -452,7 +453,7 @@ select rm.me(rm.u('b01')); select rm.ok(not exists (select 1 from jsonb_array_el
 select rm.fails('30 days later: history', format('select public.job_history(%L)', rm.id('j2')), 'not yours');
 -- orders they placed as a client before they became a booster
 select rm.as_db(); insert into public.orders(code, team_id, game_name, customer_name, client_id, items, total, imported) values ('RM-BUY00', rm.id('host'), 'WoW', 'Bo', rm.u('b01'), '[]', 10, true);
-select rm.me(rm.u('b01')); select rm.ok((select count(*) from public.orders) = 1 and jsonb_array_length(public.my_orders()) = 1, 'their own old order stays readable');
+select rm.me(rm.u('b01')); select rm.ok(not exists (select 1 from public.orders) and jsonb_array_length(public.my_orders()) = 1, 'their own old order stays readable, through My orders');   -- 49, changed on purpose
 -- the team leader still has the hub and the board (48: through functions, no order rows)
 select rm.me(rm.u('d01')); select rm.ok(jsonb_array_length(public.team_ledger(rm.id('host'))) > 0 and jsonb_array_length(public.team_orders()) > 0, 'team leader: hub and orders');
 
@@ -526,4 +527,213 @@ select public.save_shares(rm.id('pp'), '[]'); select rm.ok(rm.acts('pp') @> arra
 do $$ begin execute rm.pay('pp'); end $$;
 select public.save_shares(rm.id('pp'), jsonb_build_array(jsonb_build_object('booster_id', rm.v('bb'), 'done', 1)));
 select rm.fails('paid on the order: not again in the hub', format('select public.lock_split(%L, true)', rm.id('pp')), 'Already paid');
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- 8. Phase 5: every stage of a boosting order, and what each role reads and may press (section 5.1)
+-- ═══════════════════════════════════════════════════════════════════════
+select rm.as_db(); select rm.key(null);
+create table rm.seen (stage text, who text, sees boolean, acts text); grant all on rm.seen to anon, authenticated;
+-- the client and strangers look with the code, boosters in /jobs/, the leader on the team list, staff at the order row
+create or replace function rm.snap(k text, st text) returns void language plpgsql as $$
+declare w text; v jsonb;
+begin
+  perform rm.as_db(); perform rm.ok((rm.o(k)).stage = st, format('the order is at %s, not %s', st, (rm.o(k)).stage));
+  foreach w in array array['guest', 'c01', 'c03', 'b01', 'b02', 'd01', '501', 'a06', 'a02', 'a03', 'a04', 'a07', 'e01'] loop
+    if w = 'guest' then perform rm.guest(null); else perform rm.me(rm.u(w)); end if;
+    if w in ('guest', 'c01', 'c03', '501') then
+      v := public.order_view_code(rm.code(k)); v := case when v ? 'limited' then jsonb_build_object('no', true, 'actions', v->'actions') else v end;
+      if w <> 'guest' then perform rm.ok(exists (select 1 from public.orders where id = rm.id(k)) = false, w || ' reads the row at ' || st); end if;
+    elsif w in ('b01', 'b02') then
+      select x into v from jsonb_array_elements(public.my_jobs()) x where x->>'id' = rm.v(k);
+      if v is null then select x || '{"board": true}' into v from jsonb_array_elements(case when jsonb_typeof(public.job_board()) = 'array' then public.job_board() else public.job_board()->'jobs' end) x where x->>'id' = rm.v(k); end if;
+      perform rm.ok(not exists (select 1 from public.orders where id = rm.id(k)), w || ' reads the row at ' || st);
+      perform rm.ok(v is null or v::text !~* 'zed client|zed#1|c@rm.test|RM-Z|"total"', w || ': client data at ' || st);
+    elsif w = 'd01' then v := rm.desk(k);
+      perform rm.ok(v is null or v::text !~* 'zed|c@rm.test|RM-Z|"total"', w || ': client data at ' || st);
+    else v := public.order_views(array[rm.id(k)])->0; end if;
+    insert into rm.seen values (st, w, v is not null and not v ? 'no', coalesce((select string_agg(a, ' ' order by a) from jsonb_array_elements_text(v->'actions') a), ''));
+    v := null;
+  end loop;
+  perform rm.as_db();
+end $$;
+grant execute on all functions in schema rm to anon, authenticated, service_role;
+create or replace function rm.press(who text, q text) returns void language plpgsql as $$ begin perform rm.me(rm.u(who)); execute q; perform rm.as_db(); end $$;
+
+update public.job_settings set max_active_jobs = 50;
+select rm.new('z1', 'unpaid'); select rm.as_db();
+alter table public.orders disable trigger user; update public.orders set customer_name = 'Zed Client', discord = 'zed#1' where id = rm.id('z1'); alter table public.orders enable trigger user;
+insert into storage.objects(bucket_id, name, owner) values ('order-proofs', rm.v('z1') || '/work/done.png', rm.u('b01')), ('order-proofs', rm.v('z1') || '/payout/sent.png', rm.u('a04')), ('order-proofs', rm.v('z1') || '/work/again.png', rm.u('b01'));
+select rm.snap('z1', 'awaiting_payment');
+select rm.press('a03', format('select public.admin_mark_paid(%L, ''InstaPay received'')', rm.id('z1'))); select rm.snap('z1', 'open');
+select rm.press('b01', format('select public.apply_for_job(%L)', rm.id('z1'))); select rm.snap('z1', 'applied');
+select rm.press('a02', format('select public.accept_application(%L)', rm.app('z1'))); select rm.snap('z1', 'assigned');
+select rm.press('b01', format('select public.start_job(%L)', rm.id('z1'))); select rm.snap('z1', 'in_progress');
+select rm.press('b01', format('select public.submit_job_proof(%L, array[%L], ''done'')', rm.id('z1'), rm.v('z1') || '/work/done.png')); select rm.snap('z1', 'proof_review');
+select rm.press('a02', format('select public.send_back_proof(%L, ''show the whole screen'')', rm.id('z1'))); select rm.snap('z1', 'changes_requested');
+select rm.press('b01', format('select public.submit_job_proof(%L, array[%L], ''again'')', rm.id('z1'), rm.v('z1') || '/work/again.png'));
+select rm.press('a02', format('select public.review_order_proof(%L, true)', rm.id('z1'))); select rm.snap('z1', 'awaiting_customer');
+select rm.press('c01', format('select public.open_dispute(%L, ''other'', ''something went wrong here'')', rm.code('z1'))); select rm.snap('z1', 'disputed');
+select rm.press('a02', format('select public.resolve_dispute(%L, ''reject'', null, ''the work was fine'')', (select id from public.disputes where order_id = rm.id('z1')))); select rm.as_db();
+select rm.press('c01', format('select public.confirm_order(%L)', rm.code('z1'))); select rm.snap('z1', 'completed');
+select rm.press('a04', rm.pay('z1')); select rm.snap('z1', 'paid_out');
+-- a full refund, and a cancelled order
+select rm.new('z2', 'confirmed'); select rm.press('c01', format('select public.open_dispute(%L, ''other'', ''something went wrong here'')', rm.code('z2')));
+select rm.press('a03', format('select public.resolve_dispute(%L, ''full_refund'', null, ''not delivered'')', (select id from public.disputes where order_id = rm.id('z2'))));
+select rm.press('a03', format('select public.refund_complete(%L, ''sent by hand'')', rm.ref('z2', 'pending'))); select rm.snap('z2', 'refunded');
+select rm.new('z3', 'assigned'); select rm.press('a02', format('select public.admin_cancel(%L, ''the client asked'')', rm.id('z3'))); select rm.snap('z3', 'cancelled');
+
+-- What section 5.1 says, reviewed line by line. Support sees every stage and has no button; a visitor, another client and a
+-- seller see only the small view; the client never gets a staff button. Everybody who is not listed sees nothing.
+create table rm.want (stage text, who text, acts text);
+insert into rm.want
+select s, x.who, x.acts from unnest(array['awaiting_payment', 'open', 'applied', 'assigned', 'in_progress', 'proof_review', 'changes_requested', 'awaiting_customer', 'disputed', 'completed', 'paid_out', 'refunded', 'cancelled']) s,
+  lateral (select 'a06' as who, '' as acts union all select 'd01', case when s in ('awaiting_customer', 'disputed', 'completed', 'paid_out', 'refunded', 'cancelled') then '' else 'pass take' end) x;
+insert into rm.want values
+  ('awaiting_payment', 'c01', 'chat open_dispute'), ('awaiting_payment', 'a02', 'assign cancel'), ('awaiting_payment', 'a03', 'mark_paid'),
+  ('awaiting_payment', 'a04', ''), ('awaiting_payment', 'a07', 'assign cancel mark_paid pass take'), ('awaiting_payment', 'e01', 'assign cancel mark_paid pass take'),
+  ('open', 'c01', 'chat open_dispute'), ('open', 'b01', ''), ('open', 'b02', ''),
+  ('open', 'a02', 'assign cancel'), ('open', 'a03', ''), ('open', 'a04', ''),
+  ('open', 'a07', 'assign cancel pass take'), ('open', 'e01', 'assign cancel pass start_job take'), ('applied', 'c01', 'chat open_dispute'),
+  ('applied', 'b01', ''), ('applied', 'b02', ''), ('applied', 'a02', 'accept_application assign cancel decline_application'),
+  ('applied', 'a03', ''), ('applied', 'a04', ''), ('applied', 'a07', 'accept_application assign cancel decline_application pass take'),
+  ('applied', 'e01', 'accept_application assign cancel decline_application pass start_job take'), ('assigned', 'c01', 'chat open_dispute'), ('assigned', 'b01', 'release_job start_job'),
+  ('assigned', 'a02', 'assign cancel'), ('assigned', 'a03', ''), ('assigned', 'a04', ''),
+  ('assigned', 'a07', 'assign cancel pass start_job take'), ('assigned', 'e01', 'assign cancel pass start_job take'), ('in_progress', 'c01', 'chat open_dispute'),
+  ('in_progress', 'b01', 'request_release send_proof'), ('in_progress', 'a02', 'assign cancel send_proof'), ('in_progress', 'a03', ''),
+  ('in_progress', 'a04', ''), ('in_progress', 'a07', 'assign cancel pass send_proof take'), ('in_progress', 'e01', 'assign cancel pass send_proof take'),
+  ('proof_review', 'c01', 'chat open_dispute'), ('proof_review', 'b01', 'request_release send_proof view_proof'), ('proof_review', 'a02', 'assign cancel check_proof send_back_proof send_proof view_proof'),
+  ('proof_review', 'a03', 'view_proof'), ('proof_review', 'a04', 'view_proof'), ('proof_review', 'a07', 'assign cancel check_proof pass send_back_proof send_proof take view_proof'),
+  ('proof_review', 'e01', 'assign cancel check_proof pass send_back_proof send_proof take view_proof'), ('changes_requested', 'c01', 'chat open_dispute'), ('changes_requested', 'b01', 'request_release send_proof view_proof'),
+  ('changes_requested', 'a02', 'assign cancel send_proof view_proof'), ('changes_requested', 'a03', 'view_proof'), ('changes_requested', 'a04', 'view_proof'),
+  ('changes_requested', 'a07', 'assign cancel pass send_proof take view_proof'), ('changes_requested', 'e01', 'assign cancel pass send_proof take view_proof'), ('awaiting_customer', 'c01', 'chat confirm open_dispute review'),
+  ('awaiting_customer', 'b01', 'view_proof'), ('awaiting_customer', 'a02', 'archive confirm_for_buyer reopen uncheck_proof view_proof'), ('awaiting_customer', 'a03', 'view_proof'),
+  ('awaiting_customer', 'a04', 'view_proof'), ('awaiting_customer', 'a07', 'archive confirm_for_buyer reopen uncheck_proof view_proof'), ('awaiting_customer', 'e01', 'archive confirm_for_buyer reopen uncheck_proof view_proof'),
+  ('disputed', 'c01', 'chat confirm review'), ('disputed', 'b01', 'view_proof'), ('disputed', 'a02', 'archive reopen uncheck_proof view_proof'),
+  ('disputed', 'a03', 'view_proof'), ('disputed', 'a04', 'view_proof'), ('disputed', 'a07', 'archive reopen uncheck_proof view_proof'),
+  ('disputed', 'e01', 'archive reopen uncheck_proof view_proof'), ('completed', 'c01', 'chat open_dispute review'), ('completed', 'b01', 'view_proof'),
+  ('completed', 'a02', 'archive reopen uncheck_proof view_proof'), ('completed', 'a03', 'view_proof'), ('completed', 'a04', 'record_payout view_proof'),
+  ('completed', 'a07', 'archive record_payout reopen uncheck_proof view_proof'), ('completed', 'e01', 'archive record_payout reopen uncheck_proof view_proof'), ('paid_out', 'c01', 'chat open_dispute review'),
+  ('paid_out', 'b01', 'view_proof'), ('paid_out', 'a02', 'archive reopen view_proof'), ('paid_out', 'a03', 'view_proof'),
+  ('paid_out', 'a04', 'view_proof'), ('paid_out', 'a07', 'archive reopen view_proof'), ('paid_out', 'e01', 'archive reopen view_proof'),
+  ('refunded', 'c01', 'chat open_dispute review'), ('refunded', 'b01', 'view_proof'), ('refunded', 'a02', 'archive uncheck_proof view_proof'),
+  ('refunded', 'a03', 'view_proof'), ('refunded', 'a04', 'view_proof'), ('refunded', 'a07', 'archive uncheck_proof view_proof'),
+  ('refunded', 'e01', 'archive uncheck_proof view_proof'), ('cancelled', 'c01', 'chat'), ('cancelled', 'b01', ''),
+  ('cancelled', 'a02', 'archive reopen'), ('cancelled', 'a03', ''), ('cancelled', 'a04', ''),
+  ('cancelled', 'a07', 'archive reopen'), ('cancelled', 'e01', 'archive reopen');
+do $$ declare bad text; begin
+  select string_agg(format('%s %s: %s', stage, who, acts), '; ') into bad from (
+    (select stage, who, acts from rm.seen where sees except select stage, who, acts from rm.want)
+    union all (select stage, who, 'MISSING ' || acts from (select stage, who, acts from rm.want except select stage, who, acts from rm.seen where sees) m)) d;
+  perform rm.ok(bad is null, 'what each role sees at each stage: ' || coalesce(bad, ''));
+  perform rm.ok(not exists (select 1 from rm.seen where not sees and acts <> ''), 'no button without the order');
+  perform rm.ok((select count(*) from rm.seen) = 13 * 13, '13 people at 13 stages');
+end $$;
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- 9. Phase 5: the rest of "what must never happen" (section 6), each line called directly
+-- ═══════════════════════════════════════════════════════════════════════
+create or replace function rm.each(whos text, q text, want text) returns void language plpgsql as $$
+declare w text; begin
+  foreach w in array string_to_array(whos, ' ') loop
+    if w = 'guest' then perform rm.guest(null); else perform rm.me(rm.u(w)); end if;
+    perform rm.fails(w, q, want || '|permission denied|row-level security');
+  end loop; perform rm.as_db(); end $$;
+-- a write or a read that finds no row, or is refused
+create or replace function rm.none(whos text, q text) returns void language plpgsql as $$
+declare w text; n bigint; begin
+  foreach w in array string_to_array(whos, ' ') loop
+    if w = 'guest' then perform rm.guest(null); else perform rm.me(rm.u(w)); end if;
+    begin execute q; get diagnostics n = row_count; exception when insufficient_privilege then n := 0; end;
+    if n <> 0 then raise exception '[%] % rows from: %', w, n, q; end if;
+  end loop; perform rm.as_db(); end $$;
+grant execute on function rm.each(text, text, text), rm.none(text, text) to anon, authenticated;
+select rm.new('y1', 'unpaid'); select rm.new('y2', 'proof'); select rm.new('y3', 'confirmed'); select rm.as_db();
+update public.orders set staff_notes = 'SECRETNOTE' where id = rm.id('y3');
+
+-- guest, client, seller
+select rm.none('guest c01 c03 b01 b02 501 a06', format('update public.orders set payment_status = ''paid'', total = 1, status = ''completed'' where id = %L', rm.id('y1')));
+select rm.each('guest c03 b01 501', format('insert into public.orders(code, team_id, customer_name, items, total, payment_status) values (''HACK01'', %L, ''x'', ''[]'', 1, ''paid'')', rm.id('host')), 'Booster accounts|captcha|price');
+select rm.none('guest c01 c03 501', 'select 1 from public.orders');
+do $$ declare t text; begin foreach t in array array['order_closeout', 'order_shares', 'payout_batches', 'payout_lines', 'ledger_entries', 'order_applications', 'order_events', 'audit_log', 'platform_roles', 'refunds', 'order_keys', 'market_deals'] loop
+  perform rm.none('guest c01 c03 501', 'select 1 from public.' || t); end loop; end $$;
+select rm.me(rm.u('c01'));
+select rm.ok((public.order_view_code('RM-Y300')::text || public.my_orders()::text) !~* 'SECRETNOTE|staff_notes|house_percent|share_percent|share_base|payout|proof_|sent.png|assigned_to|earnings', 'client: no staff notes, house share, pay or proof');
+select rm.ok(not public.proof_can_read(rm.v('y3') || '/payout/sent.png') and not public.proof_can_read(rm.v('y3') || '/work/a.png'), 'client: no screenshots');
+select rm.each('guest c01 b01 b02 501 d01', 'select public.platform_overview()', 'Reports permission');
+
+-- booster: only their own jobs, and never the end of the order
+select rm.none('b01 b02', format('update public.orders set status = ''completed'' where id = %L', rm.id('y2')));
+select rm.each('b01 b02', format('select public.review_order_proof(%L, true)', rm.id('y2')), 'Only an admin');
+select rm.none('b01 b02', 'select 1 from public.order_applications where booster_id <> auth.uid()');
+select rm.none('b01 b02', 'select 1 from public.ledger_entries where user_id is distinct from auth.uid()');
+select rm.none('b01 b02', 'select 1 from public.order_shares s join public.boosters b on b.id = s.booster_id where b.user_id is distinct from auth.uid()');
+select rm.each('b01 b02', format('select public.team_balances(%L)', rm.id('host')), 'Not allowed');
+select rm.each('b02', format('select public.start_job(%L)', rm.id('s6')), 'assign|apply|not|first');
+select rm.me(rm.u('c02'));   -- a booster now, and the client of this order before (49)
+select rm.ok(public.my_orders()::text ~ 'RM-S600' and public.my_orders()::text !~* 'staff_notes|house_percent', 'an order from before they were a booster: without the staff side'); select rm.as_db();
+select rm.none('c02 b01', 'select 1 from public.orders');
+
+-- support reads orders and answers; nothing else
+select rm.each('a06 a02 c01 b01 501', format('select public.admin_mark_paid(%L, ''cash today'')', rm.id('y1')), 'Payments permission');
+select rm.each('a06 a03 a04 c01 b02', format('select public.admin_cancel(%L, ''because'')', rm.id('y1')), 'Orders permission');
+select rm.each('a06 a03 a04', format('select public.admin_assign(%L, %L, ''x'')', rm.id('y1'), rm.u('b01')), 'Orders permission');
+select rm.each('a06 a03 a04 c01', format('select public.review_order_proof(%L, true)', rm.id('y2')), 'Only an admin');
+select rm.each('a06 a03 a04 b01', format('select public.admin_confirm_for_buyer(%L, ''client said ok'')', rm.id('y3')), 'Orders permission');
+select rm.each('a06 a02 a03 c01 b01', rm.pay('y3'), 'Payouts permission');
+select rm.each('a06 a02 a04 b01', format('select public.refund_request(%L, ''please'')', rm.id('y3')), 'Payments permission');
+select rm.each('a06 a02 a03 a04 a07 c01 b02', format('select public.view_order_login(%L)', rm.id('y2')), 'Only the booster');
+select rm.each('a06', format('select public.team_balances(%L)', rm.id('host')), 'Not allowed'); select rm.each('a06', format('select public.team_batches(%L)', rm.id('host')), 'Not allowed');
+select rm.each('a06 a02 a03', 'select public.platform_overview()', 'Reports permission');
+select rm.each('a06 a02 a04', 'select public.payments_admin()', 'Payments permission'); select rm.each('a06 a02 a04', 'select public.refunds_admin()', 'Payments permission');
+select rm.none('a06', 'select 1 from public.ledger_entries'); select rm.none('a06', 'select 1 from public.refunds'); select rm.none('a06', 'select 1 from public.payout_batches');
+select rm.each('a06', 'select public.market_sellers_admin()', 'permission');
+
+-- admins stay inside their permissions, also when they write to the table themselves (49)
+select rm.each('a06 a02 a03', format('select public.save_shares(%L, ''[]'')', rm.id('y3')), 'Payouts permission');
+select rm.each('a06 a02 a03 a04', format('select public.set_suspended(%L, true, ''x'')', rm.u('c03')), 'Users permission');
+select rm.each('a06 a02 a03 a04', format('insert into public.items(team_id, kind, data) values (%L, ''service'', ''{}'')', rm.id('host')), 'permission');
+select rm.each('a02', format('update public.orders set payment_status = ''unpaid'' where id = %L', rm.id('y3')), 'Payments permission');
+select rm.each('a03', format('update public.orders set staff_notes = ''x'' where id = %L', rm.id('y3')), 'Orders permission');
+insert into rm.box select 'before', (to_jsonb(rm.o('y3')) - 'updated_at')::text;
+do $$ declare w text; begin foreach w in array array['a02', 'a03', 'a07', 'e01'] loop
+  perform rm.me(rm.u(w));
+  update public.orders set total = 1, house_percent = 0, share_percent = 99, share_base = 999, runs = 9, seats = 9, split_mode = 'manual', split_locked_at = now(), currency = 'EGP', orig_price = 1,
+    fx_rate = 9, imported = true, completed_at = now() - interval '90 days', paid_at = now() - interval '90 days', fulfil_team = rm.id('second'), requested_team = rm.id('second') where id = rm.id('y3');
+  perform rm.as_db(); perform rm.ok((to_jsonb(rm.o('y3')) - 'updated_at') = rm.v('before')::jsonb, w || ': money, dates and teams written directly change nothing');
+end loop; end $$;
+select rm.press('a02', format('update public.orders set staff_notes = ''call first'' where id = %L', rm.id('y3'))); select rm.ok((rm.o('y3')).staff_notes = 'call first', 'the staff notes are still saved');
+select rm.press('a04', format('select public.set_order_split(%L, 2, 1, null, null, 30, null, null)', rm.id('y3'))); select rm.ok((rm.o('y3')).house_percent = 30 and (rm.o('y3')).runs = 2, 'and the hub still sets the split');
+
+-- only the owner makes and removes admins, moves the ownership and reads the audit log; there is always an owner
+select rm.each('guest c01 b01 d01 501 a06 a02 a03 a04 a07', format('select public.set_platform_role(%L, ''admin'', array[''orders''])', rm.u('c03')), 'Only the Owner');
+select rm.each('a07', format('select public.set_platform_role(%L, ''client'')', rm.u('a02')), 'Only the Owner'); select rm.each('a07', format('select public.set_platform_role(%L, ''client'')', rm.u('e01')), 'Owner');
+select rm.each('a07', 'select public.invite_platform_role(''new@rm.test'', ''admin'', array[''orders''])', 'Only the Owner');
+select rm.each('a07 a02', format('select public.transfer_ownership(%L, ''a02@rm.test'')', rm.u('a02')), 'Only the Owner');
+select rm.each('a07', format('insert into public.platform_roles(user_id, role, perms) values (%L, ''owner'', ''{}'')', rm.u('c03')), 'permission');
+select rm.each('a07', format('select public.set_suspended(%L, true, ''x'')', rm.u('e01')), 'Owner cannot be suspended');
+select rm.each('e01', format('select public.set_platform_role(%L, ''client'')', rm.u('e01')), 'your own role|Owner');
+select rm.none('c01 b01 d01 501 a06 a02 a03 a04 a07', 'select 1 from public.audit_log');
+select rm.me(rm.u('e01')); select rm.ok(exists (select 1 from public.audit_log), 'the owner reads the audit log'); select rm.as_db();
+
+-- ═══ a marketplace sale from start to end (section 5.2) ═══
+select rm.me(rm.u('c03')); insert into rm.box select 'cky', public.market_buy(null, rm.id('l1'), 1, 'Mark Buyer', 'mark#5', 'to character X');
+select rm.as_db(); insert into rm.box select 'ky', id::text from public.orders where code = rm.v('cky'); update public.orders set email = 'mark@rm.test' where id = rm.id('ky');
+create or replace function rm.sold(k text) returns jsonb language sql volatile as $$ select x from jsonb_array_elements(public.seller_orders('all')) x where x->>'order' = rm.v(k) $$;
+grant execute on function rm.sold(text) to authenticated;
+select rm.me(rm.u('501')); select rm.ok(rm.sold('ky') is null, 'seller: an unpaid sale is not there');
+select rm.fails('seller delivers an unpaid sale', format('select public.seller_deliver(%L)', rm.id('ky')), 'paid|not found');
+select rm.press('a02', 'select 1'); update public.orders set payment_status = 'paid' where id = rm.id('ky');
+select rm.me(rm.u('501')); select rm.ok(rm.sold('ky')->>'state' = 'paid' and rm.sold('ky')->>'buyer' = 'Mark Buyer' and rm.sold('ky')->>'notes' = 'to character X' and (rm.sold('ky')->>'seller_amount')::numeric = 9, 'seller: the paid sale with name, notes and their amount');
+select rm.ok(rm.sold('ky')::text !~* 'mark#5|mark@rm.test|"email"|"discord"|client_id', 'seller: no e-mail or Discord');
+select rm.me(rm.u('a04')); select rm.ok(rm.sold('ky') is null, 'another seller does not see it');
+select rm.each('b01 d01 a06 c03', format('select public.seller_deliver(%L)', rm.id('ky')), 'Only active sellers'); select rm.each('a04', format('select public.seller_deliver(%L)', rm.id('ky')), 'not found|not yours|your own|sale');
+select rm.none('b01 b02 d01 501', format('select 1 from public.orders where id = %L', rm.id('ky')));
+select rm.me(rm.u('d01')); select rm.ok(rm.desk('ky') is null and position(rm.v('ky') in public.team_ledger(rm.id('host'))::text) = 0, 'team leader: no marketplace orders');
+select rm.each('501 b01 c01', format('select public.market_confirm(%L)', rm.v('cky')), 'not found');
+select rm.each('a06 a03 a04 501', format('select public.market_admin_complete(%L, ''xxxx'')', rm.id('ky')), 'Orders permission');
+select rm.press('501', format('select public.seller_deliver(%L)', rm.id('ky'))); select rm.ok(rm.deal('ky') = 'delivered', 'delivered');
+select rm.press('c03', format('select public.market_confirm(%L)', rm.v('cky'))); select rm.ok(rm.deal('ky') = 'completed', 'the buyer confirms');
+select rm.each('501 a06 a02 a03 c03', format('select public.market_record_payout(%L, ''PayPal'', ''r3'')', rm.u('501')), 'Payouts permission');
+select rm.press('a04', format('select public.market_record_payout(%L, ''PayPal'', ''r3'')', rm.u('501')));
+select rm.me(rm.u('501')); select rm.ok((rm.sold('ky')->>'paid_out')::boolean, 'and the seller is paid'); select rm.as_db();
 rollback;
