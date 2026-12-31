@@ -20,6 +20,23 @@ export type MarketSettings = {
   unpaid_hours: number;
   updated_at?: string;
 };
+// 53: seller ranks. The rank comes from the completed sales of the last 60 days and moves by itself.
+export type SellerRankKey = "bronze" | "silver" | "gold" | "ruby" | "diamond";
+export const RANK_NAME: Record<SellerRankKey, string> = {
+  bronze: "Bronze",
+  silver: "Silver",
+  gold: "Gold",
+  ruby: "Ruby",
+  diamond: "Diamond",
+};
+export type SellerRankRow = {
+  rank: SellerRankKey;
+  min_sales: number;
+  commission_percent: number;
+  fee_percent: number;
+  fee_fixed: number;
+};
+export type SellerRankNow = Omit<SellerRankRow, "min_sales"> & { sales_60: number };
 export type SellerApplication = {
   id: string;
   user_id: string;
@@ -41,6 +58,9 @@ export type SellerAdmin = {
   status: "active" | "suspended";
   status_reason: string | null;
   commission_percent: number | null;
+  rank?: SellerRankNow;
+  /** what a payout of everything available costs now */
+  payout_fee?: number;
   created_at: string;
   payout_method: string | null;
   payout_details: string | null;
@@ -137,9 +157,14 @@ export const setSeller = (
     p_reason: reason || null,
     p_commission: commission ?? null,
   });
-export const recordPayout = (seller: string, method: string, reference: string, note?: string | null) =>
-  call<"market_record_payout", { id: string; amount: number }>("market_record_payout", {
+export const ranksGet = () => call<"seller_ranks_get", SellerRankRow[]>("seller_ranks_get");
+export const ranksSave = (ranks: SellerRankRow[]) =>
+  call<"seller_ranks_save", SellerRankRow[]>("seller_ranks_save", { p_ranks: ranks });
+/** `amount`: what was sent, after the fee. The database refuses when it is not the right amount any more. */
+export const paySeller = (seller: string, amount: number, method: string, reference: string, note?: string | null) =>
+  call<"market_pay_seller", { id: string; amount: number; gross: number; fee: number }>("market_pay_seller", {
     p_seller: seller,
+    p_expected: amount,
     p_method: method,
     p_reference: reference,
     p_note: note || null,
@@ -190,7 +215,12 @@ export type MySeller = {
     payout_details: string | null;
     created_at: string;
     commission_percent: number;
+    /** an admin gave this seller a commission of their own */
+    own_commission?: boolean;
+    rank?: SellerRankNow;
+    payout_fee?: number;
   } | null;
+  ranks?: SellerRankRow[];
   protection_days: number;
   listings: MyListing[];
   balance: { pending: number; available: number; paid_out: number };

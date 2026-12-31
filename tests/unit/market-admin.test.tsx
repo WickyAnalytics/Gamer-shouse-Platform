@@ -24,7 +24,9 @@ const api = vi.hoisted(() => ({
   reviewSellerApplication: vi.fn(),
   sellersAdmin: vi.fn(),
   setSeller: vi.fn(),
-  recordPayout: vi.fn(),
+  paySeller: vi.fn(),
+  ranksGet: vi.fn(),
+  ranksSave: vi.fn(),
   listingsAdmin: vi.fn(),
   hideListing: vi.fn(),
   settingsGet: vi.fn(),
@@ -38,6 +40,10 @@ vi.mock("@/components/ui/Toast", () => ({ toast: vi.fn() }));
 const { MarketAdmin } = await import("@/features/roles/MarketAdmin");
 const wrap = (n: ReactNode) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{n}</QueryClientProvider>;
 const tabs = () => screen.getAllByRole("tab").map((t) => t.textContent);
+const RANKS = [
+  { rank: "bronze", min_sales: 0, commission_percent: 8.99, fee_percent: 2, fee_fixed: 1 },
+  { rank: "silver", min_sales: 1000, commission_percent: 7.99, fee_percent: 2, fee_fixed: 1 },
+];
 const seller = (o: object = {}) => ({
   user_id: "s1",
   name: "Kinah King",
@@ -53,6 +59,8 @@ const seller = (o: object = {}) => ({
   sales: 3,
   pending: 22.5,
   available: 67.5,
+  payout_fee: 2.35,
+  rank: { rank: "bronze", sales_60: 75, commission_percent: 8.99, fee_percent: 2, fee_fixed: 1 },
   paid_out: 0,
   ...o,
 });
@@ -63,7 +71,9 @@ beforeEach(() => {
   ]);
   api.reviewSellerApplication.mockResolvedValue({ status: "approved" });
   api.sellersAdmin.mockResolvedValue([seller(), seller({ user_id: "s2", name: "Empty Shop", available: 0, payout_details: null, payout_method: null })]);
-  api.recordPayout.mockResolvedValue({ id: "p1", amount: 67.5 });
+  api.paySeller.mockResolvedValue({ id: "p1", amount: 65.15 });
+  api.ranksGet.mockResolvedValue(RANKS);
+  api.ranksSave.mockImplementation(async (r) => r);
   api.listingsAdmin.mockResolvedValue([]);
   api.settingsGet.mockResolvedValue({ commission_percent: 10, protection_days: 3, unpaid_hours: 24 });
   api.settingsSave.mockImplementation(async (s) => s);
@@ -121,19 +131,24 @@ describe("Members → Marketplace", () => {
     expect((pay[1] as HTMLButtonElement).disabled).toBe(true); // nothing ready for the empty shop
     fireEvent.click(pay[0]!);
     const dlg = await screen.findByRole("dialog");
+    expect(dlg.textContent).toContain("Send $65.15 to the seller"); // 53: 67.50 minus the withdrawal fee
     fireEvent.change(dlg.querySelector("[name=reference]")!, { target: { value: "TX-1" } });
     fireEvent.submit(dlg.querySelector("form")!);
-    await waitFor(() => expect(api.recordPayout).toHaveBeenCalledWith("s1", "PayPal", "TX-1", ""));
+    await waitFor(() => expect(api.paySeller).toHaveBeenCalledWith("s1", 65.15, "PayPal", "TX-1", ""));
   });
 
-  it("saves commission, protection period and unpaid hours", async () => {
+  it("saves the ranks (53: they decide the commission), protection period and unpaid hours", async () => {
     perms = ["settings"];
     render(wrap(<MarketAdmin owner={false} />));
-    const fee = (await screen.findByLabelText(/Commission the site keeps/)) as HTMLInputElement;
-    expect(fee.value).toBe("10");
-    fireEvent.change(fee, { target: { value: "12" } });
+    const fee = (await screen.findByLabelText("Silver: Commission, %")) as HTMLInputElement;
+    expect(fee.value).toBe("7.99");
+    fireEvent.change(fee, { target: { value: "7.5" } });
     fireEvent.submit(fee.form!);
-    await waitFor(() => expect(api.settingsSave).toHaveBeenCalledWith({ commission_percent: 12, protection_days: 3, unpaid_hours: 24 }));
+    await waitFor(() => expect(api.ranksSave).toHaveBeenCalledWith([RANKS[0], { ...RANKS[1], commission_percent: 7.5 }]));
+    const days = screen.getByLabelText(/Protection period/) as HTMLInputElement;
+    fireEvent.change(days, { target: { value: "4" } });
+    fireEvent.submit(days.form!);
+    await waitFor(() => expect(api.settingsSave).toHaveBeenCalledWith({ commission_percent: 10, protection_days: 4, unpaid_hours: 24 }));
   });
 
   it("lists games with their categories, and admins never set prices", async () => {
