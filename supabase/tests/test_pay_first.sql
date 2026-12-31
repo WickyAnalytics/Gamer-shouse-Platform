@@ -91,7 +91,11 @@ select pf.as_user(pf.u('191'));
 select pf.no_row(format($q$update public.orders set payment_status = 'paid' where code = %L$q$, pf.v('o2')));   -- 48: the leader reads no order row
 reset role;
 select pf.as_user(pf.u('0a')); select public.admin_mark_paid(pf.v('id2')::uuid, 'paid by bank transfer'); reset role;
-select pf.ok((select (r->>'ok')::boolean from (select public.discord_order_action(pf.v('id2')::uuid, 'start', '191191191191191191') r) x), 'Discord Start works once paid');
+insert into public.profiles(user_id, display_name) values (pf.u('0a'), 'Owner') on conflict (user_id) do nothing;
+update public.profiles set discord_id = '190190190190190190' where user_id = pf.u('0a');
+select pf.ok((select r->>'error' ~* 'Only the booster' from (select public.discord_order_action(pf.v('id2')::uuid, 'start', '191191191191191191') r) x), 'the leader cannot start somebody else''s job');
+select set_config('request.jwt.claim.sub', '', false);
+select pf.ok((select (r->>'ok')::boolean from (select public.discord_order_action(pf.v('id2')::uuid, 'start', '190190190190190190') r) x), 'Discord Start works once paid');   -- 50, changed on purpose: the owner, not the team leader
 select pf.ok((select status = 'in_progress' from public.orders where code = pf.v('o2')), 'order two in progress');
 
 -- 6. a refund while work runs is allowed; reopening a cancelled unpaid order straight into work is not

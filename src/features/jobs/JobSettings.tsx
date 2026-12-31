@@ -66,14 +66,14 @@ export function JobSettings({ canLimits }: { canLimits: boolean }) {
           <label className="row l">
             <input type="radio" name="mode" value="apply" defaultChecked={s.assignment_mode === "apply"} />
             <span>
-              <b>Boosters apply, an admin picks</b> (recommended). Boosters apply on the job board; an admin with the
-              Orders permission accepts one in the order details.
+              <b>By rank</b> (recommended). Pro boosters apply and an admin with the Orders permission picks one. Elite and
+              Legendary boosters take a paid job at once.
             </span>
           </label>
           <label className="row l">
             <input type="radio" name="mode" value="first_come" defaultChecked={s.assignment_mode === "first_come"} />
             <span>
-              <b>First come, first served.</b> The first booster who takes the job gets it at once (they still need the
+              <b>First come, first served for everybody.</b> The first booster who takes the job gets it at once (they still need the
               game on their profile and room under their job limit).
             </span>
           </label>

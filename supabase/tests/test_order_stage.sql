@@ -234,7 +234,7 @@ select os.as_user(os.u('b01')); select public.submit_job_proof(os.id('o15'), arr
 select os.is('o15', 'proof_review', 'submit_job_proof (a plain booster: the guards did not block the refresh)');
 select os.ok(os.touched('o15')::text = os.v('t15'), 'the refresh did not change updated_at');
 select os.ok(os.events('o15') = os.v('e15')::bigint + 1, 'only submit_job_proof''s own event was written (no event for the stage)');
-select os.ok(os.calls() = os.v('n15')::bigint + 1, 'only submit_job_proof''s own Discord post went out (none for the stage)');
+select os.ok(os.calls() = os.v('n15')::bigint, 'the proof makes no new Discord post (50, changed on purpose)');
 select os.as_user(os.u('a01')); select public.send_back_proof(os.id('o15'), 'screenshot cut off'); select os.as_db();
 select os.is('o15', 'changes_requested', 'send_back_proof');
 select os.as_user(os.u('b01')); select public.submit_job_proof(os.id('o15'), array[os.v('o15') || '/work/two.png']); select os.as_db();

@@ -131,7 +131,6 @@ select bm.as_user(bm.u('a93'));
 select bm.ok(public.admin_confirm_for_buyer_bulk(array[bm.id('w1'), bm.id('w2')], 'Old orders, checked with the clients') = 2, 'two confirmed');
 select bm.as_db();
 select bm.ok((bm.o('w1')).client_confirmed_at is not null and (bm.o('w2')).client_confirmed_at is not null, 'confirmed');
-select bm.ok((select count(*) from net.calls where url = 'https://discord.test/hook') = 1
-   and (select body->>'content' from net.calls where url = 'https://discord.test/hook') ~ 'BM-W1000, BM-W2000', 'ONE summary message with both codes');
+select bm.ok((select count(*) from net.calls where url = 'https://discord.test/hook') = 0, 'no extra Discord post (50, changed on purpose: every order has its own post)');
 select bm.ok((select count(*) from public.order_events where order_id in (bm.id('w1'), bm.id('w2')) and kind = 'confirmed' and actor_id = bm.u('a93')) = 2, 'one history line per order, with who did it');
 rollback;

@@ -246,11 +246,11 @@ function View({
           <p className="muted">
             {ds?.bot ? (
               <>
-                The Discord bot is on. Each order becomes <b>one message</b> in the channel below. It updates itself,
+                The Discord bot is on. Each paid order becomes <b>one message</b> in the channel below. It updates itself,
                 and admins and the team leader change the status with its buttons.
               </>
             ) : (
-              "Optional. When the platform owner turns the Discord bot on, each order becomes one message with buttons. Until then the webhook above keeps posting."
+              "Optional. When the platform owner turns the Discord bot on, each paid order becomes one message that updates itself. Until then the webhook above posts once, when an order is paid."
             )}{" "}
             In Discord: turn on Developer Mode, right click the channel → Copy Channel ID.
           </p>

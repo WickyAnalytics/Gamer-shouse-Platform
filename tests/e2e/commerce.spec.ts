@@ -76,11 +76,9 @@ test("checkout: step 1 needs details, discount applies, the database prices the 
   const code = (await page.locator(".big-code").textContent())!.trim();
   expect(code).toMatch(/^GH-[0-9A-F]{8}$/);
   await expect(page.locator(".big-code")).toBeFocused();
-  await expect(page.locator("#order-text")).toHaveValue(
-    new RegExp(
-      `New AION 2 order ${code}[\\s\\S]*E2E Raid Carry \\(Mode: Selfplay\\) x1: \\$50[\\s\\S]*Discount code: save10[\\s\\S]*Payment: I will pay before the work starts[\\s\\S]*Track: http.*/track/\\?code=${code}`,
-    ),
-  );
+  await expect(page.locator(".order.done")).toContainText("You don't need to send us anything");
+  await expect(page.locator("#order-text, [data-copy]")).toHaveCount(0); // no message to copy into Discord any more
+  await expect(page.locator(".order.done").getByRole("link", { name: "Track this order" })).toHaveAttribute("href", new RegExp(`/track/\\?code=${code}`));
   const o = await orderRow(code);
   expect(+o.subtotal).toBe(50);
   expect(+o.total).toBe(45);

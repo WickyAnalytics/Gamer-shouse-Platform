@@ -23,3 +23,5 @@ Add a line when a file is run.
 | 45 | yes (owner, 2026-12-28; probe: the three new functions exist after a schema reload) | result line "points at checkout ready: boosting only, up to 50% of an order, the house pays" |
 | 46 | yes (owner, 2026-12-31; probe: the new functions exist) | result line "roles phase 1 ready: money needs its permission, nobody decides on their own job, boosters can't buy" |
 | 47 | yes, 2026-12-31 (checked: its new functions answer on live) | roles phase 2. Website was merged first (4e3d152). Result line "roles phase 2 ready: guest orders have a private key, boosters see only their job, Discord shows J-references". Then the read-only list `read_only/47_open_guest_orders.sql` |
+| 48, 49 | yes (owner, 2026-12-31; 48 checked from outside, 49 reported) | roles phases 4 and 5 |
+| 50 | **not yet** | result line "50 ready: one Discord post per paid order, Elite and Legendary take jobs at once" |

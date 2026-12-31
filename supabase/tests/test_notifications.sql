@@ -49,13 +49,13 @@ insert into public.orders(code, team_id, game, game_name, customer_name, discord
   values ('NT-A0000001', nt.id('host'), 'wow', 'World of Warcraft', 'Secret Client', 'secret#1', 'secret@x.test', nt.u('c01'),
           '[{"title":"Mythic dungeon","qty":1,"price":20}]', 20, 'unpaid');
 select nt.put('a', (select id::text from public.orders where code = 'NT-A0000001'));
-select nt.ok((select count(*) from public.notifications) = 0, 'an unpaid order tells nobody');
+select nt.ok(nt.n(nt.u('a01'), 'order_unpaid') = 1 and nt.n(nt.u('a03'), 'order_unpaid') = 1 and nt.n(nt.u('a02')) = 0 and nt.n(nt.u('b01')) = 0 and nt.n(nt.u('c01')) = 0, 'an unpaid order tells the owner and the Orders admins only (50, changed on purpose)');
 update public.orders set payment_status = 'paid' where id = nt.id('a');
 select nt.ok(nt.n(nt.u('b01'), 'job_open') = 1, 'the wow booster hears about the new job');
 select nt.ok(nt.n(nt.u('b02')) = 0, 'a booster of another game does not');
 select nt.ok(nt.n(nt.u('b03')) = 0, 'a suspended booster does not');
 select nt.ok(nt.n(nt.u('b04')) = 0, 'a booster who is not on the team does not');
-select nt.ok(nt.n(nt.u('a01')) = 0 and nt.n(nt.u('c01')) = 0, 'admins and the buyer are not told about an open job');
+select nt.ok(nt.n(nt.u('a01'), 'job_open') = 0 and nt.n(nt.u('c01')) = 0, 'admins and the buyer are not told about an open job');
 select nt.ok((select body not ilike '%secret%' and body not ilike '%NT-A0000001%' and body ilike '%J-%' and title ilike '%World of Warcraft%' and link = '/jobs/'
                 from public.notifications where user_id = nt.u('b01')), 'the booster''s message names the job number and game only: no customer, contacts or order code');
 -- a second change of the same stage does not repeat it

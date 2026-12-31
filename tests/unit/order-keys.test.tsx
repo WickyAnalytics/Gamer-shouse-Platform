@@ -7,7 +7,7 @@ import { keyFor, keyForArgs, keyInHash, loadSaved, newOrderKey, ORDER_KEY_RE, re
 import { call, setRpcClient } from "@/lib/supabase/rpc";
 import { claimOrder, createOrder } from "@/lib/supabase/rpc/orders";
 import { customOfferAccept } from "@/lib/supabase/rpc/ranks";
-import { orderText, trackLink } from "@/features/checkout/lib/order-text";
+import { trackLink } from "@/features/checkout/lib/order-text";
 import { OrderCard } from "@/features/orders/OrderCard";
 import type { ClientOrder } from "@/features/orders/types";
 import { useAuth } from "@/features/auth/store";
@@ -81,12 +81,9 @@ describe("the key goes with calls about that order only", () => {
     expect(keyFor("GH-NEW2")).toBe(sent[1]!.key);
     expect(sent[0]!.key).not.toBe(sent[1]!.key);
   });
-  it("the private link has the key after #; the text for Discord never has it", () => {
+  it("the private link has the key after #", () => {
     saveKey("GH-AAAA1111", K1);
     expect(trackLink("GH-AAAA1111", "https://x.test", K1)).toMatch(new RegExp(`/track/\\?code=GH-AAAA1111#k=${K1}$`));
-    const t = orderText({ data: { name: "WoW" } } as never, [], { name: "A", discord: "a" }, "GH-AAAA1111", "", "https://x.test");
-    expect(t).toContain("code=GH-AAAA1111");
-    expect(t).not.toContain(K1);
   });
   it("a saved key can be replaced on purpose", () => {
     saveKey("GH-A", K1);

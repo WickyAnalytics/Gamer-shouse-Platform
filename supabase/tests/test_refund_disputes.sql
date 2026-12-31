@@ -309,7 +309,7 @@ select rd.as_user(rd.u('b02'));
 select rd.ok(not rd.on_board('g1'), 'off the board while the refund waits');
 select rd.expect('apply', format('select public.apply_for_job(%L)', rd.id('g1')), 'no longer open');
 select rd.as_user(rd.u('a95'));
-select rd.expect('a lead cannot start it', format('select public.start_job(%L)', rd.id('g1')), 'being refunded');
+select rd.expect('a lead cannot start it', format('select public.start_job(%L)', rd.id('g1')), 'Apply for this job');   -- 50: a leader is treated like every booster
 select rd.ok(public.order_view(rd.id('g1')) is null and not exists (select 1 from jsonb_array_elements(public.team_orders()) x where x->'actions' ? 'start_job'), 'no Start button');   -- 48: a leader has the team list
 select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g1'), rd.u('b02'), 'test');
 select rd.as_user(rd.u('b02'));
@@ -327,7 +327,7 @@ select rd.as_db(); update public.orders set payment_status = 'paid' where id = r
 select rd.as_user(rd.u('b02'));
 select rd.ok(not rd.on_board('g2'), 'refunded: never on the board again');
 select rd.as_user(rd.u('a95'));
-select rd.expect('nor started', format('select public.start_job(%L)', rd.id('g2')), 'refunded');
+select rd.expect('nor started', format('select public.start_job(%L)', rd.id('g2')), 'refunded|Apply for this job|not paid');
 
 -- decided in a report, request cancelled: the decision still stands
 select rd.order('g3', 'open');
@@ -342,6 +342,9 @@ select rd.decide('g4', 'partial_refund', 5);
 select rd.as_user(rd.u('b02'));
 select rd.ok(rd.on_board('g4'), 'partial: still a job');
 select rd.as_user(rd.u('a95'));
+select rd.expect('a leader cannot take it with Start', format('select public.start_job(%L)', rd.id('g4')), 'Apply for this job');   -- 50, changed on purpose
+select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('g4'), rd.u('b02'), 'picked');
+select rd.as_user(rd.u('b02'));
 select rd.expect('and can be started', format('select public.start_job(%L)', rd.id('g4')), 'ok');
 
 -- ═══ H. the Team hub follows the same rule as "Pay booster" ══════════════════════════════════════════════════
@@ -435,6 +438,7 @@ select rd.ok((rd.o('i1')).client_confirmed_at is not null, 'request cancelled: i
 -- ═══ J. Discord "Start" says why ════════════════════════════════════════════════════════════════════════════
 insert into public.profiles(user_id, display_name) values (rd.u('a95'), 'Team Admin') on conflict (user_id) do nothing;
 update public.profiles set discord_id = '959595959595959595' where user_id = rd.u('a95');
+insert into public.platform_roles(user_id, role, perms) values (rd.u('a95'), 'admin', array['orders']);   -- 50: a leader alone can't start somebody else's job
 create or replace function rd.discord(k text) returns jsonb language sql as $$ select public.discord_order_action(rd.id(k), 'start', '959595959595959595') $$;
 select rd.order('j1', 'open');
 select rd.as_user(rd.u('a93')); select public.admin_assign(rd.id('j1'), rd.u('b02'), 'picked');
