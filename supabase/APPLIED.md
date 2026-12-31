@@ -27,4 +27,4 @@ Add a line when a file is run.
 | 50 | yes (owner, 2026-12-31; checked from outside) | result line "50 ready: one Discord post per paid order, Elite and Legendary take jobs at once" |
 | 51 | yes (owner, 2026-12-31; checked from outside) | Result line "51 ready: jobs start by themselves, pause with a reason, proof links, payment list" |
 | 52 | 2026-12-31 | run by the owner; the new functions were checked from outside. Result line "52 ready: identity check for new boosters and sellers (… people exempt), Legendary first for 10 minutes" |
-| 53 | **not yet** | run it before merging the branch `seller-ranks`. Result line "53 ready: seller ranks bronze 8.99%, silver 7.99%, gold 6.99%, ruby 5.99%, diamond 4.99%" |
+| 53 | yes (owner, 2026-12-31; checked from outside) | Result line "53 ready: seller ranks bronze 8.99%, silver 7.99%, gold 6.99%, ruby 5.99%, diamond 4.99%" |
